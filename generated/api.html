@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="control" href="control/control.html"><link rel="prev" title="Recording Videos" href="../features/recording_videos.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>API - brom_drake-py 1.2.0 documentation</title>
+        <title>API - brom_drake-py 1.2.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">brom_drake-py 1.2.0 documentation</div></a>
+      <a href="../index.html"><div class="brand">brom_drake-py 1.2.1 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.0 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.1 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -621,6 +621,26 @@
 <section id="variables">
 <h2>Variables<a class="headerlink" href="#variables" title="Link to this heading">¶</a></h2>
 <dl class="py data">
+<dt class="sig sig-object py" id="brom_drake.all.GRIPPER_FINGER_PADS">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.all.</span></span><span class="sig-name descname"><span class="pre">GRIPPER_FINGER_PADS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{GripperType.Robotiq_2f_85:</span> <span class="pre">GripperFingerPads(base_link='robotiq_arg2f_base_link',</span> <span class="pre">pad_bodies=('left_inner_finger_pad',</span> <span class="pre">'right_inner_finger_pad'),</span> <span class="pre">p_BaseGraspPoint_open=(0.0,</span> <span class="pre">0.0,</span> <span class="pre">0.13),</span> <span class="pre">closing_axis='y')}</span></span><a class="headerlink" href="#brom_drake.all.GRIPPER_FINGER_PADS" title="Link to this definition">¶</a></dt>
+<dd><p>dict() -&gt; new empty dictionary
+dict(mapping) -&gt; new dictionary initialized from a mapping object’s</p>
+<blockquote>
+<div><p>(key, value) pairs</p>
+</div></blockquote>
+<dl>
+<dt>dict(iterable) -&gt; new dictionary initialized as if via:</dt><dd><p>d = {}
+for k, v in iterable:</p>
+<blockquote>
+<div><p>d[k] = v</p>
+</div></blockquote>
+</dd>
+<dt>dict(<a href="#id1"><span class="problematic" id="id2">**</span></a>kwargs) -&gt; new dictionary initialized with the name=value pairs</dt><dd><p>in the keyword argument list.  For example:  dict(one=1, two=2)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
 <dt class="sig sig-object py" id="brom_drake.all.INELIGIBLE_SYSTEM_TYPES">
 <span class="sig-prename descclassname"><span class="pre">brom_drake.all.</span></span><span class="sig-name descname"><span class="pre">INELIGIBLE_SYSTEM_TYPES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">[&lt;class</span> <span class="pre">'pydrake.geometry.SceneGraph'&gt;,</span> <span class="pre">&lt;class</span> <span class="pre">'pydrake.systems.primitives.VectorLogSink'&gt;,</span> <span class="pre">&lt;class</span> <span class="pre">'pydrake.systems.primitives.ConstantVectorSource'&gt;,</span> <span class="pre">&lt;class</span> <span class="pre">'pydrake.systems.sensors.RgbdSensor'&gt;]</span></span><a class="headerlink" href="#brom_drake.all.INELIGIBLE_SYSTEM_TYPES" title="Link to this definition">¶</a></dt>
 <dd><p>Built-in mutable sequence.</p>
@@ -726,6 +746,7 @@ errors defaults to ‘strict’.</p>
 </ul>
 </li>
 <li><a class="reference internal" href="#variables">Variables</a><ul>
+<li><a class="reference internal" href="#brom_drake.all.GRIPPER_FINGER_PADS"><code class="docutils literal notranslate"><span class="pre">GRIPPER_FINGER_PADS</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.all.INELIGIBLE_SYSTEM_TYPES"><code class="docutils literal notranslate"><span class="pre">INELIGIBLE_SYSTEM_TYPES</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.all.URDF_CONVERSION_LEVEL"><code class="docutils literal notranslate"><span class="pre">URDF_CONVERSION_LEVEL</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.all.URDF_CONVERSION_LOG_LEVEL_NAME"><code class="docutils literal notranslate"><span class="pre">URDF_CONVERSION_LOG_LEVEL_NAME</span></code></a></li>
@@ -742,7 +763,7 @@ errors defaults to ‘strict’.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=6efca38a"></script>
+</div><script src="../_static/documentation_options.js?v=ca842793"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

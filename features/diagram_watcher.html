@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="“Drakeify”-My-URDF" href="drakeify_my_urdf.html"><link rel="prev" title="Features" href="index.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>DiagramWatcher - brom_drake-py 1.2.0 documentation</title>
+        <title>DiagramWatcher - brom_drake-py 1.2.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">brom_drake-py 1.2.0 documentation</div></a>
+      <a href="../index.html"><div class="brand">brom_drake-py 1.2.1 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.0 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.1 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -714,6 +714,21 @@ build the diagram yourself and set the watcher’s <code class="code docutils li
 </pre></div>
 </div>
 <p>The above code tells the watcher to watch the port named port_name on the system named system_name. (If you don’t know your system’s name in Drake, then you can usually find it by using the <code class="code docutils literal notranslate"><span class="pre">get_name()</span></code> method.)</p>
+<p>A target can be a system name (all of that system’s output ports are considered), or a tuple of
+a system (its name, or its index in <code class="code docutils literal notranslate"><span class="pre">builder.GetSystems()</span></code>) and the output port(s) to watch
+(a port index, a port name, or a list of indices and names).</p>
+</section>
+<section id="systems-that-are-never-watched">
+<h3>Systems that are never watched<a class="headerlink" href="#systems-that-are-never-watched" title="Link to this heading">¶</a></h3>
+<p>Some systems are excluded from watching, whether or not you pass <code class="code docutils literal notranslate"><span class="pre">targets</span></code>:
+<code class="code docutils literal notranslate"><span class="pre">SceneGraph</span></code>, <code class="code docutils literal notranslate"><span class="pre">VectorLogSink</span></code>, <code class="code docutils literal notranslate"><span class="pre">ConstantVectorSource</span></code> and <code class="code docutils literal notranslate"><span class="pre">RgbdSensor</span></code>
+(the last so that the watcher’s loggers do not force a camera render at every time step).
+They are skipped when <code class="code docutils literal notranslate"><span class="pre">targets</span></code> is <code class="code docutils literal notranslate"><span class="pre">None</span></code>, and naming one of them in <code class="code docutils literal notranslate"><span class="pre">targets</span></code>
+raises a <a class="reference internal" href="../generated/watchers/diagram_watcher/diagram_watcher.html#brom_drake.watchers.diagram_watcher.errors.SystemIsNotFoundInDiagramError" title="brom_drake.watchers.diagram_watcher.errors.SystemIsNotFoundInDiagramError"><code class="xref py py-class docutils literal notranslate"><span class="pre">SystemIsNotFoundInDiagramError</span></code></a>.
+A port index that does not exist on the system raises a
+<a class="reference internal" href="../generated/watchers/diagram_watcher/diagram_watcher.html#brom_drake.watchers.diagram_watcher.errors.PortIsNotFoundInDiagramError" title="brom_drake.watchers.diagram_watcher.errors.PortIsNotFoundInDiagramError"><code class="xref py py-class docutils literal notranslate"><span class="pre">PortIsNotFoundInDiagramError</span></code></a>.</p>
+<p>Ports whose data type is not supported (see the list above) are skipped without an error,
+so they will not have plots or raw data.</p>
 </section>
 </section>
 </section>
@@ -779,6 +794,7 @@ build the diagram yourself and set the watcher’s <code class="code docutils li
 <li><a class="reference internal" href="#easily-log-your-diagram-s-signals">Easily Log Your Diagram’s Signals</a></li>
 <li><a class="reference internal" href="#where-the-watcher-saves-its-output">Where the Watcher Saves Its Output</a></li>
 <li><a class="reference internal" href="#watching-specific-systems">Watching Specific Systems</a></li>
+<li><a class="reference internal" href="#systems-that-are-never-watched">Systems that are never watched</a></li>
 </ul>
 </li>
 </ul>
@@ -792,7 +808,7 @@ build the diagram yourself and set the watcher’s <code class="code docutils li
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=6efca38a"></script>
+</div><script src="../_static/documentation_options.js?v=ca842793"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

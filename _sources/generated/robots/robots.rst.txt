@@ -12,6 +12,8 @@ Submodules
 Classes
 -------
 
+.. autoclass:: brom_drake.robots.gripper_geometry.GripperFingerPads
+   :members:
 .. autoclass:: brom_drake.robots.gripper_type.GripperType
    :members:
 .. autoclass:: brom_drake.robots.utils.BaseLinkSearchApproach
@@ -20,11 +22,13 @@ Classes
 Functions
 ---------
 
+.. autofunction:: brom_drake.robots.gripper_geometry.calc_grasp_point_in_world
+.. autofunction:: brom_drake.robots.gripper_geometry.get_gripper_finger_pads
 .. autofunction:: brom_drake.robots.utils.find_all_link_names
 .. autofunction:: brom_drake.robots.utils.find_base_link_name_in
 
 Variables
 ---------
 
-(None found)
+.. autodata:: brom_drake.robots.gripper_geometry.GRIPPER_FINGER_PADS
 

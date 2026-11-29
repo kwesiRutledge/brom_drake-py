@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html"><link rel="next" title="Scenarios" href="../scenarios.html"><link rel="prev" title="Kinematic Motion Planning" href="../kinematic_motion_planning.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>Show Me This Static Grasp - brom_drake-py 1.2.0 documentation</title>
+        <title>Show Me This Static Grasp - brom_drake-py 1.2.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../index.html"><div class="brand">brom_drake-py 1.2.0 documentation</div></a>
+      <a href="../../../index.html"><div class="brand">brom_drake-py 1.2.1 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.0 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.1 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -620,8 +620,9 @@ Simply give your object model, your gripper model and (optionally) data like the
 <span class="c1"># Internal Imports</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.all</span><span class="w"> </span><span class="kn">import</span> <span class="n">drakeify_my_urdf</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake</span><span class="w"> </span><span class="kn">import</span> <span class="n">robots</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.all</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">ShowMeThisStaticGrasp</span><span class="p">,</span>
+    <span class="n">ShowMeThisStaticGraspConfiguration</span><span class="p">,</span>
 <span class="p">)</span>
 
 <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">meshcat_port_number</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">7001</span><span class="p">):</span>
@@ -656,11 +657,13 @@ Simply give your object model, your gripper model and (optionally) data like the
 
 
     <span class="c1"># Create the production</span>
+    <span class="n">config</span> <span class="o">=</span> <span class="n">ShowMeThisStaticGraspConfiguration</span><span class="p">()</span>
+    <span class="n">config</span><span class="o">.</span><span class="n">meshcat_port_number</span> <span class="o">=</span> <span class="n">meshcat_port_number</span> <span class="c1"># Use None for CI</span>
     <span class="n">production</span> <span class="o">=</span> <span class="n">ShowMeThisStaticGrasp</span><span class="p">(</span>
         <span class="n">path_to_object</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">drakeified_flask_urdf</span><span class="p">),</span>
         <span class="n">path_to_gripper</span><span class="o">=</span><span class="n">gripper_urdf</span><span class="p">,</span>
-        <span class="n">meshcat_port_number</span><span class="o">=</span><span class="n">meshcat_port_number</span><span class="p">,</span> <span class="c1"># Use None for CI</span>
-        <span class="n">X_ObjectTarget</span><span class="o">=</span><span class="n">X_ObjectTarget</span><span class="p">,</span>
+        <span class="n">X_ObjectGripper</span><span class="o">=</span><span class="n">X_ObjectTarget</span><span class="p">,</span>
+        <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
     <span class="p">)</span>
 
     <span class="c1"># Call the method</span>
@@ -678,11 +681,24 @@ Simply give your object model, your gripper model and (optionally) data like the
 </pre></div>
 </div>
 <p>The result of this script will be the simulation shown at the start of this page.</p>
+<section id="how-it-works">
+<h3>How it works<a class="headerlink" href="#how-it-works" title="Link to this heading">¶</a></h3>
+<p>The constructor takes the following arguments:</p>
+<ul class="simple">
+<li><p><code class="code docutils literal notranslate"><span class="pre">path_to_object</span></code> and <code class="code docutils literal notranslate"><span class="pre">path_to_gripper</span></code>: (Required) Paths to the object and gripper model files.</p></li>
+<li><p><code class="code docutils literal notranslate"><span class="pre">X_ObjectGripper</span></code>: (Optional) A <code class="code docutils literal notranslate"><span class="pre">RigidTransform</span></code> giving the pose, with respect to the object, of the gripper’s <em>target body</em> (see <code class="code docutils literal notranslate"><span class="pre">target_body_on_gripper</span></code> below). If it is <code class="code docutils literal notranslate"><span class="pre">None</span></code>, the identity transform is used.</p></li>
+<li><p><code class="code docutils literal notranslate"><span class="pre">gripper_joint_positions</span></code>: (Optional) The joint positions at which the gripper is held. If it is <code class="code docutils literal notranslate"><span class="pre">None</span></code>, every gripper joint is set to zero.</p></li>
+<li><p><code class="code docutils literal notranslate"><span class="pre">config</span></code>: (Optional) A <code class="code docutils literal notranslate"><span class="pre">ShowMeThisStaticGraspConfiguration</span></code>. Its <code class="code docutils literal notranslate"><span class="pre">meshcat_port_number</span></code> (reached through <code class="code docutils literal notranslate"><span class="pre">config.base</span></code>) and the fields below are not constructor arguments of their own; set them on the configuration. If it is <code class="code docutils literal notranslate"><span class="pre">None</span></code>, a default configuration is used.</p></li>
+</ul>
+<p>The configuration’s <code class="code docutils literal notranslate"><span class="pre">target_body_on_gripper</span></code> names the gripper body whose pose is <code class="code docutils literal notranslate"><span class="pre">X_ObjectGripper</span></code>.
+If it is <code class="code docutils literal notranslate"><span class="pre">None</span></code>, the first body in the gripper model is used; a name that is not in the gripper model raises an <code class="code docutils literal notranslate"><span class="pre">AssertionError</span></code> that lists the valid names.
+The object is welded to the world frame, and the gripper is welded at the pose that places its target body at <code class="code docutils literal notranslate"><span class="pre">X_ObjectGripper</span></code> relative to the object.</p>
+</section>
 <section id="modifying-the-gripper-s-visual-geometries">
 <h3>Modifying the Gripper’s Visual Geometries<a class="headerlink" href="#modifying-the-gripper-s-visual-geometries" title="Link to this heading">¶</a></h3>
-<p>By default, the gripper’s visual geometries will be shown in the simulation.
-However, you can also choose to show the collision geometries instead by passing in the argument
-<code class="code docutils literal notranslate"><span class="pre">gripper_color</span></code>.</p>
+<p>By default, the visualizer shows the visual (illustration) geometries.
+Setting <code class="code docutils literal notranslate"><span class="pre">config.show_collision_geometries</span> <span class="pre">=</span> <span class="pre">True</span></code> shows the collision (proximity) geometries instead.
+The <code class="code docutils literal notranslate"><span class="pre">gripper_color</span></code> option, in contrast, does not change which geometries are shown: it recolors the gripper’s visual elements with an RGBA list.</p>
 <p>For example, we can change the color of the gripper to be green and semi-transparent with the following code:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Create the config for the production</span>
 <span class="n">config</span> <span class="o">=</span> <span class="n">ShowMeThisStaticGraspConfiguration</span><span class="p">()</span>
@@ -763,6 +779,7 @@ However, you can also choose to show the collision geometries instead by passing
 <li><a class="reference internal" href="#">Show Me This Static Grasp</a><ul>
 <li><a class="reference internal" href="#introduction">Introduction</a></li>
 <li><a class="reference internal" href="#example-usage">Example Usage</a><ul>
+<li><a class="reference internal" href="#how-it-works">How it works</a></li>
 <li><a class="reference internal" href="#modifying-the-gripper-s-visual-geometries">Modifying the Gripper’s Visual Geometries</a></li>
 </ul>
 </li>
@@ -777,7 +794,7 @@ However, you can also choose to show the collision geometries instead by passing
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=6efca38a"></script>
+</div><script src="../../../_static/documentation_options.js?v=ca842793"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

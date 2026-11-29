@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html"><link rel="next" title="motion_planning" href="../motion_planning/motion_planning.html"><link rel="prev" title="show_me" href="../debug/show_me/show_me.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>grasping - brom_drake-py 1.2.0 documentation</title>
+        <title>grasping - brom_drake-py 1.2.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../index.html"><div class="brand">brom_drake-py 1.2.0 documentation</div></a>
+      <a href="../../../index.html"><div class="brand">brom_drake-py 1.2.1 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.0 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.1 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -701,6 +701,39 @@ Near pitch = +/-pi/2 its tracking is slightly looser (within about 1 degree).</p
 <p>The algorithm may use the object’s identity and model file on purpose: this production
 tests the “easiest case” grasp, where the selector knows exactly which object it is
 grasping.</p>
+<p>The algorithm places the gripper’s <em>base link</em>, but an object is held between the
+finger pads. To place the pads, offset the pose by the gripper’s grasp point,</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.all</span><span class="w"> </span><span class="kn">import</span> <span class="n">GRIPPER_FINGER_PADS</span><span class="p">,</span> <span class="n">GripperType</span>
+
+<span class="n">pads</span> <span class="o">=</span> <span class="n">GRIPPER_FINGER_PADS</span><span class="p">[</span><span class="n">GripperType</span><span class="o">.</span><span class="n">Robotiq_2f_85</span><span class="p">]</span>
+<span class="c1"># (0.0, 0.0, 0.130): 13 cm along the base link's z (approach) axis, when open</span>
+<span class="n">p_BaseGraspPoint</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">pads</span><span class="o">.</span><span class="n">p_BaseGraspPoint_open</span><span class="p">)</span>
+<span class="c1"># The pads close along the base link's y axis (pads.closing_axis)</span>
+<span class="n">X_ObjectGripper</span> <span class="o">=</span> <span class="n">RigidTransform</span><span class="p">(</span><span class="n">R_ObjectGripper</span><span class="p">,</span> <span class="n">p_ObjectPads</span> <span class="o">-</span> <span class="n">R_ObjectGripper</span> <span class="o">@</span> <span class="n">p_BaseGraspPoint</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><em>Grasp Point and Object State</em></p>
+<p>After easy_cast_and_build(), three methods read the simulation’s state, for example to
+check whether a grasp held the object at the end of a run:</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="#brom_drake.productions.grasping.grasp_selection.GraspSelection1.calc_grasp_point_in_world" title="brom_drake.productions.grasping.grasp_selection.GraspSelection1.calc_grasp_point_in_world"><code class="xref py py-meth docutils literal notranslate"><span class="pre">calc_grasp_point_in_world()</span></code></a>: the midpoint of the gripper’s two finger pads.
+It follows the pads as the gripper closes.</p></li>
+<li><p><a class="reference internal" href="#brom_drake.productions.grasping.grasp_selection.GraspSelection1.calc_object_center_of_mass_in_world" title="brom_drake.productions.grasping.grasp_selection.GraspSelection1.calc_object_center_of_mass_in_world"><code class="xref py py-meth docutils literal notranslate"><span class="pre">calc_object_center_of_mass_in_world()</span></code></a>: the object’s center of mass.</p></li>
+<li><p><a class="reference internal" href="#brom_drake.productions.grasping.grasp_selection.GraspSelection1.calc_object_spatial_velocity_in_world" title="brom_drake.productions.grasping.grasp_selection.GraspSelection1.calc_object_spatial_velocity_in_world"><code class="xref py py-meth docutils literal notranslate"><span class="pre">calc_object_spatial_velocity_in_world()</span></code></a>: the object’s spatial velocity.</p></li>
+</ul>
+<p>Each one takes the root diagram’s context (the one a <code class="docutils literal notranslate"><span class="pre">Simulator</span></code> advances), which
+defaults to <code class="docutils literal notranslate"><span class="pre">diagram_context</span></code>. For example,</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">simulator</span><span class="o">.</span><span class="n">AdvanceTo</span><span class="p">(</span><span class="n">script</span><span class="o">.</span><span class="n">total_time</span><span class="p">())</span>
+<span class="n">distance</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span>
+    <span class="n">production</span><span class="o">.</span><span class="n">calc_object_center_of_mass_in_world</span><span class="p">()</span>
+    <span class="o">-</span> <span class="n">production</span><span class="o">.</span><span class="n">calc_grasp_point_in_world</span><span class="p">()</span>
+<span class="p">)</span>
+<span class="n">speed</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span>
+    <span class="n">production</span><span class="o">.</span><span class="n">calc_object_spatial_velocity_in_world</span><span class="p">()</span><span class="o">.</span><span class="n">translational</span><span class="p">()</span>
+<span class="p">)</span>
+<span class="n">held</span> <span class="o">=</span> <span class="n">distance</span> <span class="o">&lt;=</span> <span class="mf">0.05</span> <span class="ow">and</span> <span class="n">speed</span> <span class="o">&lt;=</span> <span class="mf">0.05</span>
+</pre></div>
+</div>
 <p><em>Objects</em></p>
 <p><code class="docutils literal notranslate"><span class="pre">path_to_object</span></code> is a URDF/SDF file or a Drake <code class="docutils literal notranslate"><span class="pre">package://</span></code> URL, for example
 <code class="docutils literal notranslate"><span class="pre">package://drake_models/ycb/010_potted_meat_can.sdf</span></code> for one of the YCB objects
@@ -737,7 +770,8 @@ Saphira conditions case) may change without editing the script:</p>
 <dt>path_to_object: str</dt><dd><p>The file path to the URDF/SDF of the object to be grasped, or a Drake
 <code class="docutils literal notranslate"><span class="pre">package://</span></code> URL. The model must contain one body.</p>
 </dd>
-<dt>gripper_choice: GripperType</dt><dd><p>An enum value from GripperType that specifies which gripper to use for the grasping attempt.</p>
+<dt>gripper_choice: GripperType</dt><dd><p>An enum value from GripperType that specifies which gripper to use for the grasping attempt.
+Stored as <code class="docutils literal notranslate"><span class="pre">gripper_choice</span></code>.</p>
 </dd>
 <dt>grasp_gripper_command: np.ndarray</dt><dd><p>The gripper command (of shape (1,)) to close the gripper to when performing the grasp.
 See <em>Gripper Commands</em> above.</p>
@@ -915,6 +949,79 @@ This creates the plant (which contains the object being grasped,
 the gripper, the floor), the controllers for the gripper and floor,
 and the puppetmaker for the gripper wrist.</p>
 <p>This method also is required in order to implement the BaseProduction class.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.productions.grasping.grasp_selection.GraspSelection1.calc_grasp_point_in_world">
+<span class="sig-name descname"><span class="pre">calc_grasp_point_in_world</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root_context</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Context</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span></span></span><a class="reference internal" href="../../../_modules/brom_drake/productions/grasping/grasp_selection.html#GraspSelection1.calc_grasp_point_in_world"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.grasping.grasp_selection.GraspSelection1.calc_grasp_point_in_world" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>The gripper’s grasp point (the midpoint of its two finger pads) in the
+world frame. See
+<a class="reference internal" href="../../robots/robots.html#brom_drake.robots.gripper_geometry.calc_grasp_point_in_world" title="brom_drake.robots.gripper_geometry.calc_grasp_point_in_world"><code class="xref py py-func docutils literal notranslate"><span class="pre">calc_grasp_point_in_world()</span></code></a>.</p>
+<p><em>Parameters</em></p>
+<dl class="simple">
+<dt>root_context: Context, optional</dt><dd><p>The context of the production’s whole diagram (the one a
+<code class="docutils literal notranslate"><span class="pre">Simulator</span></code> advances). Default is <code class="docutils literal notranslate"><span class="pre">self.diagram_context</span></code>.</p>
+</dd>
+</dl>
+<p><em>Returns</em></p>
+<dl class="simple">
+<dt>p_WorldGraspPoint: np.ndarray</dt><dd><p>The grasp point in the world frame, shape (3,), in meters.</p>
+</dd>
+</dl>
+<p><em>Raises</em></p>
+<dl class="simple">
+<dt>RuntimeError</dt><dd><p>If called before easy_cast_and_build().</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.productions.grasping.grasp_selection.GraspSelection1.calc_object_center_of_mass_in_world">
+<span class="sig-name descname"><span class="pre">calc_object_center_of_mass_in_world</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root_context</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Context</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span></span></span><a class="reference internal" href="../../../_modules/brom_drake/productions/grasping/grasp_selection.html#GraspSelection1.calc_object_center_of_mass_in_world"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.grasping.grasp_selection.GraspSelection1.calc_object_center_of_mass_in_world" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>The grasped object’s center of mass in the world frame.</p>
+<p><em>Parameters</em></p>
+<dl class="simple">
+<dt>root_context: Context, optional</dt><dd><p>The context of the production’s whole diagram (the one a
+<code class="docutils literal notranslate"><span class="pre">Simulator</span></code> advances). Default is <code class="docutils literal notranslate"><span class="pre">self.diagram_context</span></code>.</p>
+</dd>
+</dl>
+<p><em>Returns</em></p>
+<dl class="simple">
+<dt>p_WorldObjectCoM: np.ndarray</dt><dd><p>The object’s center of mass in the world frame, shape (3,), in meters.</p>
+</dd>
+</dl>
+<p><em>Raises</em></p>
+<dl class="simple">
+<dt>RuntimeError</dt><dd><p>If called before easy_cast_and_build().</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.productions.grasping.grasp_selection.GraspSelection1.calc_object_spatial_velocity_in_world">
+<span class="sig-name descname"><span class="pre">calc_object_spatial_velocity_in_world</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root_context</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Context</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">SpatialVelocity</span></span></span><a class="reference internal" href="../../../_modules/brom_drake/productions/grasping/grasp_selection.html#GraspSelection1.calc_object_spatial_velocity_in_world"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.grasping.grasp_selection.GraspSelection1.calc_object_spatial_velocity_in_world" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>The spatial velocity of the grasped object’s body (whose origin is the
+body frame’s origin) measured and expressed in the world frame.
+<code class="docutils literal notranslate"><span class="pre">.translational()</span></code> gives its linear velocity in m/s.</p>
+<p><em>Parameters</em></p>
+<dl class="simple">
+<dt>root_context: Context, optional</dt><dd><p>The context of the production’s whole diagram (the one a
+<code class="docutils literal notranslate"><span class="pre">Simulator</span></code> advances). Default is <code class="docutils literal notranslate"><span class="pre">self.diagram_context</span></code>.</p>
+</dd>
+</dl>
+<p><em>Returns</em></p>
+<dl class="simple">
+<dt>V_WorldObject: SpatialVelocity</dt><dd><p>The object body’s spatial velocity in the world frame.</p>
+</dd>
+</dl>
+<p><em>Raises</em></p>
+<dl class="simple">
+<dt>RuntimeError</dt><dd><p>If called before easy_cast_and_build().</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
@@ -1462,6 +1569,9 @@ collision, are handled exactly.</p>
 <li><a class="reference internal" href="#brom_drake.productions.grasping.grasp_selection.GraspSelection1.add_gripper_joints_trajectory_system"><code class="docutils literal notranslate"><span class="pre">GraspSelection1.add_gripper_joints_trajectory_system()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.grasping.grasp_selection.GraspSelection1.add_puppeteer_for_gripper"><code class="docutils literal notranslate"><span class="pre">GraspSelection1.add_puppeteer_for_gripper()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.grasping.grasp_selection.GraspSelection1.add_supporting_cast"><code class="docutils literal notranslate"><span class="pre">GraspSelection1.add_supporting_cast()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.grasping.grasp_selection.GraspSelection1.calc_grasp_point_in_world"><code class="docutils literal notranslate"><span class="pre">GraspSelection1.calc_grasp_point_in_world()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.grasping.grasp_selection.GraspSelection1.calc_object_center_of_mass_in_world"><code class="docutils literal notranslate"><span class="pre">GraspSelection1.calc_object_center_of_mass_in_world()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.grasping.grasp_selection.GraspSelection1.calc_object_spatial_velocity_in_world"><code class="docutils literal notranslate"><span class="pre">GraspSelection1.calc_object_spatial_velocity_in_world()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.grasping.grasp_selection.GraspSelection1.cast_grasp_selection_algorithm"><code class="docutils literal notranslate"><span class="pre">GraspSelection1.cast_grasp_selection_algorithm()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.grasping.grasp_selection.GraspSelection1.create_executive_system"><code class="docutils literal notranslate"><span class="pre">GraspSelection1.create_executive_system()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.grasping.grasp_selection.GraspSelection1.create_floor_trajectory_source"><code class="docutils literal notranslate"><span class="pre">GraspSelection1.create_floor_trajectory_source()</span></code></a></li>
@@ -1513,7 +1623,7 @@ collision, are handled exactly.</p>
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=6efca38a"></script>
+</div><script src="../../../_static/documentation_options.js?v=ca842793"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

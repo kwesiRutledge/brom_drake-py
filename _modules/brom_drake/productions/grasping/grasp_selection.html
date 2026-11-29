@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../genindex.html"><link rel="search" title="Search" href="../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.productions.grasping.grasp_selection - brom_drake-py 1.2.0 documentation</title>
+        <title>brom_drake.productions.grasping.grasp_selection - brom_drake-py 1.2.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.0 documentation</div></a>
+      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.1 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.0 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.1 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -617,6 +617,7 @@
     <span class="n">RigidBodyFrame</span><span class="p">,</span>
     <span class="n">RigidTransform</span><span class="p">,</span>
     <span class="n">SceneGraphInspector</span><span class="p">,</span>
+    <span class="n">SpatialVelocity</span><span class="p">,</span>
     <span class="n">TrajectorySource</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pydrake.multibody.parsing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Parser</span>
@@ -633,6 +634,9 @@
     <span class="n">PoseTrajectorySource</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.robots</span><span class="w"> </span><span class="kn">import</span> <span class="n">find_base_link_name_in</span><span class="p">,</span> <span class="n">GripperType</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.robots.gripper_geometry</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">calc_grasp_point_in_world</span> <span class="k">as</span> <span class="n">calc_gripper_grasp_point_in_world</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake</span><span class="w"> </span><span class="kn">import</span> <span class="n">robots</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.motion_planning.systems</span><span class="w"> </span><span class="kn">import</span> <span class="n">OpenLoopPlanDispenser</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.types.debug</span><span class="w"> </span><span class="kn">import</span> <span class="n">BasicGraspingDebuggingProduction</span>
@@ -796,6 +800,40 @@
 <span class="sd">    tests the "easiest case" grasp, where the selector knows exactly which object it is</span>
 <span class="sd">    grasping.</span>
 
+<span class="sd">    The algorithm places the gripper's *base link*, but an object is held between the</span>
+<span class="sd">    finger pads. To place the pads, offset the pose by the gripper's grasp point, ::</span>
+
+<span class="sd">        from brom_drake.all import GRIPPER_FINGER_PADS, GripperType</span>
+
+<span class="sd">        pads = GRIPPER_FINGER_PADS[GripperType.Robotiq_2f_85]</span>
+<span class="sd">        # (0.0, 0.0, 0.130): 13 cm along the base link's z (approach) axis, when open</span>
+<span class="sd">        p_BaseGraspPoint = np.array(pads.p_BaseGraspPoint_open)</span>
+<span class="sd">        # The pads close along the base link's y axis (pads.closing_axis)</span>
+<span class="sd">        X_ObjectGripper = RigidTransform(R_ObjectGripper, p_ObjectPads - R_ObjectGripper @ p_BaseGraspPoint)</span>
+
+<span class="sd">    *Grasp Point and Object State*</span>
+
+<span class="sd">    After easy_cast_and_build(), three methods read the simulation's state, for example to</span>
+<span class="sd">    check whether a grasp held the object at the end of a run:</span>
+
+<span class="sd">    - :py:meth:`calc_grasp_point_in_world`: the midpoint of the gripper's two finger pads.</span>
+<span class="sd">      It follows the pads as the gripper closes.</span>
+<span class="sd">    - :py:meth:`calc_object_center_of_mass_in_world`: the object's center of mass.</span>
+<span class="sd">    - :py:meth:`calc_object_spatial_velocity_in_world`: the object's spatial velocity.</span>
+
+<span class="sd">    Each one takes the root diagram's context (the one a ``Simulator`` advances), which</span>
+<span class="sd">    defaults to ``diagram_context``. For example, ::</span>
+
+<span class="sd">        simulator.AdvanceTo(script.total_time())</span>
+<span class="sd">        distance = np.linalg.norm(</span>
+<span class="sd">            production.calc_object_center_of_mass_in_world()</span>
+<span class="sd">            - production.calc_grasp_point_in_world()</span>
+<span class="sd">        )</span>
+<span class="sd">        speed = np.linalg.norm(</span>
+<span class="sd">            production.calc_object_spatial_velocity_in_world().translational()</span>
+<span class="sd">        )</span>
+<span class="sd">        held = distance &lt;= 0.05 and speed &lt;= 0.05</span>
+
 <span class="sd">    *Objects*</span>
 
 <span class="sd">    ``path_to_object`` is a URDF/SDF file or a Drake ``package://`` URL, for example</span>
@@ -838,6 +876,7 @@
 
 <span class="sd">    gripper_choice: GripperType</span>
 <span class="sd">        An enum value from GripperType that specifies which gripper to use for the grasping attempt.</span>
+<span class="sd">        Stored as ``gripper_choice``.</span>
 
 <span class="sd">    grasp_gripper_command: np.ndarray</span>
 <span class="sd">        The gripper command (of shape (1,)) to close the gripper to when performing the grasp.</span>
@@ -1065,6 +1104,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">grasp_selection_algorithm</span> <span class="o">=</span> <span class="kc">None</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">grasp_gripper_command</span> <span class="o">=</span> <span class="n">grasp_gripper_command</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">gripper_choice</span> <span class="o">=</span> <span class="n">gripper_choice</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">config</span> <span class="o">=</span> <span class="n">config</span>
 
         <span class="c1"># Add Name to plantPlant and Scene Graph for easy simulation</span>
@@ -1865,6 +1905,134 @@
         <span class="p">)</span></div>
 
 
+    <span class="k">def</span><span class="w"> </span><span class="nf">_plant_context_from_root</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">root_context</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Context</span><span class="p">],</span> <span class="n">method</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Context</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        The plant's context inside ``root_context`` (default: ``self.diagram_context``).</span>
+<span class="sd">        Raises a RuntimeError naming ``method`` when the production has not been built.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">diagram_context</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"GraspSelection1.</span><span class="si">{</span><span class="n">method</span><span class="si">}</span><span class="s2">() needs a built production; "</span>
+                <span class="s2">"call easy_cast_and_build() first."</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">root_context</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">root_context</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">diagram_context</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">GetMyContextFromRoot</span><span class="p">(</span><span class="n">root_context</span><span class="p">)</span>
+
+<div class="viewcode-block" id="GraspSelection1.calc_grasp_point_in_world">
+<a class="viewcode-back" href="../../../../generated/productions/grasping/grasping.html#brom_drake.productions.grasping.grasp_selection.GraspSelection1.calc_grasp_point_in_world">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">calc_grasp_point_in_world</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">root_context</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Context</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        The gripper's grasp point (the midpoint of its two finger pads) in the</span>
+<span class="sd">        world frame. See</span>
+<span class="sd">        :py:func:`~brom_drake.robots.gripper_geometry.calc_grasp_point_in_world`.</span>
+
+<span class="sd">        *Parameters*</span>
+
+<span class="sd">        root_context: Context, optional</span>
+<span class="sd">            The context of the production's whole diagram (the one a</span>
+<span class="sd">            ``Simulator`` advances). Default is ``self.diagram_context``.</span>
+
+<span class="sd">        *Returns*</span>
+
+<span class="sd">        p_WorldGraspPoint: np.ndarray</span>
+<span class="sd">            The grasp point in the world frame, shape (3,), in meters.</span>
+
+<span class="sd">        *Raises*</span>
+
+<span class="sd">        RuntimeError</span>
+<span class="sd">            If called before easy_cast_and_build().</span>
+<span class="sd">        """</span>
+        <span class="n">plant_context</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_plant_context_from_root</span><span class="p">(</span>
+            <span class="n">root_context</span><span class="p">,</span> <span class="s2">"calc_grasp_point_in_world"</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">calc_gripper_grasp_point_in_world</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="p">,</span> <span class="n">plant_context</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">gripper_model_index</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">gripper_choice</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="GraspSelection1.calc_object_center_of_mass_in_world">
+<a class="viewcode-back" href="../../../../generated/productions/grasping/grasping.html#brom_drake.productions.grasping.grasp_selection.GraspSelection1.calc_object_center_of_mass_in_world">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">calc_object_center_of_mass_in_world</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">root_context</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Context</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        The grasped object's center of mass in the world frame.</span>
+
+<span class="sd">        *Parameters*</span>
+
+<span class="sd">        root_context: Context, optional</span>
+<span class="sd">            The context of the production's whole diagram (the one a</span>
+<span class="sd">            ``Simulator`` advances). Default is ``self.diagram_context``.</span>
+
+<span class="sd">        *Returns*</span>
+
+<span class="sd">        p_WorldObjectCoM: np.ndarray</span>
+<span class="sd">            The object's center of mass in the world frame, shape (3,), in meters.</span>
+
+<span class="sd">        *Raises*</span>
+
+<span class="sd">        RuntimeError</span>
+<span class="sd">            If called before easy_cast_and_build().</span>
+<span class="sd">        """</span>
+        <span class="n">plant_context</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_plant_context_from_root</span><span class="p">(</span>
+            <span class="n">root_context</span><span class="p">,</span> <span class="s2">"calc_object_center_of_mass_in_world"</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">CalcCenterOfMassPositionInWorld</span><span class="p">(</span>
+                <span class="n">plant_context</span><span class="p">,</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">manipuland_index</span><span class="p">]</span>
+            <span class="p">)</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="GraspSelection1.calc_object_spatial_velocity_in_world">
+<a class="viewcode-back" href="../../../../generated/productions/grasping/grasping.html#brom_drake.productions.grasping.grasp_selection.GraspSelection1.calc_object_spatial_velocity_in_world">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">calc_object_spatial_velocity_in_world</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">root_context</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Context</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SpatialVelocity</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        The spatial velocity of the grasped object's body (whose origin is the</span>
+<span class="sd">        body frame's origin) measured and expressed in the world frame.</span>
+<span class="sd">        ``.translational()`` gives its linear velocity in m/s.</span>
+
+<span class="sd">        *Parameters*</span>
+
+<span class="sd">        root_context: Context, optional</span>
+<span class="sd">            The context of the production's whole diagram (the one a</span>
+<span class="sd">            ``Simulator`` advances). Default is ``self.diagram_context``.</span>
+
+<span class="sd">        *Returns*</span>
+
+<span class="sd">        V_WorldObject: SpatialVelocity</span>
+<span class="sd">            The object body's spatial velocity in the world frame.</span>
+
+<span class="sd">        *Raises*</span>
+
+<span class="sd">        RuntimeError</span>
+<span class="sd">            If called before easy_cast_and_build().</span>
+<span class="sd">        """</span>
+        <span class="n">plant_context</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_plant_context_from_root</span><span class="p">(</span>
+            <span class="n">root_context</span><span class="p">,</span> <span class="s2">"calc_object_spatial_velocity_in_world"</span>
+        <span class="p">)</span>
+        <span class="c1"># GraspSelection1 requires an object with a single body</span>
+        <span class="n">object_body</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">get_body</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">GetBodyIndices</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">manipuland_index</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">EvalBodySpatialVelocityInWorld</span><span class="p">(</span><span class="n">plant_context</span><span class="p">,</span> <span class="n">object_body</span><span class="p">)</span></div>
+
+
 <div class="viewcode-block" id="GraspSelection1.find_floor_z_via_bounding_box">
 <a class="viewcode-back" href="../../../../generated/productions/grasping/grasping.html#brom_drake.productions.grasping.grasp_selection.GraspSelection1.find_floor_z_via_bounding_box">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">find_floor_z_via_bounding_box</span><span class="p">(</span>
@@ -2378,7 +2546,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../_static/documentation_options.js?v=6efca38a"></script>
+</div><script src="../../../../_static/documentation_options.js?v=ca842793"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="models" href="models/models.html"><link rel="prev" title="pick_and_place" href="../productions/types/pick_and_place/pick_and_place.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>robots - brom_drake-py 1.2.0 documentation</title>
+        <title>robots - brom_drake-py 1.2.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">brom_drake-py 1.2.0 documentation</div></a>
+      <a href="../../index.html"><div class="brand">brom_drake-py 1.2.1 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.0 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.1 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -599,6 +599,31 @@
 <section id="classes">
 <h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">¶</a></h2>
 <dl class="py class">
+<dt class="sig sig-object py" id="brom_drake.robots.gripper_geometry.GripperFingerPads">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.robots.gripper_geometry.</span></span><span class="sig-name descname"><span class="pre">GripperFingerPads</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">base_link</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pad_bodies</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">p_BaseGraspPoint_open</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">closing_axis</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/brom_drake/robots/gripper_geometry.html#GripperFingerPads"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.robots.gripper_geometry.GripperFingerPads" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>Where a gripper’s finger pads are.</p>
+<p>The <em>grasp point</em> of a gripper is the midpoint of its two finger pad
+frames: the point an object should be at to be held between the pads.</p>
+<p><em>Parameters</em></p>
+<dl class="simple">
+<dt>base_link: str</dt><dd><p>The name of the gripper’s base link (the body a wrist or puppet
+attaches to).</p>
+</dd>
+<dt>pad_bodies: Tuple[str, str]</dt><dd><p>The names of the two finger pad bodies. Each pad’s frame is at the
+centre of its contact surface’s box.</p>
+</dd>
+<dt>p_BaseGraspPoint_open: Tuple[float, float, float]</dt><dd><p>The grasp point in the base link’s frame when the gripper is fully
+open, in meters. A grasp selection algorithm can use it to place the
+pads (rather than the base link) on the object.</p>
+</dd>
+<dt>closing_axis: str</dt><dd><p>The axis of the base link’s frame (<code class="docutils literal notranslate"><span class="pre">&quot;x&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;y&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;z&quot;</span></code>) along
+which the pads move toward each other.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
 <dt class="sig sig-object py" id="brom_drake.robots.gripper_type.GripperType">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.robots.gripper_type.</span></span><span class="sig-name descname"><span class="pre">GripperType</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">values</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../_modules/brom_drake/robots/gripper_type.html#GripperType"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.robots.gripper_type.GripperType" title="Link to this definition">¶</a></dt>
 <dd><section id="description">
@@ -615,6 +640,60 @@
 </section>
 <section id="functions">
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">¶</a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="brom_drake.robots.gripper_geometry.calc_grasp_point_in_world">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.robots.gripper_geometry.</span></span><span class="sig-name descname"><span class="pre">calc_grasp_point_in_world</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">plant</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">MultibodyPlant</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">plant_context</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Context</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gripper_model_instance</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ModelInstanceIndex</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gripper_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#brom_drake.robots.gripper_type.GripperType" title="brom_drake.robots.gripper_type.GripperType"><span class="pre">GripperType</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span></span></span><a class="reference internal" href="../../_modules/brom_drake/robots/gripper_geometry.html#calc_grasp_point_in_world"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.robots.gripper_geometry.calc_grasp_point_in_world" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>The gripper’s grasp point (the midpoint of its two finger pad frames)
+in the world frame, at the state in <code class="docutils literal notranslate"><span class="pre">plant_context</span></code>.</p>
+<p>The pads follow the gripper’s linkage as it closes, so this point is more
+accurate than <code class="docutils literal notranslate"><span class="pre">p_BaseGraspPoint_open</span></code> once the gripper has moved.</p>
+<p><em>Parameters</em></p>
+<dl class="simple">
+<dt>plant: MultibodyPlant</dt><dd><p>The plant that contains the gripper.</p>
+</dd>
+<dt>plant_context: Context</dt><dd><p>The plant’s context (not the root diagram’s context).</p>
+</dd>
+<dt>gripper_model_instance: ModelInstanceIndex</dt><dd><p>The gripper’s model instance in <code class="docutils literal notranslate"><span class="pre">plant</span></code>.</p>
+</dd>
+<dt>gripper_type: GripperType</dt><dd><p>Which gripper the model instance is.</p>
+</dd>
+</dl>
+<p><em>Returns</em></p>
+<dl class="simple">
+<dt>p_WorldGraspPoint: np.ndarray</dt><dd><p>The grasp point in the world frame, shape (3,), in meters.</p>
+</dd>
+</dl>
+<p><em>Raises</em></p>
+<dl class="simple">
+<dt>ValueError</dt><dd><p>If the gripper has no finger pads in <a class="reference internal" href="#brom_drake.robots.gripper_geometry.GRIPPER_FINGER_PADS" title="brom_drake.robots.gripper_geometry.GRIPPER_FINGER_PADS"><code class="xref py py-data docutils literal notranslate"><span class="pre">GRIPPER_FINGER_PADS</span></code></a>.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="brom_drake.robots.gripper_geometry.get_gripper_finger_pads">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.robots.gripper_geometry.</span></span><span class="sig-name descname"><span class="pre">get_gripper_finger_pads</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">gripper_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#brom_drake.robots.gripper_type.GripperType" title="brom_drake.robots.gripper_type.GripperType"><span class="pre">GripperType</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#brom_drake.robots.gripper_geometry.GripperFingerPads" title="brom_drake.robots.gripper_geometry.GripperFingerPads"><span class="pre">GripperFingerPads</span></a></span></span><a class="reference internal" href="../../_modules/brom_drake/robots/gripper_geometry.html#get_gripper_finger_pads"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.robots.gripper_geometry.get_gripper_finger_pads" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>Looks up a gripper’s entry in <a class="reference internal" href="#brom_drake.robots.gripper_geometry.GRIPPER_FINGER_PADS" title="brom_drake.robots.gripper_geometry.GRIPPER_FINGER_PADS"><code class="xref py py-data docutils literal notranslate"><span class="pre">GRIPPER_FINGER_PADS</span></code></a>.</p>
+<p><em>Parameters</em></p>
+<dl class="simple">
+<dt>gripper_type: GripperType</dt><dd><p>The gripper.</p>
+</dd>
+</dl>
+<p><em>Returns</em></p>
+<dl class="simple">
+<dt>finger_pads: GripperFingerPads</dt><dd><p>Where the gripper’s finger pads are.</p>
+</dd>
+</dl>
+<p><em>Raises</em></p>
+<dl class="simple">
+<dt>ValueError</dt><dd><p>If the gripper has no finger pads in the table (for example
+<code class="docutils literal notranslate"><span class="pre">GripperType.NoGripper</span></code>).</p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="brom_drake.robots.utils.find_all_link_names">
 <span class="sig-prename descclassname"><span class="pre">brom_drake.robots.utils.</span></span><span class="sig-name descname"><span class="pre">find_all_link_names</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xml_tree</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ElementTree</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../_modules/brom_drake/robots/utils.html#find_all_link_names"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.robots.utils.find_all_link_names" title="Link to this definition">¶</a></dt>
@@ -652,7 +731,13 @@
 </section>
 <section id="variables">
 <h2>Variables<a class="headerlink" href="#variables" title="Link to this heading">¶</a></h2>
-<p>(None found)</p>
+<dl class="py data">
+<dt class="sig sig-object py" id="brom_drake.robots.gripper_geometry.GRIPPER_FINGER_PADS">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.robots.gripper_geometry.</span></span><span class="sig-name descname"><span class="pre">GRIPPER_FINGER_PADS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#brom_drake.robots.gripper_type.GripperType" title="brom_drake.robots.gripper_type.GripperType"><span class="pre">GripperType</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#brom_drake.robots.gripper_geometry.GripperFingerPads" title="brom_drake.robots.gripper_geometry.GripperFingerPads"><span class="pre">GripperFingerPads</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{GripperType.Robotiq_2f_85:</span> <span class="pre">GripperFingerPads(base_link='robotiq_arg2f_base_link',</span> <span class="pre">pad_bodies=('left_inner_finger_pad',</span> <span class="pre">'right_inner_finger_pad'),</span> <span class="pre">p_BaseGraspPoint_open=(0.0,</span> <span class="pre">0.0,</span> <span class="pre">0.13),</span> <span class="pre">closing_axis='y')}</span></span><a class="headerlink" href="#brom_drake.robots.gripper_geometry.GRIPPER_FINGER_PADS" title="Link to this definition">¶</a></dt>
+<dd><p>The finger pads of each gripper that has them, by <code class="xref py py-class docutils literal notranslate"><span class="pre">GripperType</span></code>.
+<code class="xref py py-attr docutils literal notranslate"><span class="pre">GripperType.NoGripper</span></code> has no entry.</p>
+</dd></dl>
+
 </section>
 </section>
 
@@ -714,16 +799,22 @@
 <li><a class="reference internal" href="#">robots</a><ul>
 <li><a class="reference internal" href="#submodules">Submodules</a></li>
 <li><a class="reference internal" href="#classes">Classes</a><ul>
+<li><a class="reference internal" href="#brom_drake.robots.gripper_geometry.GripperFingerPads"><code class="docutils literal notranslate"><span class="pre">GripperFingerPads</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.robots.gripper_type.GripperType"><code class="docutils literal notranslate"><span class="pre">GripperType</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.robots.utils.BaseLinkSearchApproach"><code class="docutils literal notranslate"><span class="pre">BaseLinkSearchApproach</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#functions">Functions</a><ul>
+<li><a class="reference internal" href="#brom_drake.robots.gripper_geometry.calc_grasp_point_in_world"><code class="docutils literal notranslate"><span class="pre">calc_grasp_point_in_world()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.robots.gripper_geometry.get_gripper_finger_pads"><code class="docutils literal notranslate"><span class="pre">get_gripper_finger_pads()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.robots.utils.find_all_link_names"><code class="docutils literal notranslate"><span class="pre">find_all_link_names()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.robots.utils.find_base_link_name_in"><code class="docutils literal notranslate"><span class="pre">find_base_link_name_in()</span></code></a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#variables">Variables</a></li>
+<li><a class="reference internal" href="#variables">Variables</a><ul>
+<li><a class="reference internal" href="#brom_drake.robots.gripper_geometry.GRIPPER_FINGER_PADS"><code class="docutils literal notranslate"><span class="pre">GRIPPER_FINGER_PADS</span></code></a></li>
+</ul>
+</li>
 </ul>
 </li>
 </ul>
@@ -735,7 +826,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=6efca38a"></script>
+</div><script src="../../_static/documentation_options.js?v=ca842793"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
