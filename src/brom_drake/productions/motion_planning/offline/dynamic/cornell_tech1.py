@@ -57,12 +57,17 @@ class CornellTech1(OfflineDynamicMotionPlanningProduction):
     The scene contains:
 
     - The Kinova Gen3 arm (with a Robotiq 2F-85 gripper, by default), whose base
-      is at the world origin, mounted on the back strip of the cart
+      is at the world origin, mounted on a strip of the cart 0.18 m from its back
+      edge and 0.2825 m from its right end
     - The robot cart (aluminum extrusion frame), whose top surface is at z = 0,
       along with an emergency stop and a cardboard box sitting on it
-    - An office desk with two monitors behind the cart
+    - An office desk with two monitors behind the cart, whose desktop is 0.39 m
+      above the cart's top and overhangs the cart's back edge
     - A beaker (free body) sitting on the desk, right behind the arm
-    - The floor, 0.42 m below the top of the cart
+    - The floor, 0.34 m below the top of the cart
+
+    The cart, desk, and monitors are sized from tape measurements of the real
+    workcell (see ``robots/models/cornell_tech/readme.md``).
 
     The robot must move its end effector from a start pose above the front-right
     corner of the cart to a goal pose above the beaker on the desk behind it, using
@@ -92,7 +97,8 @@ class CornellTech1(OfflineDynamicMotionPlanningProduction):
 
     pose_WorldCart: RigidTransform, optional
         The pose of the cart's frame (center of its top surface) in the world frame,
-        by default None (the cart is placed so that the arm sits on its back-right corner).
+        by default None (the cart is placed so that the arm sits near its back-right
+        corner, as on the real cart).
 
     pose_WorldDesk: RigidTransform, optional
         The pose of the desk's frame (on the floor, below the center of the desktop)
@@ -139,10 +145,10 @@ class CornellTech1(OfflineDynamicMotionPlanningProduction):
     """
 
     #: Height of the top of the cart above the floor (m)
-    cart_height: float = 0.42
+    cart_height: float = 0.34
 
     #: Height of the top of the desk above the floor (m)
-    desk_height: float = 0.75
+    desk_height: float = 0.73
 
     #: Number of initial guesses that the inverse kinematics solver tries
     #: (the first is the plant's default configuration, the rest are random)
@@ -255,15 +261,16 @@ class CornellTech1(OfflineDynamicMotionPlanningProduction):
         - pose_WorldDesk
         - pose_WorldBeaker
         """
-        # The arm sits on the cart's back strip, 0.375 m from its right end
-        # (the cart frame is at the center of the cart's top surface)
+        # The arm sits 0.2825 m from the cart's right end and 0.18 m from its back
+        # edge (the cart frame is at the center of the cart's 1.54 m x 0.645 m top)
         if self.pose_WorldCart is None:
-            self.pose_WorldCart = RigidTransform(np.array([-0.375, -0.31, 0.0]))
+            self.pose_WorldCart = RigidTransform(np.array([-0.4875, -0.1425, 0.0]))
 
-        # The desk stands on the floor just behind the cart
+        # The desk stands on the floor behind the cart: its desktop's front edge is
+        # 0.14 m behind the arm, and its right end 0.15 m past the arm
         if self.pose_WorldDesk is None:
             self.pose_WorldDesk = RigidTransform(
-                np.array([-0.55, 0.475, -self.cart_height])
+                np.array([-0.4525, 0.75, -self.cart_height])
             )
 
         # The beaker sits on the desk, right behind the arm
@@ -272,7 +279,7 @@ class CornellTech1(OfflineDynamicMotionPlanningProduction):
         if self.pose_WorldBeaker is None:
             pose_DeskBeaker = RigidTransform(
                 RollPitchYaw(np.pi / 2.0, 0.0, 0.0),
-                np.array([0.55, -0.125, self.desk_height + 0.012]),
+                np.array([0.4525, -0.4, self.desk_height + 0.012]),
             )
             self.pose_WorldBeaker = self.pose_WorldDesk.multiply(pose_DeskBeaker)
 

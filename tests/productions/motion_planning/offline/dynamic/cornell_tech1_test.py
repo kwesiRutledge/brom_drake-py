@@ -126,13 +126,65 @@ class CornellTech1Test(unittest.TestCase):
 
         # Directly behind the arm (whose base is at the origin), over the desktop
         self.assertAlmostEqual(p_beaker[0], 0.0, places=9)
-        self.assertGreater(p_beaker[1], 0.1)  # the desk's front edge is at y = 0.1
+        self.assertGreater(p_beaker[1], 0.14)  # the desk's front edge is at y = 0.14
 
         # The goal is 0.2 m above the beaker, pointing down
         p_goal = production.goal_pose.translation()
         np.testing.assert_allclose(p_goal, p_beaker + np.array([0.0, 0.0, 0.2]))
         z_axis = production.goal_pose.rotation().matrix()[:, 2]
         np.testing.assert_allclose(z_axis, [0.0, 0.0, -1.0], atol=1e-12)
+
+    def test_workcell_matches_measurements1(self):
+        """
+        Description
+        -----------
+        This test verifies that the cart, desk, and monitors are where the tape
+        measurements of the real workcell put them (see the models' readme).
+        """
+        from pydrake.all import Box
+
+        production = CornellTech1(meshcat_port_number=None)
+        production.add_supporting_cast()
+        plant = production.plant
+        inspector = production.scene_graph.model_inspector()
+        context = plant.CreateDefaultContext()
+
+        extents = {}  # collision geometry name -> (lower corner, upper corner)
+        for model in (production.cart_model_index, production.desk_model_index):
+            for body_index in plant.GetBodyIndices(model):
+                body = plant.get_body(body_index)
+                X_WB = plant.EvalBodyPoseInWorld(context, body)
+                for geometry in plant.GetCollisionGeometriesForBody(body):
+                    shape = inspector.GetShape(geometry)
+                    if isinstance(shape, Box):
+                        X_WG = X_WB.multiply(inspector.GetPoseInFrame(geometry))
+                        half = np.array([shape.width(), shape.depth(), shape.height()])
+                        center = X_WG.translation()
+                        name = inspector.GetName(geometry).split("::")[-1]
+                        extents[name] = (center - half / 2, center + half / 2)
+
+        # Cart top: 0.2825 m to its +x end, 0.18 m to its back edge, 0.465 m to its front
+        low, high = extents["top_plate"]
+        np.testing.assert_allclose(high, [0.2825, 0.18, 0.0], atol=1e-9)
+        np.testing.assert_allclose(low[:2], [-1.2575, -0.465], atol=1e-9)
+        # The cart reaches the floor, 0.34 m down
+        self.assertAlmostEqual(extents["cart_body"][0][2], -0.34, places=9)
+
+        # Desktop: front edge 0.14 m behind the arm, 0.39 m above the cart top
+        low, high = extents["desktop"]
+        self.assertAlmostEqual(low[1], 0.14, places=9)
+        self.assertAlmostEqual(high[2], 0.39, places=9)
+        np.testing.assert_allclose(high[:2] - low[:2], [1.205, 1.22], atol=1e-9)
+
+        # Monitor screens: tops 0.505 m above the desktop, centers measured from the arm
+        for name, x in (("monitor_0_screen", -0.81), ("monitor_1_screen", -0.49)):
+            low, high = extents[name]
+            self.assertAlmostEqual(high[2], 0.39 + 0.505, places=9)
+            np.testing.assert_allclose((low + high)[:2] / 2, [x, 0.61], atol=1e-9)
+
+        # The desk's legs and pedestal stand clear of the cart
+        for name in ("leg_0", "leg_1", "leg_2", "pedestal"):
+            self.assertGreater(extents[name][0][1], extents["cart_body"][1][1])
 
     def test_beaker_follows_desk1(self):
         """
