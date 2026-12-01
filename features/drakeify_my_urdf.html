@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Productions" href="productions/index.html"><link rel="prev" title="DiagramWatcher" href="diagram_watcher.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>“Drakeify”-My-URDF - brom_drake-py 1.2.1 documentation</title>
+        <title>“Drakeify”-My-URDF - brom_drake-py 1.2.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">brom_drake-py 1.2.1 documentation</div></a>
+      <a href="../index.html"><div class="brand">brom_drake-py 1.2.2 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.1 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.2 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -674,12 +674,18 @@ A list that does not contain exactly four values raises a <code class="docutils 
 <p><a class="reference internal" href="../generated/file_manipulation/urdf/urdf.html#brom_drake.file_manipulation.urdf.drakeify.drakeify_my_urdf" title="brom_drake.file_manipulation.urdf.drakeify.drakeify_my_urdf"><code class="xref py py-func docutils literal notranslate"><span class="pre">drakeify_my_urdf()</span></code></a> returns the path of the new file.
 By default, for an input named <code class="docutils literal notranslate"><span class="pre">ur10e.urdf</span></code>, the converted file is written to <code class="docutils literal notranslate"><span class="pre">brom/models/ur10e/ur10e.drake.urdf</span></code>,
 where <code class="docutils literal notranslate"><span class="pre">brom/models</span></code> is relative to the directory the program is run from.
+If the <code class="docutils literal notranslate"><span class="pre">BROM_DIR</span></code> environment variable is set to a non-empty value, the file is written under <code class="docutils literal notranslate"><span class="pre">$BROM_DIR/models</span></code> instead.
 The log file (<code class="docutils literal notranslate"><span class="pre">log_file_name</span></code>) is written to the same directory as the converted URDF.
-The new file and its log are created for each conversion, so rerunning on the same URDF replaces the previous output at that location.</p>
-<p>When <code class="docutils literal notranslate"><span class="pre">overwrite_old_models</span></code> is <code class="docutils literal notranslate"><span class="pre">True</span></code>, the directory for the input URDF under <code class="docutils literal notranslate"><span class="pre">brom/models</span></code>
-is removed before conversion, replacing only that model’s generated files.
-Files for other models, and files directly under <code class="docutils literal notranslate"><span class="pre">brom/models</span></code>, are preserved.
-The flag is <code class="docutils literal notranslate"><span class="pre">False</span></code> by default, in which case existing files for the target model are left alone.</p>
+Rerunning on the same URDF rewrites the converted file at that location, but does not delete other files already in the model directory.</p>
+<p>The log file is appended to by default, so repeated conversions accumulate in one log.
+Pass <code class="docutils literal notranslate"><span class="pre">overwrite_old_logs=True</span></code> to truncate the log at the start of each conversion.
+Avoid this when another conversion shares the same log path.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">overwrite_old_models</span></code> flag is retained for compatibility and does not delete anything, whether it is <code class="docutils literal notranslate"><span class="pre">True</span></code> or <code class="docutils literal notranslate"><span class="pre">False</span></code>.
+Existing files for the target model, for other models, and directly under <code class="docutils literal notranslate"><span class="pre">brom/models</span></code> are all preserved
+(individual output files, such as the converted URDF, can still be overwritten by a new conversion).
+To remove one model’s directory explicitly, call <code class="docutils literal notranslate"><span class="pre">clean_up_models_dir()</span></code> on the converter’s <code class="docutils literal notranslate"><span class="pre">file_manager</span></code>
+(a <a class="reference internal" href="../generated/file_manipulation/urdf/drake_ready_urdf_converter/drake_ready_urdf_converter.html#brom_drake.file_manipulation.urdf.drake_ready_urdf_converter.converter.DrakeReadyURDFConverter" title="brom_drake.file_manipulation.urdf.drake_ready_urdf_converter.converter.DrakeReadyURDFConverter"><code class="xref py py-class docutils literal notranslate"><span class="pre">DrakeReadyURDFConverter</span></code></a> attribute),
+and only when nothing else is using that directory.</p>
 </section>
 <section id="choosing-a-collision-mesh-strategy">
 <h2>Choosing a Collision Mesh Strategy<a class="headerlink" href="#choosing-a-collision-mesh-strategy" title="Link to this heading">¶</a></h2>
@@ -771,7 +777,7 @@ A collision element that contains no mesh is copied unchanged.</p></li>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=ca842793"></script>
+</div><script src="../_static/documentation_options.js?v=fd7cadf9"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

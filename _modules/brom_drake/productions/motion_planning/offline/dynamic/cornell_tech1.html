@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../../../genindex.html"><link rel="search" title="Search" href="../../../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.productions.motion_planning.offline.dynamic.cornell_tech1 - brom_drake-py 1.2.1 documentation</title>
+        <title>brom_drake.productions.motion_planning.offline.dynamic.cornell_tech1 - brom_drake-py 1.2.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../../../index.html"><div class="brand">brom_drake-py 1.2.1 documentation</div></a>
+      <a href="../../../../../../index.html"><div class="brand">brom_drake-py 1.2.2 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.1 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.2 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -641,12 +641,17 @@
 <span class="sd">    The scene contains:</span>
 
 <span class="sd">    - The Kinova Gen3 arm (with a Robotiq 2F-85 gripper, by default), whose base</span>
-<span class="sd">      is at the world origin, mounted on the back strip of the cart</span>
+<span class="sd">      is at the world origin, mounted on a strip of the cart 0.18 m from its back</span>
+<span class="sd">      edge and 0.2825 m from its right end</span>
 <span class="sd">    - The robot cart (aluminum extrusion frame), whose top surface is at z = 0,</span>
 <span class="sd">      along with an emergency stop and a cardboard box sitting on it</span>
-<span class="sd">    - An office desk with two monitors behind the cart</span>
+<span class="sd">    - An office desk with two monitors behind the cart, whose desktop is 0.39 m</span>
+<span class="sd">      above the cart's top and overhangs the cart's back edge</span>
 <span class="sd">    - A beaker (free body) sitting on the desk, right behind the arm</span>
-<span class="sd">    - The floor, 0.42 m below the top of the cart</span>
+<span class="sd">    - The floor, 0.34 m below the top of the cart</span>
+
+<span class="sd">    The cart, desk, and monitors are sized from tape measurements of the real</span>
+<span class="sd">    workcell (see ``robots/models/cornell_tech/readme.md``).</span>
 
 <span class="sd">    The robot must move its end effector from a start pose above the front-right</span>
 <span class="sd">    corner of the cart to a goal pose above the beaker on the desk behind it, using</span>
@@ -676,7 +681,8 @@
 
 <span class="sd">    pose_WorldCart: RigidTransform, optional</span>
 <span class="sd">        The pose of the cart's frame (center of its top surface) in the world frame,</span>
-<span class="sd">        by default None (the cart is placed so that the arm sits on its back-right corner).</span>
+<span class="sd">        by default None (the cart is placed so that the arm sits near its back-right</span>
+<span class="sd">        corner, as on the real cart).</span>
 
 <span class="sd">    pose_WorldDesk: RigidTransform, optional</span>
 <span class="sd">        The pose of the desk's frame (on the floor, below the center of the desktop)</span>
@@ -723,10 +729,10 @@
 <span class="sd">    """</span>
 
     <span class="c1">#: Height of the top of the cart above the floor (m)</span>
-    <span class="n">cart_height</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.42</span>
+    <span class="n">cart_height</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.34</span>
 
     <span class="c1">#: Height of the top of the desk above the floor (m)</span>
-    <span class="n">desk_height</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.75</span>
+    <span class="n">desk_height</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.73</span>
 
     <span class="c1">#: Number of initial guesses that the inverse kinematics solver tries</span>
     <span class="c1">#: (the first is the plant's default configuration, the rest are random)</span>
@@ -844,15 +850,16 @@
 <span class="sd">        - pose_WorldDesk</span>
 <span class="sd">        - pose_WorldBeaker</span>
 <span class="sd">        """</span>
-        <span class="c1"># The arm sits on the cart's back strip, 0.375 m from its right end</span>
-        <span class="c1"># (the cart frame is at the center of the cart's top surface)</span>
+        <span class="c1"># The arm sits 0.2825 m from the cart's right end and 0.18 m from its back</span>
+        <span class="c1"># edge (the cart frame is at the center of the cart's 1.54 m x 0.645 m top)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">pose_WorldCart</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">pose_WorldCart</span> <span class="o">=</span> <span class="n">RigidTransform</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="o">-</span><span class="mf">0.375</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.31</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">]))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">pose_WorldCart</span> <span class="o">=</span> <span class="n">RigidTransform</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="o">-</span><span class="mf">0.4875</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.1425</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">]))</span>
 
-        <span class="c1"># The desk stands on the floor just behind the cart</span>
+        <span class="c1"># The desk stands on the floor behind the cart: its desktop's front edge is</span>
+        <span class="c1"># 0.14 m behind the arm, and its right end 0.15 m past the arm</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">pose_WorldDesk</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">pose_WorldDesk</span> <span class="o">=</span> <span class="n">RigidTransform</span><span class="p">(</span>
-                <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="o">-</span><span class="mf">0.55</span><span class="p">,</span> <span class="mf">0.475</span><span class="p">,</span> <span class="o">-</span><span class="bp">self</span><span class="o">.</span><span class="n">cart_height</span><span class="p">])</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="o">-</span><span class="mf">0.4525</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">,</span> <span class="o">-</span><span class="bp">self</span><span class="o">.</span><span class="n">cart_height</span><span class="p">])</span>
             <span class="p">)</span>
 
         <span class="c1"># The beaker sits on the desk, right behind the arm</span>
@@ -861,7 +868,7 @@
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">pose_WorldBeaker</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">pose_DeskBeaker</span> <span class="o">=</span> <span class="n">RigidTransform</span><span class="p">(</span>
                 <span class="n">RollPitchYaw</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span>
-                <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.55</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.125</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">desk_height</span> <span class="o">+</span> <span class="mf">0.012</span><span class="p">]),</span>
+                <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.4525</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.4</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">desk_height</span> <span class="o">+</span> <span class="mf">0.012</span><span class="p">]),</span>
             <span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">pose_WorldBeaker</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">pose_WorldDesk</span><span class="o">.</span><span class="n">multiply</span><span class="p">(</span><span class="n">pose_DeskBeaker</span><span class="p">)</span></div>
 
@@ -1421,7 +1428,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../../_static/documentation_options.js?v=ca842793"></script>
+</div><script src="../../../../../../_static/documentation_options.js?v=fd7cadf9"></script>
     <script src="../../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

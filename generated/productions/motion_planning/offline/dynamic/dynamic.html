@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../../../../genindex.html"><link rel="search" title="Search" href="../../../../../search.html"><link rel="next" title="kinematic" href="../kinematic/kinematic.html"><link rel="prev" title="offline" href="../offline.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>dynamic - brom_drake-py 1.2.1 documentation</title>
+        <title>dynamic - brom_drake-py 1.2.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.2.1 documentation</div></a>
+      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.2.2 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.1 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.2 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -921,13 +921,17 @@ mounted on a mobile robot cart, modeled after the robot workcell at Cornell Tech
 <p>The scene contains:</p>
 <ul class="simple">
 <li><p>The Kinova Gen3 arm (with a Robotiq 2F-85 gripper, by default), whose base
-is at the world origin, mounted on the back strip of the cart</p></li>
+is at the world origin, mounted on a strip of the cart 0.18 m from its back
+edge and 0.2825 m from its right end</p></li>
 <li><p>The robot cart (aluminum extrusion frame), whose top surface is at z = 0,
 along with an emergency stop and a cardboard box sitting on it</p></li>
-<li><p>An office desk with two monitors behind the cart</p></li>
+<li><p>An office desk with two monitors behind the cart, whose desktop is 0.39 m
+above the cart’s top and overhangs the cart’s back edge</p></li>
 <li><p>A beaker (free body) sitting on the desk, right behind the arm</p></li>
-<li><p>The floor, 0.42 m below the top of the cart</p></li>
+<li><p>The floor, 0.34 m below the top of the cart</p></li>
 </ul>
+<p>The cart, desk, and monitors are sized from tape measurements of the real
+workcell (see <code class="docutils literal notranslate"><span class="pre">robots/models/cornell_tech/readme.md</span></code>).</p>
 <p>The robot must move its end effector from a start pose above the front-right
 corner of the cart to a goal pose above the beaker on the desk behind it, using
 the full dynamics of the arm (just like <code class="xref py py-class docutils literal notranslate"><span class="pre">ChemLab2</span></code>).</p>
@@ -948,7 +952,8 @@ Use None to disable meshcat.</p>
 (the beaker sits on the desk, right behind the arm).</p>
 </dd>
 <dt>pose_WorldCart: RigidTransform, optional</dt><dd><p>The pose of the cart’s frame (center of its top surface) in the world frame,
-by default None (the cart is placed so that the arm sits on its back-right corner).</p>
+by default None (the cart is placed so that the arm sits near its back-right
+corner, as on the real cart).</p>
 </dd>
 <dt>pose_WorldDesk: RigidTransform, optional</dt><dd><p>The pose of the desk’s frame (on the floor, below the center of the desktop)
 in the world frame, by default None (just behind the cart).</p>
@@ -1077,7 +1082,7 @@ The secondary cast members in the production are the:</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="brom_drake.productions.motion_planning.offline.dynamic.cornell_tech1.CornellTech1.cart_height">
-<span class="sig-name descname"><span class="pre">cart_height</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.42</span></span><a class="headerlink" href="#brom_drake.productions.motion_planning.offline.dynamic.cornell_tech1.CornellTech1.cart_height" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">cart_height</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.34</span></span><a class="headerlink" href="#brom_drake.productions.motion_planning.offline.dynamic.cornell_tech1.CornellTech1.cart_height" title="Link to this definition">¶</a></dt>
 <dd><p>Height of the top of the cart above the floor (m)</p>
 </dd></dl>
 
@@ -1101,7 +1106,7 @@ The orientation must be within pi/8 radians of the target’s.</p>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="brom_drake.productions.motion_planning.offline.dynamic.cornell_tech1.CornellTech1.desk_height">
-<span class="sig-name descname"><span class="pre">desk_height</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.75</span></span><a class="headerlink" href="#brom_drake.productions.motion_planning.offline.dynamic.cornell_tech1.CornellTech1.desk_height" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">desk_height</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.73</span></span><a class="headerlink" href="#brom_drake.productions.motion_planning.offline.dynamic.cornell_tech1.CornellTech1.desk_height" title="Link to this definition">¶</a></dt>
 <dd><p>Height of the top of the desk above the floor (m)</p>
 </dd></dl>
 
@@ -1399,7 +1404,7 @@ front-right corner of the cart.</p>
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=ca842793"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=fd7cadf9"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

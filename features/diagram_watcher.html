@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="“Drakeify”-My-URDF" href="drakeify_my_urdf.html"><link rel="prev" title="Features" href="index.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>DiagramWatcher - brom_drake-py 1.2.1 documentation</title>
+        <title>DiagramWatcher - brom_drake-py 1.2.2 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">brom_drake-py 1.2.1 documentation</div></a>
+      <a href="../index.html"><div class="brand">brom_drake-py 1.2.2 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.1 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.2 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -701,6 +701,43 @@ when you delete all references to the watcher), and only if the watcher has been
 <a class="reference internal" href="../generated/watchers/diagram_watcher/diagram_watcher.html#brom_drake.watchers.diagram_watcher.add_watcher.add_watcher" title="brom_drake.watchers.diagram_watcher.add_watcher.add_watcher"><code class="xref py py-func docutils literal notranslate"><span class="pre">add_watcher()</span></code></a> instead, then nothing is saved unless you
 build the diagram yourself and set the watcher’s <code class="code docutils literal notranslate"><span class="pre">diagram</span></code> and <code class="code docutils literal notranslate"><span class="pre">diagram_context</span></code> attributes.</p>
 </section>
+<section id="file-names-inside-the-output-directory">
+<h3>File Names Inside the Output Directory<a class="headerlink" href="#file-names-inside-the-output-directory" title="Link to this heading">¶</a></h3>
+<p>For a watched output port named <code class="code docutils literal notranslate"><span class="pre">y</span></code> on a system named <code class="code docutils literal notranslate"><span class="pre">zoh</span></code>, a 3-dimensional vector,
+the <code class="docutils literal notranslate"><span class="pre">plots/</span></code> and <code class="docutils literal notranslate"><span class="pre">raw_data/</span></code> directories contain the following files
+(the plot extension follows <code class="code docutils literal notranslate"><span class="pre">file_format</span></code>):</p>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Options</p></th>
+<th class="head"><p>Plot files</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">OnePlotPerPort</span></code>, <code class="code docutils literal notranslate"><span class="pre">kFlat</span></code> (defaults)</p></td>
+<td><p><code class="code docutils literal notranslate"><span class="pre">plots/system_zoh_port_y.png</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">OnePlotPerPort</span></code>, <code class="code docutils literal notranslate"><span class="pre">kHierarchical</span></code></p></td>
+<td><p><code class="code docutils literal notranslate"><span class="pre">plots/system_zoh/port_y.png</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="code docutils literal notranslate"><span class="pre">OnePlotPerDim</span></code>, <code class="code docutils literal notranslate"><span class="pre">kFlat</span></code></p></td>
+<td><p><code class="code docutils literal notranslate"><span class="pre">plots/system_zoh_port_y_dim0.png</span></code>, <code class="code docutils literal notranslate"><span class="pre">..._dim1.png</span></code>, <code class="code docutils literal notranslate"><span class="pre">..._dim2.png</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="code docutils literal notranslate"><span class="pre">OnePlotPerDim</span></code>, <code class="code docutils literal notranslate"><span class="pre">kHierarchical</span></code></p></td>
+<td><p><code class="code docutils literal notranslate"><span class="pre">plots/system_zoh/port_y/dim0.png</span></code>, <code class="code docutils literal notranslate"><span class="pre">dim1.png</span></code>, <code class="code docutils literal notranslate"><span class="pre">dim2.png</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The raw data of a port is always saved in the hierarchical layout, even when
+<code class="code docutils literal notranslate"><span class="pre">figure_naming_convention</span></code> is <code class="code docutils literal notranslate"><span class="pre">kFlat</span></code>:
+<code class="code docutils literal notranslate"><span class="pre">raw_data/system_zoh/port_y/y_data.npy</span></code> and <code class="code docutils literal notranslate"><span class="pre">raw_data/system_zoh/port_y/y_times.npy</span></code>.
+The times file is a 1-D array with one entry per logged sample, and the data file is a 2-D array
+with one row per dimension and one column per sample (here, shape <code class="docutils literal notranslate"><span class="pre">(3,</span> <span class="pre">n_samples)</span></code>).
+If a port produces several logged components (such as a list of values), the component name is added
+to these paths, after the port name (for example, <code class="code docutils literal notranslate"><span class="pre">system_zoh/port_y/&lt;component&gt;/...</span></code>).
+Characters before the last <code class="docutils literal notranslate"><span class="pre">/</span></code> in a system name are dropped, and spaces become underscores.</p>
+</section>
 <section id="watching-specific-systems">
 <h3>Watching Specific Systems<a class="headerlink" href="#watching-specific-systems" title="Link to this heading">¶</a></h3>
 <p>If you only want to watch a specific system, then you can do so by passing in information to the “targets” argument:</p>
@@ -793,6 +830,7 @@ so they will not have plots or raw data.</p>
 <li><a class="reference internal" href="#example-usage">Example Usage</a><ul>
 <li><a class="reference internal" href="#easily-log-your-diagram-s-signals">Easily Log Your Diagram’s Signals</a></li>
 <li><a class="reference internal" href="#where-the-watcher-saves-its-output">Where the Watcher Saves Its Output</a></li>
+<li><a class="reference internal" href="#file-names-inside-the-output-directory">File Names Inside the Output Directory</a></li>
 <li><a class="reference internal" href="#watching-specific-systems">Watching Specific Systems</a></li>
 <li><a class="reference internal" href="#systems-that-are-never-watched">Systems that are never watched</a></li>
 </ul>
@@ -808,7 +846,7 @@ so they will not have plots or raw data.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=ca842793"></script>
+</div><script src="../_static/documentation_options.js?v=fd7cadf9"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
