@@ -105,13 +105,20 @@ Where the Output Goes
 :py:func:`~brom_drake.file_manipulation.urdf.drakeify.drakeify_my_urdf` returns the path of the new file.
 By default, for an input named ``ur10e.urdf``, the converted file is written to ``brom/models/ur10e/ur10e.drake.urdf``,
 where ``brom/models`` is relative to the directory the program is run from.
+If the ``BROM_DIR`` environment variable is set to a non-empty value, the file is written under ``$BROM_DIR/models`` instead.
 The log file (``log_file_name``) is written to the same directory as the converted URDF.
-The new file and its log are created for each conversion, so rerunning on the same URDF replaces the previous output at that location.
+Rerunning on the same URDF rewrites the converted file at that location, but does not delete other files already in the model directory.
 
-When ``overwrite_old_models`` is ``True``, the directory for the input URDF under ``brom/models``
-is removed before conversion, replacing only that model's generated files.
-Files for other models, and files directly under ``brom/models``, are preserved.
-The flag is ``False`` by default, in which case existing files for the target model are left alone.
+The log file is appended to by default, so repeated conversions accumulate in one log.
+Pass ``overwrite_old_logs=True`` to truncate the log at the start of each conversion.
+Avoid this when another conversion shares the same log path.
+
+The ``overwrite_old_models`` flag is retained for compatibility and does not delete anything, whether it is ``True`` or ``False``.
+Existing files for the target model, for other models, and directly under ``brom/models`` are all preserved
+(individual output files, such as the converted URDF, can still be overwritten by a new conversion).
+To remove one model's directory explicitly, call ``clean_up_models_dir()`` on the converter's ``file_manager``
+(a :py:class:`~brom_drake.file_manipulation.urdf.drake_ready_urdf_converter.converter.DrakeReadyURDFConverter` attribute),
+and only when nothing else is using that directory.
 
 Choosing a Collision Mesh Strategy
 ----------------------------------
