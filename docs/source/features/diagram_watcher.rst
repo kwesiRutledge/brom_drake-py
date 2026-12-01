@@ -129,6 +129,36 @@ when you delete all references to the watcher), and only if the watcher has been
 :py:func:`~brom_drake.watchers.diagram_watcher.add_watcher.add_watcher` instead, then nothing is saved unless you
 build the diagram yourself and set the watcher's :code:`diagram` and :code:`diagram_context` attributes.
 
+File Names Inside the Output Directory
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+For a watched output port named :code:`y` on a system named :code:`zoh`, a 3-dimensional vector,
+the ``plots/`` and ``raw_data/`` directories contain the following files
+(the plot extension follows :code:`file_format`):
+
+.. list-table::
+   :header-rows: 1
+
+   * - Options
+     - Plot files
+   * - :code:`OnePlotPerPort`, :code:`kFlat` (defaults)
+     - :code:`plots/system_zoh_port_y.png`
+   * - :code:`OnePlotPerPort`, :code:`kHierarchical`
+     - :code:`plots/system_zoh/port_y.png`
+   * - :code:`OnePlotPerDim`, :code:`kFlat`
+     - :code:`plots/system_zoh_port_y_dim0.png`, :code:`..._dim1.png`, :code:`..._dim2.png`
+   * - :code:`OnePlotPerDim`, :code:`kHierarchical`
+     - :code:`plots/system_zoh/port_y/dim0.png`, :code:`dim1.png`, :code:`dim2.png`
+
+The raw data of a port is always saved in the hierarchical layout, even when
+:code:`figure_naming_convention` is :code:`kFlat`:
+:code:`raw_data/system_zoh/port_y/y_data.npy` and :code:`raw_data/system_zoh/port_y/y_times.npy`.
+The times file is a 1-D array with one entry per logged sample, and the data file is a 2-D array
+with one row per dimension and one column per sample (here, shape ``(3, n_samples)``).
+If a port produces several logged components (such as a list of values), the component name is added
+to these paths, after the port name (for example, :code:`system_zoh/port_y/<component>/...`).
+Characters before the last ``/`` in a system name are dropped, and spaces become underscores.
+
 Watching Specific Systems
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
