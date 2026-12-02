@@ -53,9 +53,21 @@ In more concrete terms, by doing the following operations you can simulate the s
 1. Create your Production (e.g., :code:`production = ChemLab1()`)
 2. Add the supporting cast (e.g., :code:`production.add_supporting_cast()`)
 3. Add YOUR roles (e.g., use :code:`production.add_main_cast()` or :code:`production.fill_role()`)
-4. Build the production (e.g., use :code:`self.build_production()`)
+4. Build the production (e.g., use :code:`diagram, diagram_context = production.build_production()`)
 5. Create a Drake simulator for the production (e.g., use :code:`simulator = Simulator(diagram, diagram_context)`)
 6. Use your own approach to run the simulator (one way is to use :code:`simulator.AdvanceTo(desired_end_time)`)
+
+.. note::
+
+   Steps 2 to 4 can be done in one call with
+   :code:`add_cast_and_build()`,
+   which adds the supporting cast, fills each :code:`(role, performer)` pair given in
+   :code:`main_cast_members`, and then builds the production. Do not call
+   :code:`add_supporting_cast()` yourself before this method, because it calls
+   :code:`add_supporting_cast()` internally.
+   Both :code:`build_production()` and :code:`add_cast_and_build()` return the built
+   :code:`Diagram` and its :code:`Context`, and add a :code:`DiagramWatcher` by default
+   (pass :code:`with_watcher=False` to skip it).
 
 To give you a taste of what a :code:`Production` can be, we include many examples for how to use the scenes in the examples directory.
 
