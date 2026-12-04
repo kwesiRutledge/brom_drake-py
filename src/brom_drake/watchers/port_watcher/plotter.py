@@ -53,7 +53,13 @@ class PortWatcherPlotter:
         """
         *Description*
 
-        Computes the shape of the plot based on the data.
+        Computes the shape of the subplot grid used by
+        :py:meth:`plot_logger_data_subplots`.
+
+        - 1 dimension: 1 row and 1 column.
+        - 2 dimensions: 1 row and 2 columns.
+        - 3 to 8 dimensions: 2 rows and ``ceil(n_dims / 2)`` columns.
+        - 9 or more dimensions: 3 rows and ``ceil(n_dims / 3)`` columns.
 
         *Parameters*
 
@@ -98,6 +104,10 @@ class PortWatcherPlotter:
 
         Returns the dimension of the data in the port.
 
+        Vector-valued ports report their size. Abstract-valued ports are
+        allocated and inspected: a ``RigidTransform`` has dimension 7 and a
+        ``bool`` has dimension 1.
+
         *Parameters*
 
         self : PortWatcherPlotter
@@ -107,6 +117,12 @@ class PortWatcherPlotter:
 
         data_dim: int
             The dimension of the data in the port.
+
+        *Raises*
+
+        ValueError
+            If the port is not vector-valued and its value is neither a
+            ``RigidTransform`` nor a ``bool``.
         """
         if self.port.get_data_type() == PortDataType.kVectorValued:
             return self.port.size()
@@ -134,10 +150,21 @@ class PortWatcherPlotter:
 
         This function plots the data in the logger.
 
+        The figures produced depend on the ``plot_arrangement`` of the
+        plotting options:
+
+        - ``OnePlotPerPort``: one figure with a grid of subplots, one per
+          dimension.
+        - ``OnePlotPerDim``: one figure with a single axis for each of the
+          port's ``size()`` dimensions.
+
         *Parameters*
 
         self : PortWatcherPlotter
             The PortWatcherPlotter object.
+
+        drake_vector_log : VectorLogSink
+            The logger whose log is plotted.
 
         diagram_context : Context
             The context of the diagram.
@@ -148,6 +175,13 @@ class PortWatcherPlotter:
             A tuple where:
             - the first element is a list of figures and
             - the second element is a list of lists of axes.
+            If the log contains no data, a warning is logged and
+            ``(None, None)`` is returned instead.
+
+        *Raises*
+
+        ValueError
+            If the plot arrangement is not one of the options above.
         """
         # Setup
         python_logger = self.python_logger
