@@ -506,18 +506,30 @@ class KinematicMotionPlanningProduction(BaseProduction):
         Description
         -----------
         This function is used to easily cast and build the production.
+        It adds the supporting cast, wraps ``planning_algorithm`` in a planner
+        system that fills the motion planner role, and builds the production.
         :param planning_algorithm: The algorithm that we will use to
-        plan the motion.
-        :param with_watcher: A Boolean that determines whether to add a watcher to the diagram.
+            plan the motion. It is called with the start configuration, the goal
+            configuration and a collision-checking function ``q -> bool`` that
+            returns True when the configuration ``q`` is in collision. It may
+            return a ``(plan, goal_node_index)`` tuple, a ``networkx.DiGraph``
+            or a numpy array of configurations (see
+            ``PrototypicalPlannerSystem.planning_result_to_array``). A
+            ``goal_node_index`` of -1 raises a ``RuntimeError`` when the plan is
+            used.
+        :param with_watcher: A Boolean that determines whether to add a watcher
+            to the diagram. Defaults to True.
         :param watcher_options: Watcher configuration; None preserves the default settings.
         :param collision_threshold: Collision threshold in meters (default 1 cm).
+            It is interpreted according to ``collision_check_method``.
         :param collision_check_method: Penetration depth (default) or signed distance.
         :param async_planning: If given, plan in the background while the simulation
             runs (see AsyncPlanningConfig): planning starts at plan_start_time from the
             robot's configuration at that time, and the plan is released after
             planning_latency seconds of simulation time. If None (default), plan
             immediately, pausing the simulation while planning.
-        :return:
+        :return: The built diagram and its context, to be used to create the
+            ``Simulator``.
         """
         # Setup
 
