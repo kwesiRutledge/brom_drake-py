@@ -458,8 +458,10 @@ class BaseProduction:
         """
         *Description*
 
-        This method should be implemented by the subclass. It should add the
-        system to the role.
+        This method connects the performer's ports to the role's ports on
+        this production's builder (using
+        ``role.connect_performer_ports_to``) and records the performer in
+        ``self.performers``. Subclasses may extend it.
 
         *Parameters*
 
