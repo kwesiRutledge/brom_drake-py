@@ -16,10 +16,45 @@ from brom_drake.motion_planning.systems.state_of_plan_in_memory import (
 
 
 class OpenLoopPosePlanDispenser(LeafSystem):
+    """
+    **Description**
+
+    A system that replays a list of poses (a plan) as a pose that changes over time.
+    Consecutive poses are connected by linear interpolation of the translation
+    and spherical linear interpolation (slerp) of the rotation.
+
+    **Input Ports**
+
+    - ``plan``: a list of ``RigidTransform`` objects.
+    - ``plan_ready``: a bool. The plan is only read from ``plan`` the first time
+      this is True; the plan is then fixed and later changes to ``plan`` are not picked up.
+
+    **Output Ports**
+
+    - ``pose_in_plan``: the ``RigidTransform`` that the plan
+      specifies at the current time. Until ``plan_ready`` is True, this is the
+      identity transform. Time is measured from the first moment that ``plan_ready``
+      is True. The first pose is held before that start time and the last pose is held
+      after the plan finishes.
+    - ``plan_is_set``: a :py:class:`~brom_drake.motion_planning.systems.state_of_plan_in_memory.StateOfPlanInMemory`
+      value that is ``kSet`` once the plan has been stored.
+
+    **Timing**
+
+    The time to move between two consecutive poses is the Euclidean distance between
+    their translations divided by ``speed``. The rotation does not affect the timing,
+    so two poses with the same translation are reached at the same time.
+    """
+
     def __init__(
         self,
         speed: float = 0.5,  # Speed at which to proceed through points.
     ):
+        """
+        :param speed: Speed (translation distance per second) at which to move between the
+            translations of consecutive poses in the plan.
+        :type speed: float
+        """
         LeafSystem.__init__(self)
 
         # Setup
