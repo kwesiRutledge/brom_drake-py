@@ -38,11 +38,15 @@ def drakeify_my_urdf(
         A string representing the path to the URDF file that you would like to convert.
 
     overwrite_old_models: bool (optional)
-        A boolean flag that indicates whether or not to overwrite old models.
+        Retained for compatibility; it has no effect, whether True or False.
+        Existing model directories and files are never deleted, although an
+        individual output file (such as the converted URDF) can still be
+        overwritten by a new conversion.
         Default is False.
 
     overwrite_old_logs: bool (optional)
-        A boolean flag that indicates whether or not to overwrite old logs.
+        If True, the log file is truncated at the start of the conversion.
+        If False, new messages are appended to the existing log file.
         Default is False.
 
     log_file_name: str (optional)
