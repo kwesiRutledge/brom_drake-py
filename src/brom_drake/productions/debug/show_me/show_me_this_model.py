@@ -39,8 +39,10 @@ class ShowMeThisModel(BaseProduction):
 
     with_these_joint_positions: List[float], optional
         A list of joint positions to set the model to when visualized.
-        The length of this list must match the number of positions in the model.
-        If None, the model will be visualized in its default configuration.
+        The length of this list must match the number of positions in the model;
+        the check runs when the cast is added (e.g., in ``add_cast_and_build``)
+        and raises an ``AssertionError`` on a mismatch.
+        If None, every joint position is set to zero.
         Default is None.
 
     base_link_name: str, optional
@@ -254,14 +256,22 @@ class ShowMeThisModel(BaseProduction):
         """
         **Description**
 
-        This method builds the production's diagram and context,
+        This method adds the supporting cast, adds any given cast members,
+        builds the production's diagram and context,
         and assigns the plant context to the internal ShowMeSystem.
+
+        Unlike ``BaseProduction.add_cast_and_build``, this override does not
+        accept ``with_watcher`` or ``figure_naming_convention``; a
+        ``DiagramWatcher`` is always added with the default settings unless
+        ``watcher_options`` says otherwise.
 
         **Parameters**
 
         cast: Tuple[Role, Performer], optional
-            The cast to be added to the production.
-            Default is an empty tuple.
+            The ``(role, performer)`` pairs to be added to the production.
+            Passed to ``BaseProduction.add_cast_and_build`` as its
+            ``main_cast_members``.
+            Default is an empty list.
 
         watcher_options: DiagramWatcherOptions, optional
             Watcher configuration; None preserves the default settings.
