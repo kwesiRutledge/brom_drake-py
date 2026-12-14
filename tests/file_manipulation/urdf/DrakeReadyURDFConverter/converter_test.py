@@ -78,7 +78,7 @@ class DrakeReadyURDFConverterTest(unittest.TestCase):
             impresources.files(resources_dir) / "test8_beaker.urdf",
         ]
 
-    def test_overwrite_old_models_preserves_existing_model_files(self):
+    def test_converter_preserves_existing_model_files(self):
         test_urdf = self.test_urdfs[0]
         with tempfile.TemporaryDirectory() as temp_dir:
             models_directory = Path(temp_dir) / "models"
@@ -95,8 +95,7 @@ class DrakeReadyURDFConverterTest(unittest.TestCase):
                 DrakeReadyURDFConverter(
                     str(test_urdf),
                     config=DrakeReadyURDFConverterConfig(
-                        overwrite_old_models=True,
-                        log_file_name="overwrite_enabled.log",
+                        log_file_name="conversion_test.log",
                     ),
                 )
 
@@ -104,7 +103,7 @@ class DrakeReadyURDFConverterTest(unittest.TestCase):
             self.assertTrue(unrelated_marker.exists())
             self.assertTrue(root_marker.exists())
 
-    def test_without_overwrite_old_models_preserves_target_model_files(self):
+    def test_default_config_preserves_target_model_files(self):
         test_urdf = self.test_urdfs[0]
         with tempfile.TemporaryDirectory() as temp_dir:
             models_directory = Path(temp_dir) / "models"
@@ -115,13 +114,42 @@ class DrakeReadyURDFConverterTest(unittest.TestCase):
             with patch.dict(os.environ, {"BROM_DIR": temp_dir}):
                 DrakeReadyURDFConverter(
                     str(test_urdf),
-                    config=DrakeReadyURDFConverterConfig(
-                        overwrite_old_models=False,
-                        log_file_name="overwrite_disabled.log",
-                    ),
+                    config=DrakeReadyURDFConverterConfig(),
                 )
 
             self.assertTrue(target_marker.exists())
+
+    def test_removed_overwrite_old_models_option(self):
+        with self.assertRaises(TypeError):
+            DrakeReadyURDFConverterConfig(overwrite_old_models=True)
+        with self.assertRaises(TypeError):
+            drakeify_my_urdf("test.urdf", overwrite_old_models=True)
+
+    def test_drakeify_forwards_remaining_options(self):
+        output = Path("converted.urdf")
+        color = [1.0, 0.5, 0.2, 1.0]
+        with patch(
+            "brom_drake.file_manipulation.urdf.drakeify.DrakeReadyURDFConverter"
+        ) as converter:
+            converter.return_value.convert_urdf.return_value = output
+            result = drakeify_my_urdf(
+                "test.urdf",
+                True,
+                "test.log",
+                MeshReplacementStrategy.kDoNotReplace,
+                color,
+            )
+
+        self.assertEqual(result, output)
+        self.assertEqual(converter.call_args.args, (Path("test.urdf"),))
+        config = converter.call_args.kwargs["config"]
+        self.assertTrue(config.overwrite_old_logs)
+        self.assertEqual(config.log_file_name, "test.log")
+        self.assertEqual(
+            config.mesh_replacement_strategies.collision_meshes,
+            MeshReplacementStrategy.kDoNotReplace,
+        )
+        self.assertEqual(config.replace_colors_with, color)
 
     def test_convert_tree1(self):
         """
