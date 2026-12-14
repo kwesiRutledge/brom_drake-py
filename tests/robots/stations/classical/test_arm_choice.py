@@ -1,0 +1,116 @@
+"""
+Description
+-----------
+This module tests the arm registry (ArmChoice, ArmSpec, ARM_SPECS and make_station).
+"""
+
+import numpy as np
+import unittest
+
+# Internal imports
+from brom_drake.robots.gripper_type import GripperType
+from brom_drake.stations.classical import (
+    ARM_SPECS,
+    ArmChoice,
+    ArmSpec,
+    KinovaGen3Station,
+    KinovaGen3Variant,
+    UR10eStation,
+    make_station,
+)
+
+
+class TestArmChoice(unittest.TestCase):
+    def test_every_choice_has_a_spec1(self):
+        """
+        This test verifies that ARM_SPECS has an entry for every ArmChoice.
+        """
+        self.assertEqual(set(ARM_SPECS), set(ArmChoice))
+
+    def test_choice_from_string1(self):
+        """
+        This test verifies that an ArmChoice can be made from its value,
+        as scenario files and the command line give it.
+        """
+        self.assertIs(ArmChoice("ur10e"), ArmChoice.kUR10e)
+        self.assertIs(ArmChoice("kinova_gen3_7dof"), ArmChoice.kKinovaGen3_7dof)
+        self.assertIs(ArmChoice("kinova_gen3_6dof"), ArmChoice.kKinovaGen3_6dof)
+
+    def test_spec_rejects_wrong_number_of_limits1(self):
+        """
+        This test verifies that an ArmSpec needs one joint limit per joint.
+        """
+        with self.assertRaises(ValueError):
+            ArmSpec(station_cls=UR10eStation, num_dofs=6, joint_limits=(1.0,) * 5)
+
+    def test_make_station_builds_every_arm1(self):
+        """
+        This test verifies that make_station builds and finalizes a station
+        with a gripper for every ArmChoice, that the arm has spec.num_dofs
+        actuated joints, and that its joint limits match the spec.
+        """
+        for arm in ArmChoice:
+            with self.subTest(arm=arm):
+                spec = ARM_SPECS[arm]
+                station = make_station(arm, meshcat_port_number=None)
+                station.Finalize()
+
+                self.assertIsInstance(station, spec.station_cls)
+                self.assertEqual(station.gripper_type, GripperType.Robotiq_2f_85)
+                self.assertIsNotNone(station.gripper)
+
+                plant = station.plant
+                self.assertEqual(plant.num_actuated_dofs(station.arm), spec.num_dofs)
+                self.assertEqual(plant.num_positions(station.arm), spec.num_dofs)
+
+                lower, upper = [], []
+                for joint_index in plant.GetJointIndices(station.arm):
+                    joint = plant.get_joint(joint_index)
+                    if joint.num_positions() == 0:
+                        continue
+                    lower.extend(joint.position_lower_limits())
+                    upper.extend(joint.position_upper_limits())
+                limits = np.array(spec.joint_limits)
+                np.testing.assert_allclose(upper, limits)
+                np.testing.assert_allclose(lower, -limits)
+
+    def test_make_station_picks_kinova_variant1(self):
+        """
+        This test verifies that the Kinova choices build a KinovaGen3Station
+        of the matching variant, and that a string works as the arm.
+        """
+        for arm, variant in [
+            ("kinova_gen3_7dof", KinovaGen3Variant.kSevenDof),
+            ("kinova_gen3_6dof", KinovaGen3Variant.kSixDof),
+        ]:
+            with self.subTest(arm=arm):
+                station = make_station(arm, meshcat_port_number=None)
+                self.assertIsInstance(station, KinovaGen3Station)
+                self.assertIs(station.variant, variant)
+
+    def test_make_station_passes_options1(self):
+        """
+        This test verifies that make_station passes its options to the station.
+        """
+        station = make_station(
+            ArmChoice.kUR10e,
+            time_step=1e-3,
+            meshcat_port_number=None,
+            gripper_type=GripperType.NoGripper,
+            model_gripper_in_controller=False,
+        )
+        self.assertEqual(station.time_step, 1e-3)
+        self.assertEqual(station.gripper_type, GripperType.NoGripper)
+        self.assertFalse(station.model_gripper_in_controller)
+
+    def test_make_station_rejects_unknown_arm1(self):
+        """
+        This test verifies that make_station raises ValueError for a name
+        that is not an ArmChoice.
+        """
+        with self.assertRaises(ValueError):
+            make_station("panda", meshcat_port_number=None)
+
+
+if __name__ == "__main__":
+    unittest.main()
