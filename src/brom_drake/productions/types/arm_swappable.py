@@ -226,9 +226,11 @@ class ArmSwappableMixin:
         repeats). It returns the first solution that, checked with forward
         kinematics, is within both tolerances of the target.
 
-        When ``q_seed`` is given, the solver also prefers solutions close to it.
-        Seeding each solve with the previous solution keeps a sequence of
-        nearby poses from jumping between different joint solutions.
+        When ``q_seed`` is given, the solver also prefers solutions close to it,
+        and each revolute joint of the answer is turned by whole turns
+        (within its limits) to be as close to the seed as possible. Seeding
+        each solve with the previous solution keeps a sequence of nearby poses
+        from jumping between different joint solutions.
 
         *Parameters*
 
@@ -335,6 +337,8 @@ class ArmSwappableMixin:
                 continue
             q_arm = plant.GetPositionsFromArray(arm, last_result.get_x_val())
             if self._reaches(q_arm, X_WorldTarget, frame_name):
+                if q_seed is not None:
+                    q_arm = self._turned_toward(q_arm, q_seed, lower, upper)
                 return q_arm
             n_outside_tolerance += 1
 
@@ -345,6 +349,41 @@ class ArmSwappableMixin:
             f"the tolerances; last solver result: "
             f"{last_result.get_solution_result() if last_result else None})."
         )
+
+    def _turned_toward(
+        self,
+        q_arm: np.ndarray,
+        q_seed: np.ndarray,
+        lower: np.ndarray,
+        upper: np.ndarray,
+    ) -> np.ndarray:
+        """
+        *Description*
+
+        The configuration equivalent to ``q_arm`` that is closest to
+        ``q_seed``: each revolute joint is turned by the whole number of turns
+        (multiples of 2 pi) that brings it nearest the seed, while staying
+        within its limits. This gives the same pose, so a solver answer that
+        is a full turn away from the seed (possible on arms with +/- 2 pi
+        joints, such as the UR10e) does not make the arm swing a full turn.
+        """
+        plant: MultibodyPlant = self.kinematics_station.plant
+        arm = self.kinematics_station.arm
+        is_revolute = np.zeros(plant.num_positions())
+        for joint_index in plant.GetJointIndices(arm):
+            joint = plant.get_joint(joint_index)
+            if joint.type_name() == "revolute":
+                is_revolute[joint.position_start()] = 1.0
+        is_revolute = plant.GetPositionsFromArray(arm, is_revolute).astype(bool)
+
+        q = np.array(q_arm, dtype=float)
+        for ii in np.flatnonzero(is_revolute):
+            turned = q[ii] + 2.0 * np.pi * np.round(
+                (q_seed[ii] - q[ii]) / (2.0 * np.pi)
+            )
+            if lower[ii] <= turned <= upper[ii]:
+                q[ii] = turned
+        return q
 
     def _reaches(
         self, q_arm: np.ndarray, X_WorldTarget: RigidTransform, frame_name: str
