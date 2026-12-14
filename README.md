@@ -12,7 +12,7 @@ Feature                    |  Code | Results
 :-------------------------:|:-------------------------:|:-------------------------:
 The Diagram Watcher (the `DiagramWatcher` will log + plot all output ports of your `Diagram` automatically) |`add_watcher_and_build()`| ![Creation of Brom Directory](./promo/BromWatcher0.gif)
 The Drake-ify feature (converts your URDF file into a form that Drake can consume) | `drakeify_my_urdf()` | ![Drakeify Example](./promo/BromDrakeifyURDF0.gif)
-Productions (partially complete robot scenarios to test your algorithms) | (See [Examples Directory](https://github.com/kwesiRutledge/brom_drake-py/tree/main/examples/productions) or [the Docs](https://kwesirutledge.github.io/brom_drake-py/)) | ![Kinematic Motion Planning Example](./promo/productions/motion_planning/kinematic/Chem-Lab-Demo.gif)
+Productions (partially complete robot scenarios to test your algorithms) | `brom productions list` to find one (see the [Production Catalog](https://kwesirutledge.github.io/brom_drake-py/generated/production_catalog/index.html) and the [Examples Directory](https://github.com/kwesiRutledge/brom_drake-py/tree/main/examples/productions)) | ![Kinematic Motion Planning Example](./promo/productions/motion_planning/kinematic/Chem-Lab-Demo.gif)
 Puppeteer (Move free bodies in drake with a `RigidTransform` input) | `Puppetmaker` class's methods | ![A cube being moved using the Puppetmaker's methods.](./promo/utils/puppetmaker-demo1.gif)
 Video recording (record MP4s of any production, or your own diagram, from one or more cameras) | `production.add_cameras()` then `production.save_videos(grid=True)` | ![Three cameras recording a UR10e reaching toward a shelf, combined into one grid video.](./promo/recording_videos/shelf-grid.gif)
 

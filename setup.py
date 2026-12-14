@@ -42,6 +42,9 @@ if __name__ == "__main__":
             "dev": ["ipdb", "typer", "black"],
             "ros2": ["ament-index-python"],
         },
+        entry_points={
+            "console_scripts": ["brom = brom_drake.cli:main"],
+        },
         keywords=["drake", "robotics", "testing", "logging"],
         classifiers=[
             "Programming Language :: Python :: 3",
