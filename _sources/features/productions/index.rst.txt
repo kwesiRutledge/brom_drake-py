@@ -1,10 +1,28 @@
 Productions
 ============
 
-Example Productions
--------------------
+Finding a Production
+--------------------
 
-In case you want to "dive right in" to using Productions, we'll list a few here that you might find interesting/useful:
+The :doc:`Production Catalog </generated/production_catalog/index>` lists every
+production in brom_drake with the task it tests, the arms it can use, the role
+you fill and its status, and links to a page for each one. You can search the
+same catalog from the command line:
+
+.. code-block:: shell
+
+   brom productions list --task kinematic_motion_planning --arm ur10e
+   brom productions describe ShelfPlanning1
+
+.. toctree::
+   :maxdepth: 1
+
+   /generated/production_catalog/index
+
+Guides
+------
+
+Longer walkthroughs of a few productions:
 
 .. toctree::
    :maxdepth: 1
@@ -69,6 +87,7 @@ In more concrete terms, by doing the following operations you can simulate the s
    :code:`Diagram` and its :code:`Context`, and add a :code:`DiagramWatcher` by default
    (pass :code:`with_watcher=False` to skip it).
 
-To give you a taste of what a :code:`Production` can be, we include many examples for how to use the scenes in the examples directory.
-
-Coming soon...
+To see every production you can use, open the
+:doc:`Production Catalog </generated/production_catalog/index>`. Each production
+also has runnable scripts in the
+`examples directory <https://github.com/kwesiRutledge/brom_drake-py/tree/main/examples/productions>`_.

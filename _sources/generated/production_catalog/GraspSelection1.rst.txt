@@ -1,0 +1,74 @@
+GraspSelection1
+===============
+
+.. note::
+
+   This production is **experimental**. The starting point for grasp selection productions; its API may change.
+
+Run a grasp selection algorithm on an object and attempt the grasp it picks with a puppeteered gripper.
+
+:ID: ``GraspSelection1``
+:Task: Grasping
+:Status: experimental
+:Arms: —
+:Hardware: Robotiq 2F-85 gripper on a puppeteered wrist (no arm).
+:You provide: An object description and a grasp selection algorithm.
+:Roles to fill: —
+:API reference: :py:class:`brom_drake.productions.grasping.grasp_selection.GraspSelection1`
+
+How to use it
+-------------
+
+.. code-block:: python
+
+   from brom_drake.all import GraspSelection1
+
+   production = GraspSelection1(...)  # see the arguments below
+   diagram, diagram_context = production.add_cast_and_build()
+
+   from pydrake.all import Simulator
+   simulator = Simulator(diagram, diagram_context)
+   simulator.AdvanceTo(10.0)
+
+Constructor arguments
+---------------------
+
+- ``X_ObjectGrasp``
+- ``config``
+- ``grasp_gripper_command``
+- ``gripper_choice``
+- ``gripper_color``
+- ``meshcat_port_number``
+- ``path_to_gripper``
+- ``path_to_object``
+- ``show_collision_geometries``
+- ``show_gripper_base_frame``
+- ``target_body_on_gripper``
+- ``time_step``
+
+Scenario fields
+---------------
+
+These are the initial conditions a caller may change (see :doc:`/features/productions/scenarios`). Each is also a keyword argument of the constructor.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 35 45
+
+   * - Field
+     - Type and range
+     - Description
+   * - ``path_to_object``
+     - one of: ycb_005_tomato_soup_can, ycb_009_gelatin_box, ycb_010_potted_meat_can
+     - Object to grasp, from Drake's YCB models (None: the script's own object).
+   * - ``grasp_gripper_command``
+     - vector of 1 values in [(0), (1)]
+     - Normalized gripper command for the grasp: 0 is fully open and larger values close the gripper further (None: the script's own command).
+
+Example
+-------
+
+From `examples/productions/grasping/grasp_selection1/suggested_use1/select_and_attempt.py <https://github.com/kwesiRutledge/brom_drake-py/blob/main/examples/productions/grasping/grasp_selection1/suggested_use1/select_and_attempt.py>`_:
+
+.. literalinclude:: /../../examples/productions/grasping/grasp_selection1/suggested_use1/select_and_attempt.py
+   :language: python

@@ -26,6 +26,12 @@ Classes
 Functions
 ---------
 
+.. autofunction:: brom_drake.cli._build_parser
+.. autofunction:: brom_drake.cli._describe
+.. autofunction:: brom_drake.cli._enum_values
+.. autofunction:: brom_drake.cli._format_table
+.. autofunction:: brom_drake.cli._list
+.. autofunction:: brom_drake.cli.main
 .. autofunction:: brom_drake.directories.get_brom_dir
 
 Variables

@@ -1,0 +1,174 @@
+Production Catalog
+==================
+
+Every production in brom_drake, with the task it tests, the arms it can use, the role you fill and how far along it is. Pick one whose task and arm match what you want to test, then open its page for a runnable snippet, its arguments and the initial conditions you can vary.
+
+The same catalog is available from the command line:
+
+.. code-block:: shell
+
+   brom productions list --task kinematic_motion_planning --arm ur10e
+   brom productions describe ShelfPlanning1
+
+and from Python, through :py:mod:`brom_drake.productions.catalog`:
+
+.. code-block:: python
+
+   from brom_drake.productions.catalog import list_productions
+
+   for info in list_productions(role="OfflineMotionPlanner", arm="ur10e"):
+       print(info.name, info.summary)
+
+All productions
+---------------
+
+.. raw:: html
+
+   <p>
+     <label for="brom-catalog-filter">Filter the table (try <code>ur10e</code>,
+     <code>grasping</code> or <code>OfflineMotionPlanner</code>):</label><br>
+     <input id="brom-catalog-filter" type="search" placeholder="Type an arm, task, role or name"
+            style="width: 100%; max-width: 28rem; padding: 0.3rem 0.5rem; margin-top: 0.3rem;">
+   </p>
+   <style>
+     /* Small enough that all five columns fit in the theme's content width. */
+     table.brom-production-catalog { font-size: 0.82em; }
+   </style>
+   <script>
+   document.addEventListener("DOMContentLoaded", function () {
+     var box = document.getElementById("brom-catalog-filter");
+     var table = document.querySelector("table.brom-production-catalog");
+     if (!box || !table) { return; }
+     box.addEventListener("input", function () {
+       var words = box.value.toLowerCase().split(/\s+/).filter(Boolean);
+       table.querySelectorAll("tbody tr").forEach(function (row) {
+         var text = row.textContent.toLowerCase();
+         var show = words.every(function (w) { return text.indexOf(w) !== -1; });
+         row.style.display = show ? "" : "none";
+       });
+     });
+   });
+   </script>
+
+.. list-table::
+   :header-rows: 1
+   :class: brom-production-catalog
+   :widths: auto
+
+   * - Production
+     - Status
+     - Task
+     - Roles to fill
+     - Arms
+   * - :doc:`ShowMeThisModel`
+     - stable
+     - Debugging
+     - —
+     - —
+   * - :doc:`ShowMeThisStaticGrasp`
+     - stable
+     - Debugging
+     - —
+     - —
+   * - :doc:`AttemptGraspWithStaticWrist`
+     - stable
+     - Grasping
+     - —
+     - —
+   * - :doc:`AttemptGraspWithPuppeteerWrist`
+     - stable
+     - Grasping
+     - —
+     - —
+   * - :doc:`GraspSelection1`
+     - experimental
+     - Grasping
+     - —
+     - —
+   * - :doc:`ChemLab1`
+     - stable
+     - Kinematic motion planning
+     - OfflineMotionPlanner
+     - ur10e
+   * - :doc:`ShelfPlanning1`
+     - stable
+     - Kinematic motion planning
+     - OfflineMotionPlanner
+     - ur10e
+   * - :doc:`ChemLab2`
+     - stable
+     - Dynamic motion planning
+     - OfflineMotionPlanner
+     - ur10e
+   * - :doc:`CornellTech1`
+     - stable
+     - Dynamic motion planning
+     - OfflineMotionPlanner
+     - kinova_gen3_7dof, kinova_gen3_6dof
+   * - :doc:`ChemLab3`
+     - broken
+     - Pick and place
+     - OfflineMotionPlanner
+     - ur10e
+   * - :doc:`WarehouseLogistics1`
+     - experimental
+     - Pick and place
+     - OfflineMotionPlanner
+     - ur10e, kinova_gen3_7dof, kinova_gen3_6dof
+
+By task
+-------
+
+Debugging
+^^^^^^^^^
+
+- :doc:`ShowMeThisModel`: Load a URDF or SDF model and look at it (and its collision geometry) in Meshcat, optionally at given joint positions.
+- :doc:`ShowMeThisStaticGrasp`: Show a gripper holding an object at a grasp pose you give, to check the pose before simulating a grasp.
+
+Kinematic motion planning
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+- :doc:`ChemLab1`: Plan the arm's motion around a chemistry lab bench with a beaker, then play the plan back kinematically.
+- :doc:`ShelfPlanning1`: Plan the arm's motion into and out of a shelf, then play the plan back kinematically.
+
+Dynamic motion planning
+^^^^^^^^^^^^^^^^^^^^^^^
+
+- :doc:`ChemLab2`: Plan the arm's motion in the chemistry lab, then track the plan with the arm's full dynamics and controller.
+- :doc:`CornellTech1`: Plan the motion of a Kinova Gen3 on a robot cart next to a desk (modeled on the Cornell Tech workcell), with full dynamics.
+
+Grasping
+^^^^^^^^
+
+- :doc:`AttemptGraspWithStaticWrist`: Weld a gripper at a grasp pose, close it, drop the floor away and see whether it holds the object.
+- :doc:`AttemptGraspWithPuppeteerWrist`: Move a free-floating gripper along an approach you give, close it and see whether it picks up the object.
+- :doc:`GraspSelection1`: Run a grasp selection algorithm on an object and attempt the grasp it picks with a puppeteered gripper.
+
+Pick and place
+^^^^^^^^^^^^^^
+
+- :doc:`ChemLab3`: Pick up the beaker in the chemistry lab and place it elsewhere.
+- :doc:`WarehouseLogistics1`: A warehouse cell (conveyor, tote, shelf rack) for pick and place, with the arm chosen when the production is built.
+
+By arm
+------
+
+- ``ur10e``: :doc:`ChemLab1`, :doc:`ShelfPlanning1`, :doc:`ChemLab2`, :doc:`ChemLab3`, :doc:`WarehouseLogistics1`
+- ``kinova_gen3_7dof``: :doc:`CornellTech1`, :doc:`WarehouseLogistics1`
+- ``kinova_gen3_6dof``: :doc:`CornellTech1`, :doc:`WarehouseLogistics1`
+- No arm (a gripper alone, or a model you provide): :doc:`ShowMeThisModel`, :doc:`ShowMeThisStaticGrasp`, :doc:`AttemptGraspWithStaticWrist`, :doc:`AttemptGraspWithPuppeteerWrist`, :doc:`GraspSelection1`
+
+.. toctree::
+   :hidden:
+
+   ShowMeThisModel
+   ShowMeThisStaticGrasp
+   AttemptGraspWithStaticWrist
+   AttemptGraspWithPuppeteerWrist
+   GraspSelection1
+   ChemLab1
+   ShelfPlanning1
+   ChemLab2
+   CornellTech1
+   ChemLab3
+   WarehouseLogistics1

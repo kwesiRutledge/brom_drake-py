@@ -31,6 +31,7 @@ Classes
 Functions
 ---------
 
+.. autofunction:: brom_drake.productions.types.base.base._same_seed
 .. autofunction:: brom_drake.productions.types.base.scenario._angle_in_convention
 .. autofunction:: brom_drake.productions.types.base.scenario._as_float_tuple
 .. autofunction:: brom_drake.productions.types.base.scenario._check_bounds

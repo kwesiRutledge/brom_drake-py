@@ -1,0 +1,71 @@
+WarehouseLogistics1
+===================
+
+.. note::
+
+   This production is **experimental**. The scene builds, but planning and running the pick-and-place task are not implemented yet.
+
+A warehouse cell (conveyor, tote, shelf rack) for pick and place, with the arm chosen when the production is built.
+
+:ID: ``WarehouseLogistics1``
+:Task: Pick and place
+:Status: experimental
+:Arms: ur10e, kinova_gen3_7dof, kinova_gen3_6dof
+:Hardware: Any arm in ArmChoice, on the same pedestal.
+:You provide: The arm to use (arm=...); planning comes in a later version.
+:Roles to fill: OfflineMotionPlanner
+:API reference: :py:class:`brom_drake.productions.pick_and_place.warehouse_logistics1.WarehouseLogistics1`
+
+How to use it
+-------------
+
+.. code-block:: python
+
+   from brom_drake.all import WarehouseLogistics1
+
+   production = WarehouseLogistics1(...)  # see the arguments below
+   diagram, diagram_context = production.add_cast_and_build()
+
+   from pydrake.all import Simulator
+   simulator = Simulator(diagram, diagram_context)
+   simulator.AdvanceTo(10.0)
+
+Constructor arguments
+---------------------
+
+- ``X_WorldObject``
+- ``arm``
+- ``gripper_type``
+- ``meshcat_port_number``
+- ``path_to_object``
+- ``pedestal_position``
+- ``pedestal_yaw``
+- ``start_configuration``
+- ``start_pose``
+- ``time_step``
+
+Scenario fields
+---------------
+
+These are the initial conditions a caller may change (see :doc:`/features/productions/scenarios`). Each is also a keyword argument of the constructor.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 35 45
+
+   * - Field
+     - Type and range
+     - Description
+   * - ``start_configuration``
+     - vector of values in [-6.283, 6.283] rad
+     - Joint positions of the arm at the start.
+   * - ``start_pose``
+     - pose, xyz in (-2, -2, -0.5) to (2, 2, 2.5) m
+     - Pose of the robot's target frame (for example its gripper) at the start, in the world frame.
+
+At most one of ``start_configuration``, ``start_pose`` may be set.
+
+Example
+-------
+
+There is no example script for this production yet.

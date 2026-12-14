@@ -17,17 +17,40 @@ Submodules
 Classes
 -------
 
+.. autoclass:: brom_drake.productions.catalog.ProductionInfo
+   :members:
+.. autoclass:: brom_drake.productions.catalog.ProductionStatus
+   :members:
+.. autoclass:: brom_drake.productions.catalog.ProductionTask
+   :members:
 .. autoclass:: brom_drake.productions.ids.ProductionID
    :members:
 
 Functions
 ---------
 
+.. autofunction:: brom_drake.productions.catalog._as_enum
+.. autofunction:: brom_drake.productions.catalog._class_level_property
+.. autofunction:: brom_drake.productions.catalog._fmt_number
+.. autofunction:: brom_drake.productions.catalog._role_name
+.. autofunction:: brom_drake.productions.catalog.all_productions
+.. autofunction:: brom_drake.productions.catalog.describe_production
+.. autofunction:: brom_drake.productions.catalog.describe_scenario_field
+.. autofunction:: brom_drake.productions.catalog.get_production_info
+.. autofunction:: brom_drake.productions.catalog.list_productions
+.. autofunction:: brom_drake.productions.catalog.register_production
 .. autofunction:: brom_drake.productions.scenario_presets.placed_object_pose
 
 Variables
 ---------
 
+.. autodata:: brom_drake.productions.catalog._EXAMPLES
+.. autodata:: brom_drake.productions.catalog._info
+.. autodata:: brom_drake.productions.catalog._KINOVA_GEN3
+.. autodata:: brom_drake.productions.catalog._PLANNER_SIGNATURE
+.. autodata:: brom_drake.productions.catalog._REGISTRY
+.. autodata:: brom_drake.productions.catalog.DOCS_URL
+.. autodata:: brom_drake.productions.catalog.REPOSITORY_URL
 .. autodata:: brom_drake.productions.scenario_presets.DRAKE_YCB_OBJECT_URLS
 .. autodata:: brom_drake.productions.scenario_presets.TWO_PI
 .. autodata:: brom_drake.productions.scenario_presets.UPRIGHT_TOLERANCE

@@ -1,0 +1,63 @@
+AttemptGraspWithStaticWrist
+===========================
+
+.. image:: images/Attempt_Grasp_Production_Ad_1.gif
+   :alt: AttemptGraspWithStaticWrist
+   :width: 70%
+   :align: center
+
+Weld a gripper at a grasp pose, close it, drop the floor away and see whether it holds the object.
+
+:ID: ``Attempt-Grasp-WithStaticWrist``
+:Task: Grasping
+:Status: stable
+:Arms: —
+:Hardware: Robotiq 2F-85 gripper (no arm).
+:You provide: An object model, the grasp pose and the gripper command.
+:Roles to fill: —
+:API reference: :py:class:`brom_drake.productions.debug.grasping.attempt_grasp.with_static_wrist.production.AttemptGraspWithStaticWrist`
+
+How to use it
+-------------
+
+.. code-block:: python
+
+   from brom_drake.all import AttemptGraspWithStaticWrist
+
+   production = AttemptGraspWithStaticWrist(...)  # see the arguments below
+   diagram, diagram_context = production.add_cast_and_build()
+
+   from pydrake.all import Simulator
+   simulator = Simulator(diagram, diagram_context)
+   simulator.AdvanceTo(10.0)
+
+Constructor arguments
+---------------------
+
+- ``X_ObjectGrasp``
+- ``X_ObjectTarget``
+- ``config``
+- ``grasp_gripper_command``
+- ``gripper_choice``
+- ``gripper_color``
+- ``meshcat_port_number``
+- ``path_to_gripper``
+- ``path_to_object``
+- ``script``
+- ``show_collision_geometries``
+- ``show_gripper_base_frame``
+- ``target_body_on_gripper``
+- ``time_step``
+
+Scenario fields
+---------------
+
+This production does not declare a ``Scenario``, so tools such as Saphira cannot vary its initial conditions yet.
+
+Example
+-------
+
+From `examples/productions/helpful_for_debugging/grasping/attempt_grasp/with_static_wrist/suggested_use1/attempt.py <https://github.com/kwesiRutledge/brom_drake-py/blob/main/examples/productions/helpful_for_debugging/grasping/attempt_grasp/with_static_wrist/suggested_use1/attempt.py>`_:
+
+.. literalinclude:: /../../examples/productions/helpful_for_debugging/grasping/attempt_grasp/with_static_wrist/suggested_use1/attempt.py
+   :language: python

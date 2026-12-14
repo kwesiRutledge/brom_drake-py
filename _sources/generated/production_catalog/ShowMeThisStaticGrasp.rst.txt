@@ -1,0 +1,63 @@
+ShowMeThisStaticGrasp
+=====================
+
+.. image:: images/static1.png
+   :alt: ShowMeThisStaticGrasp
+   :width: 70%
+   :align: center
+
+Show a gripper holding an object at a grasp pose you give, to check the pose before simulating a grasp.
+
+:ID: ``Demonstrate-StaticGrasp``
+:Task: Debugging
+:Status: stable
+:Arms: —
+:Hardware: Any gripper model you provide (no arm).
+:You provide: Paths to an object model and a gripper model, and the grasp pose.
+:Roles to fill: —
+:API reference: :py:class:`brom_drake.productions.debug.grasping.show_me_this_static_grasp.production.ShowMeThisStaticGrasp`
+
+How to use it
+-------------
+
+.. code-block:: python
+
+   from brom_drake.all import ShowMeThisStaticGrasp
+
+   production = ShowMeThisStaticGrasp(...)  # see the arguments below
+   diagram, diagram_context = production.add_cast_and_build()
+
+   from pydrake.all import Simulator
+   simulator = Simulator(diagram, diagram_context)
+   simulator.AdvanceTo(10.0)
+
+For a longer walkthrough, see :doc:`/features/productions/debug/show_me_this_static_grasp`.
+
+Constructor arguments
+---------------------
+
+- ``X_ObjectGrasp``
+- ``X_ObjectGripper``
+- ``config``
+- ``gripper_color``
+- ``gripper_joint_positions``
+- ``meshcat_port_number``
+- ``path_to_gripper``
+- ``path_to_object``
+- ``show_collision_geometries``
+- ``show_gripper_base_frame``
+- ``target_body_on_gripper``
+- ``time_step``
+
+Scenario fields
+---------------
+
+This production does not declare a ``Scenario``, so tools such as Saphira cannot vary its initial conditions yet.
+
+Example
+-------
+
+From `examples/productions/helpful_for_debugging/grasping/demonstrate_static_grasp/suggested_use1/demonstrate.py <https://github.com/kwesiRutledge/brom_drake-py/blob/main/examples/productions/helpful_for_debugging/grasping/demonstrate_static_grasp/suggested_use1/demonstrate.py>`_:
+
+.. literalinclude:: /../../examples/productions/helpful_for_debugging/grasping/demonstrate_static_grasp/suggested_use1/demonstrate.py
+   :language: python

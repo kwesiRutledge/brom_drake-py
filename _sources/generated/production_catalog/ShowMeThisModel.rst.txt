@@ -1,0 +1,57 @@
+ShowMeThisModel
+===============
+
+.. image:: images/show_me1.png
+   :alt: ShowMeThisModel
+   :width: 70%
+   :align: center
+
+Load a URDF or SDF model and look at it (and its collision geometry) in Meshcat, optionally at given joint positions.
+
+:ID: ``ShowMeThisModel``
+:Task: Debugging
+:Status: stable
+:Arms: —
+:Hardware: Any model you provide.
+:You provide: The path to a model file.
+:Roles to fill: —
+:API reference: :py:class:`brom_drake.productions.debug.show_me.show_me_this_model.ShowMeThisModel`
+
+How to use it
+-------------
+
+.. code-block:: python
+
+   from brom_drake.all import ShowMeThisModel
+
+   production = ShowMeThisModel(...)  # see the arguments below
+   diagram, diagram_context = production.add_cast_and_build()
+
+   from pydrake.all import Simulator
+   simulator = Simulator(diagram, diagram_context)
+   simulator.AdvanceTo(10.0)
+
+For a longer walkthrough, see :doc:`/features/productions/debug/show_me_this_model`.
+
+Constructor arguments
+---------------------
+
+- ``base_link_name``
+- ``meshcat_port_number``
+- ``path_to_model``
+- ``show_collision_geometries``
+- ``time_step``
+- ``with_these_joint_positions``
+
+Scenario fields
+---------------
+
+This production does not declare a ``Scenario``, so tools such as Saphira cannot vary its initial conditions yet.
+
+Example
+-------
+
+From `examples/productions/helpful_for_debugging/show_me_this_model/suggested_use1/show.py <https://github.com/kwesiRutledge/brom_drake-py/blob/main/examples/productions/helpful_for_debugging/show_me_this_model/suggested_use1/show.py>`_:
+
+.. literalinclude:: /../../examples/productions/helpful_for_debugging/show_me_this_model/suggested_use1/show.py
+   :language: python

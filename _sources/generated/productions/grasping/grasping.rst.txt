@@ -29,7 +29,7 @@ Classes
 Functions
 ---------
 
-.. autofunction:: brom_drake.productions.grasping.grasp_selection.lowest_z_of_shape
+.. autofunction:: brom_drake.productions.grasping.object_description.lowest_z_of_shape
 
 Variables
 ---------

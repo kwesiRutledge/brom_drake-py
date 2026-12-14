@@ -1,0 +1,83 @@
+ChemLab3
+========
+
+.. warning::
+
+   This production is **broken**. Not functional right now because of issues with the Chem Lab environment model.
+
+Pick up the beaker in the chemistry lab and place it elsewhere.
+
+:ID: ``ChemLab-Planning3``
+:Task: Pick and place
+:Status: broken
+:Arms: ur10e
+:Hardware: UR10e with a Robotiq 2F-85 gripper.
+:You provide: A motion planning function: (q_start, q_goal, is_colliding) -> plan, passed to easy_cast_and_build().
+:Roles to fill: OfflineMotionPlanner
+:API reference: :py:class:`brom_drake.productions.pick_and_place.chem_lab3.ChemLab3`
+
+How to use it
+-------------
+
+.. code-block:: python
+
+   from brom_drake.all import ChemLab3
+
+   production = ChemLab3(...)  # see the arguments below
+   diagram, diagram_context = production.add_cast_and_build()
+
+   from pydrake.all import Simulator
+   simulator = Simulator(diagram, diagram_context)
+   simulator.AdvanceTo(10.0)
+
+Constructor arguments
+---------------------
+
+- ``gripper_type``
+- ``meshcat_port_number``
+- ``plan_execution_speed``
+- ``shelf_pose``
+- ``start_configuration``
+- ``start_pose``
+- ``table_height``
+- ``table_length``
+- ``table_width``
+- ``time_step``
+
+Scenario fields
+---------------
+
+These are the initial conditions a caller may change (see :doc:`/features/productions/scenarios`). Each is also a keyword argument of the constructor.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 35 45
+
+   * - Field
+     - Type and range
+     - Description
+   * - ``start_configuration``
+     - vector of 6 values in [(-6.283, -6.283, -3.142, -6.283, -6.283, -6.283), (6.283, 6.283, 3.142, 6.283, 6.283, 6.283)] rad
+     - Joint positions of the arm at the start.
+   * - ``start_pose``
+     - pose, xyz in (-1.3, -1.3, -0.2) to (1.3, 1.3, 1.5) m
+     - Pose of the arm's target frame at the start, in the world frame.
+   * - ``table_length``
+     - float in [0.3, 1.5] m
+     - Length of the table.
+   * - ``table_width``
+     - float in [1, 3] m
+     - Width of the table.
+   * - ``table_height``
+     - float in [0.05, 0.5] m
+     - Height of the table.
+   * - ``shelf_pose``
+     - pose, xyz in (-1, 0.5, 0.3) to (1, 1.5, 1) m
+     - Pose of the shelf in the world frame (None: the production's default).
+
+At most one of ``start_configuration``, ``start_pose`` may be set.
+
+Example
+-------
+
+There is no example script for this production yet.

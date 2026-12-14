@@ -13,6 +13,8 @@ Classes
 
 .. autoclass:: brom_drake.productions.pick_and_place.chem_lab3.ChemLab3
    :members:
+.. autoclass:: brom_drake.productions.pick_and_place.warehouse_logistics1.WarehouseLogistics1
+   :members:
 
 Functions
 ---------
@@ -23,4 +25,6 @@ Variables
 ---------
 
 .. autodata:: brom_drake.productions.pick_and_place.chem_lab3.DEFAULT_PLANNER_COLLISION_THRESHOLD
+.. autodata:: brom_drake.productions.pick_and_place.warehouse_logistics1.DEFAULT_OBJECT_ORIENTATIONS
+.. autodata:: brom_drake.productions.pick_and_place.warehouse_logistics1.SUGAR_BOX_URL
 
