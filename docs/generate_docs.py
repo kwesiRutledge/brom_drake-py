@@ -10,6 +10,7 @@ import typer
 from typing import List, Tuple
 
 import brom_drake
+from generate_production_catalog import write_production_catalog
 
 
 def generate_all_discoverable_docs(
@@ -417,6 +418,9 @@ def main(
         output_dir=generated_file_dir,
         package_dir=impresources.files(brom_drake),
     )
+
+    # Write the Production Catalog pages from brom_drake.productions.catalog
+    write_production_catalog(output_dir)
 
     # Build the docs using sphinx-build
     subprocess.run(
