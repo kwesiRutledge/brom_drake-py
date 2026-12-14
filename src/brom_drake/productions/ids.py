@@ -51,3 +51,7 @@ class ProductionID(Enum):
     #: Grasp Selection 1, a copy of Attempt Grasp with Puppeteer that serves as the
     #: starting point for grasp selection productions
     kGraspSelection1 = "GraspSelection1"
+
+    #: Warehouse Logistics 1, a pick-and-place task in a warehouse cell where the
+    #: arm (UR10e or Kinova Gen3) is chosen when the production is constructed
+    kWarehouseLogistics1 = "WarehouseLogistics1"

@@ -37,6 +37,13 @@ from brom_drake.systems.video import (
 )
 
 
+def _same_seed(a: Optional[np.ndarray], b: Optional[np.ndarray]) -> bool:
+    """Whether two inverse kinematics seeds (or two Nones) are the same."""
+    if a is None or b is None:
+        return a is None and b is None
+    return a.shape == b.shape and bool(np.all(a == b))
+
+
 class BaseProduction:
     """
     *Description*
@@ -114,9 +121,10 @@ class BaseProduction:
         self._metadata = {}
 
         # Configurations solved from poses (see configuration_for_pose)
-        self._configurations_for_poses: Dict[str, Tuple[RigidTransform, np.ndarray]] = (
-            {}
-        )
+        # (pose, seed or None, configuration) for each name
+        self._configurations_for_poses: Dict[
+            str, Tuple[RigidTransform, Optional[np.ndarray], np.ndarray]
+        ] = {}
 
         # Cameras requested for video recording (attached during build_production)
         self._camera_specs: List[CameraSpec] = []
@@ -125,15 +133,20 @@ class BaseProduction:
         self._render_settings: Optional[RenderSettings] = None
         self.video_recorders: Dict[str, VideoRecorder] = {}
 
-    def configuration_for_pose(self, name: str, pose: RigidTransform) -> np.ndarray:
+    def configuration_for_pose(
+        self,
+        name: str,
+        pose: RigidTransform,
+        q_seed: Optional[np.ndarray] = None,
+    ) -> np.ndarray:
         """
         *Description*
 
         The robot configuration that reaches ``pose``, from
         ``solve_pose_ik_problem(pose)``. The answer is saved under ``name``
-        (e.g., "start" or "goal") and reused while ``pose`` is unchanged, so
-        reading a configuration property several times solves inverse
-        kinematics only once.
+        (e.g., "start" or "goal") and reused while ``pose`` and ``q_seed`` are
+        unchanged, so reading a configuration property several times solves
+        inverse kinematics only once.
 
         *Parameters*
 
@@ -143,17 +156,31 @@ class BaseProduction:
         pose: RigidTransform
             The pose to reach.
 
+        q_seed: np.ndarray, optional
+            Passed on as ``solve_pose_ik_problem(pose, q_seed=q_seed)``, for
+            productions whose solver accepts a seed (such as those using
+            ``ArmSwappableMixin``). By default (None), no seed is passed.
+
         *Returns*
 
         q: np.ndarray
             The configuration (a copy, so changing it does not change the saved one).
         """
-        saved = self._configurations_for_poses.get(name)
-        if saved is not None and saved[0].IsExactlyEqualTo(pose):
-            return saved[1].copy()
+        seed = None if q_seed is None else np.array(q_seed, dtype=float)
 
-        q = np.array(self.solve_pose_ik_problem(pose))
-        self._configurations_for_poses[name] = (RigidTransform(pose), q)
+        saved = self._configurations_for_poses.get(name)
+        if (
+            saved is not None
+            and saved[0].IsExactlyEqualTo(pose)
+            and _same_seed(saved[1], seed)
+        ):
+            return saved[2].copy()
+
+        if seed is None:
+            q = np.array(self.solve_pose_ik_problem(pose))
+        else:
+            q = np.array(self.solve_pose_ik_problem(pose, q_seed=seed))
+        self._configurations_for_poses[name] = (RigidTransform(pose), seed, q)
         return q.copy()
 
     @property
