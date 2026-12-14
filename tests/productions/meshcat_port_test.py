@@ -55,7 +55,7 @@ class MeshcatPortTest(unittest.TestCase):
         stations = [
             (
                 ClassicalUR10eStation,
-                "brom_drake.stations.classical.ur10e.Meshcat",
+                "brom_drake.stations.classical.classical_arm_station.Meshcat",
             ),
             (
                 KinematicUR10eStation,
@@ -71,7 +71,10 @@ class MeshcatPortTest(unittest.TestCase):
 
     def test_station_connect_preserves_nonnegative_and_none_ports(self):
         stations = [
-            (ClassicalUR10eStation, "brom_drake.stations.classical.ur10e"),
+            (
+                ClassicalUR10eStation,
+                "brom_drake.stations.classical.classical_arm_station",
+            ),
             (KinematicUR10eStation, "brom_drake.stations.kinematic.ur10e_station"),
         ]
         for station, module in stations:

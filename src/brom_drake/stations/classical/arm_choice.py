@@ -14,10 +14,12 @@ naming a station class themselves.
 from dataclasses import dataclass, field
 from enum import Enum
 import math
-from typing import Any, Dict, Tuple, Type, Union
+from pydrake.all import RigidTransform
+from typing import Any, Dict, Optional, Tuple, Type, Union
 
 # Local imports
 from brom_drake.robots.gripper_type import GripperType
+from brom_drake.stations.classical.classical_arm_station import ClassicalArmStation
 from brom_drake.stations.classical.kinova_gen3 import (
     KinovaGen3Station,
     KinovaGen3Variant,
@@ -60,7 +62,7 @@ class ArmSpec:
 
     *Attributes*
 
-    station_cls: Type[UR10eStation]
+    station_cls: Type[ClassicalArmStation]
         The station class that builds this arm.
 
     station_kwargs: Dict[str, Any]
@@ -79,7 +81,7 @@ class ArmSpec:
         About how far the arm reaches from its base, in meters.
     """
 
-    station_cls: Type[UR10eStation]
+    station_cls: Type[ClassicalArmStation]
     station_kwargs: Dict[str, Any] = field(default_factory=dict)
     num_dofs: int = 0
     joint_limits: Tuple[float, ...] = ()
@@ -129,7 +131,8 @@ def make_station(
     meshcat_port_number: int = 7001,
     gripper_type: GripperType = GripperType.Robotiq_2f_85,
     model_gripper_in_controller: bool = True,
-) -> UR10eStation:
+    X_WorldBase: Optional[RigidTransform] = None,
+) -> ClassicalArmStation:
     """
     *Description*
 
@@ -155,11 +158,15 @@ def make_station(
         Whether the arm controller's model of the robot includes the gripper,
         by default True.
 
+    X_WorldBase: RigidTransform, optional
+        The pose of the arm's base (``base_link``) in the world frame,
+        e.g., the top of a pedestal. By default (None), the world origin.
+
     *Returns*
 
-    station: UR10eStation
-        A ``UR10eStation`` or one of its subclasses (e.g., ``KinovaGen3Station``).
-        All of them have the same input ports.
+    station: ClassicalArmStation
+        A ``ClassicalArmStation`` subclass (e.g., ``UR10eStation`` or
+        ``KinovaGen3Station``). All of them have the same input ports.
 
     *Raises*
 
@@ -172,5 +179,6 @@ def make_station(
         meshcat_port_number=meshcat_port_number,
         gripper_type=gripper_type,
         model_gripper_in_controller=model_gripper_in_controller,
+        X_WorldBase=X_WorldBase,
         **spec.station_kwargs,
     )

@@ -1,3 +1,4 @@
+from brom_drake.stations.classical.classical_arm_station import ClassicalArmStation
 from brom_drake.stations.classical.ur10e import UR10eStation
 from brom_drake.stations.classical.kinova_gen3 import (
     KinovaGen3Station,
@@ -14,6 +15,7 @@ __all__ = [
     "ARM_SPECS",
     "ArmChoice",
     "ArmSpec",
+    "ClassicalArmStation",
     "KinovaGen3Station",
     "KinovaGen3Variant",
     "UR10eStation",
