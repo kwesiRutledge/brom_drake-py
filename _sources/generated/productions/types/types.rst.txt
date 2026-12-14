@@ -15,7 +15,8 @@ Submodules
 Classes
 -------
 
-(None found)
+.. autoclass:: brom_drake.productions.types.arm_swappable.ArmSwappableMixin
+   :members:
 
 Functions
 ---------
@@ -25,5 +26,5 @@ Functions
 Variables
 ---------
 
-(None found)
+.. autodata:: brom_drake.productions.types.arm_swappable.ARM_SPECS
 

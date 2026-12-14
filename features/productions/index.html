@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="Show Me This Model" href="debug/show_me_this_model.html"><link rel="prev" title="“Drakeify”-My-URDF" href="../drakeify_my_urdf.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>Productions - brom_drake-py 1.2.2 documentation</title>
+        <title>Productions - brom_drake-py 1.2.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">brom_drake-py 1.2.2 documentation</div></a>
+      <a href="../../index.html"><div class="brand">brom_drake-py 1.2.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.2 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -631,10 +631,22 @@
 <li><p>Create your Production (e.g., <code class="code docutils literal notranslate"><span class="pre">production</span> <span class="pre">=</span> <span class="pre">ChemLab1()</span></code>)</p></li>
 <li><p>Add the supporting cast (e.g., <code class="code docutils literal notranslate"><span class="pre">production.add_supporting_cast()</span></code>)</p></li>
 <li><p>Add YOUR roles (e.g., use <code class="code docutils literal notranslate"><span class="pre">production.add_main_cast()</span></code> or <code class="code docutils literal notranslate"><span class="pre">production.fill_role()</span></code>)</p></li>
-<li><p>Build the production (e.g., use <code class="code docutils literal notranslate"><span class="pre">self.build_production()</span></code>)</p></li>
+<li><p>Build the production (e.g., use <code class="code docutils literal notranslate"><span class="pre">diagram,</span> <span class="pre">diagram_context</span> <span class="pre">=</span> <span class="pre">production.build_production()</span></code>)</p></li>
 <li><p>Create a Drake simulator for the production (e.g., use <code class="code docutils literal notranslate"><span class="pre">simulator</span> <span class="pre">=</span> <span class="pre">Simulator(diagram,</span> <span class="pre">diagram_context)</span></code>)</p></li>
 <li><p>Use your own approach to run the simulator (one way is to use <code class="code docutils literal notranslate"><span class="pre">simulator.AdvanceTo(desired_end_time)</span></code>)</p></li>
 </ol>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Steps 2 to 4 can be done in one call with
+<code class="code docutils literal notranslate"><span class="pre">add_cast_and_build()</span></code>,
+which adds the supporting cast, fills each <code class="code docutils literal notranslate"><span class="pre">(role,</span> <span class="pre">performer)</span></code> pair given in
+<code class="code docutils literal notranslate"><span class="pre">main_cast_members</span></code>, and then builds the production. Do not call
+<code class="code docutils literal notranslate"><span class="pre">add_supporting_cast()</span></code> yourself before this method, because it calls
+<code class="code docutils literal notranslate"><span class="pre">add_supporting_cast()</span></code> internally.
+Both <code class="code docutils literal notranslate"><span class="pre">build_production()</span></code> and <code class="code docutils literal notranslate"><span class="pre">add_cast_and_build()</span></code> return the built
+<code class="code docutils literal notranslate"><span class="pre">Diagram</span></code> and its <code class="code docutils literal notranslate"><span class="pre">Context</span></code>, and add a <code class="code docutils literal notranslate"><span class="pre">DiagramWatcher</span></code> by default
+(pass <code class="code docutils literal notranslate"><span class="pre">with_watcher=False</span></code> to skip it).</p>
+</div>
 <p>To give you a taste of what a <code class="code docutils literal notranslate"><span class="pre">Production</span></code> can be, we include many examples for how to use the scenes in the examples directory.</p>
 <p>Coming soon…</p>
 </section>
@@ -715,7 +727,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=fd7cadf9"></script>
+</div><script src="../../_static/documentation_options.js?v=590429e0"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html"><link rel="next" title="Scenarios" href="../scenarios.html"><link rel="prev" title="Kinematic Motion Planning" href="../kinematic_motion_planning.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>Show Me This Static Grasp - brom_drake-py 1.2.2 documentation</title>
+        <title>Show Me This Static Grasp - brom_drake-py 1.2.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../index.html"><div class="brand">brom_drake-py 1.2.2 documentation</div></a>
+      <a href="../../../index.html"><div class="brand">brom_drake-py 1.2.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.2 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -694,6 +694,21 @@ Simply give your object model, your gripper model and (optionally) data like the
 If it is <code class="code docutils literal notranslate"><span class="pre">None</span></code>, the first body in the gripper model is used; a name that is not in the gripper model raises an <code class="code docutils literal notranslate"><span class="pre">AssertionError</span></code> that lists the valid names.
 The object is welded to the world frame, and the gripper is welded at the pose that places its target body at <code class="code docutils literal notranslate"><span class="pre">X_ObjectGripper</span></code> relative to the object.</p>
 </section>
+<section id="coordinate-frame-triads">
+<h3>Coordinate Frame Triads<a class="headerlink" href="#coordinate-frame-triads" title="Link to this heading">¶</a></h3>
+<p>When the gripper is added to the plant, the production always draws a coordinate-frame triad
+(red x-axis, green y-axis, blue z-axis, each 0.25 m long) on the gripper’s target body.
+The gripper’s base frame, which is the frame of the first body in the gripper model, is drawn
+only if you set <code class="code docutils literal notranslate"><span class="pre">config.show_gripper_base_frame</span> <span class="pre">=</span> <span class="pre">True</span></code> (it is <code class="code docutils literal notranslate"><span class="pre">False</span></code> by default).
+No second triad is drawn when the target body is already the first body, because the two frames are then the same.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">config</span> <span class="o">=</span> <span class="n">ShowMeThisStaticGraspConfiguration</span><span class="p">()</span>
+<span class="n">config</span><span class="o">.</span><span class="n">show_gripper_base_frame</span> <span class="o">=</span> <span class="kc">True</span>
+<span class="n">config</span><span class="o">.</span><span class="n">target_body_on_gripper</span> <span class="o">=</span> <span class="s2">"left_inner_finger_pad"</span>
+</pre></div>
+</div>
+<p>See <code class="docutils literal notranslate"><span class="pre">tests/productions/debug/grasping/demonstrate_static_grasp_test.py</span></code> (<code class="docutils literal notranslate"><span class="pre">test_add_gripper_to_plant2</span></code>)
+for a runnable check of both triads.</p>
+</section>
 <section id="modifying-the-gripper-s-visual-geometries">
 <h3>Modifying the Gripper’s Visual Geometries<a class="headerlink" href="#modifying-the-gripper-s-visual-geometries" title="Link to this heading">¶</a></h3>
 <p>By default, the visualizer shows the visual (illustration) geometries.
@@ -780,6 +795,7 @@ The <code class="code docutils literal notranslate"><span class="pre">gripper_co
 <li><a class="reference internal" href="#introduction">Introduction</a></li>
 <li><a class="reference internal" href="#example-usage">Example Usage</a><ul>
 <li><a class="reference internal" href="#how-it-works">How it works</a></li>
+<li><a class="reference internal" href="#coordinate-frame-triads">Coordinate Frame Triads</a></li>
 <li><a class="reference internal" href="#modifying-the-gripper-s-visual-geometries">Modifying the Gripper’s Visual Geometries</a></li>
 </ul>
 </li>
@@ -794,7 +810,7 @@ The <code class="code docutils literal notranslate"><span class="pre">gripper_co
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=fd7cadf9"></script>
+</div><script src="../../../_static/documentation_options.js?v=590429e0"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

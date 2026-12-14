@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../../../genindex.html"><link rel="search" title="Search" href="../../../../search.html"><link rel="next" title="proximity_pose_plan_dispenser" href="../proximity_pose_plan_dispenser/proximity_pose_plan_dispenser.html"><link rel="prev" title="systems" href="../systems.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>open_loop_dispensers - brom_drake-py 1.2.2 documentation</title>
+        <title>open_loop_dispensers - brom_drake-py 1.2.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.2 documentation</div></a>
+      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.2 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -661,7 +661,31 @@ calls to get the plan.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="brom_drake.motion_planning.systems.open_loop_dispensers.pose.OpenLoopPosePlanDispenser">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.motion_planning.systems.open_loop_dispensers.pose.</span></span><span class="sig-name descname"><span class="pre">OpenLoopPosePlanDispenser</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">speed</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.5</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/brom_drake/motion_planning/systems/open_loop_dispensers/pose.html#OpenLoopPosePlanDispenser"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.motion_planning.systems.open_loop_dispensers.pose.OpenLoopPosePlanDispenser" title="Link to this definition">¶</a></dt>
-<dd><dl class="py method">
+<dd><p><strong>Description</strong></p>
+<p>A system that replays a list of poses (a plan) as a pose that changes over time.
+Consecutive poses are connected by linear interpolation of the translation
+and spherical linear interpolation (slerp) of the rotation.</p>
+<p><strong>Input Ports</strong></p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">plan</span></code>: a list of <code class="docutils literal notranslate"><span class="pre">RigidTransform</span></code> objects.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">plan_ready</span></code>: a bool. The plan is only read from <code class="docutils literal notranslate"><span class="pre">plan</span></code> the first time
+this is True; the plan is then fixed and later changes to <code class="docutils literal notranslate"><span class="pre">plan</span></code> are not picked up.</p></li>
+</ul>
+<p><strong>Output Ports</strong></p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">pose_in_plan</span></code>: the <code class="docutils literal notranslate"><span class="pre">RigidTransform</span></code> that the plan
+specifies at the current time. Until <code class="docutils literal notranslate"><span class="pre">plan_ready</span></code> is True, this is the
+identity transform. Time is measured from the first moment that <code class="docutils literal notranslate"><span class="pre">plan_ready</span></code>
+is True. The first pose is held before that start time and the last pose is held
+after the plan finishes.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">plan_is_set</span></code>: a <a class="reference internal" href="../systems.html#brom_drake.motion_planning.systems.state_of_plan_in_memory.StateOfPlanInMemory" title="brom_drake.motion_planning.systems.state_of_plan_in_memory.StateOfPlanInMemory"><code class="xref py py-class docutils literal notranslate"><span class="pre">StateOfPlanInMemory</span></code></a>
+value that is <code class="docutils literal notranslate"><span class="pre">kSet</span></code> once the plan has been stored.</p></li>
+</ul>
+<p><strong>Timing</strong></p>
+<p>The time to move between two consecutive poses is the Euclidean distance between
+their translations divided by <code class="docutils literal notranslate"><span class="pre">speed</span></code>. The rotation does not affect the timing,
+so two poses with the same translation are reached at the same time.</p>
+<dl class="py method">
 <dt class="sig sig-object py" id="brom_drake.motion_planning.systems.open_loop_dispensers.pose.OpenLoopPosePlanDispenser.GetStateOfPlanInMemory">
 <span class="sig-name descname"><span class="pre">GetStateOfPlanInMemory</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">context</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Context</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">AbstractValue</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/brom_drake/motion_planning/systems/open_loop_dispensers/pose.html#OpenLoopPosePlanDispenser.GetStateOfPlanInMemory"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.motion_planning.systems.open_loop_dispensers.pose.OpenLoopPosePlanDispenser.GetStateOfPlanInMemory" title="Link to this definition">¶</a></dt>
 <dd><p>Plan is set if and only if the internal variable is not None.</p>
@@ -807,7 +831,7 @@ calls to get the plan.</p>
       
     </aside>
   </div>
-</div><script src="../../../../_static/documentation_options.js?v=fd7cadf9"></script>
+</div><script src="../../../../_static/documentation_options.js?v=590429e0"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>

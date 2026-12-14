@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html"><link rel="next" title="kinematic" href="../kinematic/kinematic.html"><link rel="prev" title="stations" href="../stations.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>classical - brom_drake-py 1.2.2 documentation</title>
+        <title>classical - brom_drake-py 1.2.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../index.html"><div class="brand">brom_drake-py 1.2.2 documentation</div></a>
+      <a href="../../../index.html"><div class="brand">brom_drake-py 1.2.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.2 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -596,15 +596,304 @@
 <section id="classes">
 <h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">¶</a></h2>
 <dl class="py class">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.arm_choice.ArmChoice">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.stations.classical.arm_choice.</span></span><span class="sig-name descname"><span class="pre">ArmChoice</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">values</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/arm_choice.html#ArmChoice"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.arm_choice.ArmChoice" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>The arms that a production can be built with.</p>
+<p>The values are the names used in scenario files and on the command line,
+so <code class="docutils literal notranslate"><span class="pre">ArmChoice(&quot;ur10e&quot;)</span></code> gives <code class="docutils literal notranslate"><span class="pre">ArmChoice.kUR10e</span></code>.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.arm_choice.ArmChoice.kKinovaGen3_6dof">
+<span class="sig-name descname"><span class="pre">kKinovaGen3_6dof</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'kinova_gen3_6dof'</span></span><a class="headerlink" href="#brom_drake.stations.classical.arm_choice.ArmChoice.kKinovaGen3_6dof" title="Link to this definition">¶</a></dt>
+<dd><p>Kinova Gen3, 6 degree-of-freedom variant</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.arm_choice.ArmChoice.kKinovaGen3_7dof">
+<span class="sig-name descname"><span class="pre">kKinovaGen3_7dof</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'kinova_gen3_7dof'</span></span><a class="headerlink" href="#brom_drake.stations.classical.arm_choice.ArmChoice.kKinovaGen3_7dof" title="Link to this definition">¶</a></dt>
+<dd><p>Kinova Gen3, 7 degree-of-freedom variant</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.arm_choice.ArmChoice.kUR10e">
+<span class="sig-name descname"><span class="pre">kUR10e</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'ur10e'</span></span><a class="headerlink" href="#brom_drake.stations.classical.arm_choice.ArmChoice.kUR10e" title="Link to this definition">¶</a></dt>
+<dd><p>Universal Robots UR10e (6 joints)</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.arm_choice.ArmSpec">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.stations.classical.arm_choice.</span></span><span class="sig-name descname"><span class="pre">ArmSpec</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="pre">station_cls:</span> <span class="pre">~typing.Type[~brom_drake.stations.classical.classical_arm_station.ClassicalArmStation],</span> <span class="pre">station_kwargs:</span> <span class="pre">~typing.Dict[str,</span> <span class="pre">~typing.Any]</span> <span class="pre">=</span> <span class="pre">&lt;factory&gt;,</span> <span class="pre">num_dofs:</span> <span class="pre">int</span> <span class="pre">=</span> <span class="pre">0,</span> <span class="pre">joint_limits:</span> <span class="pre">~typing.Tuple[float,</span> <span class="pre">...]</span> <span class="pre">=</span> <span class="pre">(),</span> <span class="pre">reach_m:</span> <span class="pre">float</span> <span class="pre">=</span> <span class="pre">0.0</span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/arm_choice.html#ArmSpec"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.arm_choice.ArmSpec" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>What a production needs to know about an arm, including what it needs
+before the arm’s station is built.</p>
+<p><em>Attributes</em></p>
+<dl class="simple">
+<dt>station_cls: Type[ClassicalArmStation]</dt><dd><p>The station class that builds this arm.</p>
+</dd>
+<dt>station_kwargs: Dict[str, Any]</dt><dd><p>Keyword arguments that select this arm within <code class="docutils literal notranslate"><span class="pre">station_cls</span></code>
+(e.g., <code class="docutils literal notranslate"><span class="pre">{&quot;variant&quot;:</span> <span class="pre">KinovaGen3Variant.kSevenDof}</span></code>).</p>
+</dd>
+<dt>num_dofs: int</dt><dd><p>The number of joints (and actuators) in the arm.</p>
+</dd>
+<dt>joint_limits: Tuple[float, …]</dt><dd><p>The symmetric position limit of each joint, in radians, as written in
+the arm’s model. Joint <code class="docutils literal notranslate"><span class="pre">i</span></code> may move within
+<code class="docutils literal notranslate"><span class="pre">[-joint_limits[i],</span> <span class="pre">joint_limits[i]]</span></code>.</p>
+</dd>
+<dt>reach_m: float</dt><dd><p>About how far the arm reaches from its base, in meters.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.classical_arm_station.ClassicalArmStation">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.stations.classical.classical_arm_station.</span></span><span class="sig-name descname"><span class="pre">ClassicalArmStation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">time_step</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.002</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">meshcat_port_number</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">7001</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gripper_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../robots/robots.html#brom_drake.robots.gripper_type.GripperType" title="brom_drake.robots.gripper_type.GripperType"><span class="pre">GripperType</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">GripperType.Robotiq_2f_85</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model_gripper_in_controller</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">X_WorldBase</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">RigidTransform</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/classical_arm_station.html#ClassicalArmStation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>The base class of the classical stations: a template system diagram for
+controlling an arm (with an optional gripper) in a simulated environment.
+Use one of its subclasses (e.g., <code class="docutils literal notranslate"><span class="pre">UR10eStation</span></code> or <code class="docutils literal notranslate"><span class="pre">KinovaGen3Station</span></code>);
+constructing <code class="docutils literal notranslate"><span class="pre">ClassicalArmStation</span></code> itself raises <code class="docutils literal notranslate"><span class="pre">TypeError</span></code>.</p>
+<p><em>Diagram</em></p>
+<p>The diagram’s inputs and outputs can be represented as:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>                                    <span class="o">-----------------</span>
+                                    <span class="o">|</span>               <span class="o">|</span>
+<span class="n">gripper_target</span> <span class="o">--------------------&gt;|</span>               <span class="o">|</span>
+<span class="p">(</span><span class="n">Vector</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">)</span>                  <span class="o">|</span>   <span class="n">Classical</span>   <span class="o">|</span>
+                                    <span class="o">|</span>   <span class="n">Arm</span>         <span class="o">|</span>
+<span class="n">gripper_target_type</span> <span class="o">---------------&gt;|</span>   <span class="n">Station</span>     <span class="o">|</span>
+<span class="p">(</span><span class="n">Abstract</span><span class="p">,</span> <span class="n">GripperTarget</span> <span class="n">Enum</span><span class="p">)</span>      <span class="o">|</span>               <span class="o">|</span>
+                                    <span class="o">|</span>               <span class="o">|</span>
+<span class="n">desired_joint_positions</span> <span class="o">-----------&gt;|</span>               <span class="o">|</span>
+<span class="p">(</span><span class="n">Vector</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">)</span>                  <span class="o">|</span>               <span class="o">|</span>
+                                    <span class="o">|</span>               <span class="o">|</span>
+                                    <span class="o">-----------------</span>
+</pre></div>
+</div>
+<p>The arm is driven by an <code class="docutils literal notranslate"><span class="pre">InverseDynamicsController</span></code> that uses a separate
+model of the robot (<code class="docutils literal notranslate"><span class="pre">controller_plant</span></code>). By default, that model includes a
+static copy of the gripper welded to the arm (<code class="docutils literal notranslate"><span class="pre">controller_gripper</span></code>), so the
+controller compensates for the gripper’s weight and <code class="docutils literal notranslate"><span class="pre">measured_ee_wrench</span></code> does
+not include it. Pass <code class="docutils literal notranslate"><span class="pre">model_gripper_in_controller=False</span></code> to model the arm alone.</p>
+<p>The arm’s base (<code class="docutils literal notranslate"><span class="pre">base_link</span></code>) is welded to the world at <code class="docutils literal notranslate"><span class="pre">X_WorldBase</span></code>
+(the world origin by default), in both the simulated plant and the
+controller plant. The gripper (if any) is welded to the arm’s tool flange.</p>
+<p><em>Subclassing</em></p>
+<p>A subclass supplies only what differs between arms:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">station_name</span></code>: the name of the station diagram.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">arm_port_prefix</span></code>: the prefix of the arm-related output ports
+(e.g., <code class="docutils literal notranslate"><span class="pre">ur10e</span></code> gives <code class="docutils literal notranslate"><span class="pre">ur10e_arm_position_measured</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">flange_frame_name</span></code>: the name of the arm’s tool flange frame in its model.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">arm_urdf_path()</span></code>: the path to the arm’s URDF file.</p></li>
+</ul>
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.Add2f85Gripper">
+<span class="sig-name descname"><span class="pre">Add2f85Gripper</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/classical_arm_station.html#ClassicalArmStation.Add2f85Gripper"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.Add2f85Gripper" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>Add the Robotiq 2F-85 gripper to the system. The arm must be added first.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.AddArm">
+<span class="sig-name descname"><span class="pre">AddArm</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/classical_arm_station.html#ClassicalArmStation.AddArm"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.AddArm" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>Add the arm (from <code class="docutils literal notranslate"><span class="pre">arm_urdf_path()</span></code>) to the station’s plant and to its
+controller plant, with its base welded at <code class="docutils literal notranslate"><span class="pre">X_WorldBase</span></code> in both.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.CreateArmControllerAndConnect">
+<span class="sig-name descname"><span class="pre">CreateArmControllerAndConnect</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">InverseDynamicsController</span></span></span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/classical_arm_station.html#ClassicalArmStation.CreateArmControllerAndConnect"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.CreateArmControllerAndConnect" title="Link to this definition">¶</a></dt>
+<dd><section id="description">
+<h3>Description<a class="headerlink" href="#description" title="Link to this heading">¶</a></h3>
+<p>This function creates a Cartesian arm controller and connects it to the rest of the system.
+:return:</p>
+</section>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.CreateGripperControllerAndConnect">
+<span class="sig-name descname"><span class="pre">CreateGripperControllerAndConnect</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/classical_arm_station.html#ClassicalArmStation.CreateGripperControllerAndConnect"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.CreateGripperControllerAndConnect" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>Connects the gripper controller to:
+- The Gripper Actuators (done via the plant of the station)</p>
+<p>and exports some of the gripper controller’s inputs and outputs
+(so that they become the inputs and outputs of the station).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.ExportArmControllerPorts">
+<span class="sig-name descname"><span class="pre">ExportArmControllerPorts</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/classical_arm_station.html#ClassicalArmStation.ExportArmControllerPorts"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.ExportArmControllerPorts" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>This function creates the input and output ports for the diagram
+that are related to the arm controller.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.ExportArmPositionInputPort">
+<span class="sig-name descname"><span class="pre">ExportArmPositionInputPort</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/classical_arm_station.html#ClassicalArmStation.ExportArmPositionInputPort"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.ExportArmPositionInputPort" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>Creates the input port for the arm position (i.e. the joint position)
+for the station.
+This requires creating a special connection to the arm controller
+via a multiplexer.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.ExportGripperStatePort">
+<span class="sig-name descname"><span class="pre">ExportGripperStatePort</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/classical_arm_station.html#ClassicalArmStation.ExportGripperStatePort"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.ExportGripperStatePort" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>This function exports the gripper’s state
+as a port of the diagram.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.Finalize">
+<span class="sig-name descname"><span class="pre">Finalize</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/classical_arm_station.html#ClassicalArmStation.Finalize"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.Finalize" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>This finalizes the diagram by:</p>
+<ul class="simple">
+<li><p>Finalizing all plants in the diagram</p></li>
+<li><p>Setting up the visualizer (if desired)</p></li>
+<li><p>Creating and connecting the arm controller</p></li>
+<li><p>Creating and connecting the gripper controller (if desired)</p></li>
+<li><p>Building the diagram</p></li>
+</ul>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.add_arm_to_plant_with_ee_frame">
+<span class="sig-name descname"><span class="pre">add_arm_to_plant_with_ee_frame</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">arm_urdf_path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">plant</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">MultibodyPlant</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">new_frame_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'end_effector'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">X_ee</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">RigidTransform</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">RigidTransform(R=RotationMatrix([[1.0,</span> <span class="pre">0.0,</span> <span class="pre">0.0],</span> <span class="pre">[0.0,</span> <span class="pre">1.0,</span> <span class="pre">0.0],</span> <span class="pre">[0.0,</span> <span class="pre">0.0,</span> <span class="pre">1.0]]),</span> <span class="pre">p=[0.0,</span> <span class="pre">0.0,</span> <span class="pre">0.0])</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">X_WorldBase</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">RigidTransform</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">ModelInstanceIndex</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Frame</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/classical_arm_station.html#ClassicalArmStation.add_arm_to_plant_with_ee_frame"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.add_arm_to_plant_with_ee_frame" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>This function adds the “arm” object at the arm_urdf_path location to the plant,
+welds its base to the world, and adds a frame named <code class="docutils literal notranslate"><span class="pre">new_frame_name</span></code>
+at <code class="docutils literal notranslate"><span class="pre">X_ee</span></code> in the arm’s flange frame.</p>
+<p><em>Parameters</em></p>
+<dl class="simple">
+<dt>arm_urdf_path<span class="classifier">str</span></dt><dd><p>The path to the URDF file for the arm.</p>
+</dd>
+<dt>plant<span class="classifier">MultibodyPlant</span></dt><dd><p>The plant to which the arm will be added.</p>
+</dd>
+<dt>new_frame_name<span class="classifier">str, optional</span></dt><dd><p>The name of the end effector frame to add, by default “end_effector”.</p>
+</dd>
+<dt>X_ee<span class="classifier">RigidTransform, optional</span></dt><dd><p>The pose of the end effector frame in the arm’s flange frame.</p>
+</dd>
+<dt>X_WorldBase<span class="classifier">RigidTransform, optional</span></dt><dd><p>The pose of the arm’s <code class="docutils literal notranslate"><span class="pre">base_link</span></code> in the world frame.
+By default (None), the station’s <code class="docutils literal notranslate"><span class="pre">X_WorldBase</span></code>.</p>
+</dd>
+</dl>
+<p><em>Returns</em></p>
+<dl class="simple">
+<dt>arm: ModelInstanceIndex</dt><dd><p>The model instance index of the arm and the frame of the end effector.</p>
+</dd>
+<dt>end_effector_frame: Frame</dt><dd><p>The frame of the end effector.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.add_gripper_controller">
+<span class="sig-name descname"><span class="pre">add_gripper_controller</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/classical_arm_station.html#ClassicalArmStation.add_gripper_controller"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.add_gripper_controller" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>This function adds a controller for the gripper to the station.
+It is optional and may not be necessary for all stations.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.add_static_gripper_to_controller_plant">
+<span class="sig-name descname"><span class="pre">add_static_gripper_to_controller_plant</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/classical_arm_station.html#ClassicalArmStation.add_static_gripper_to_controller_plant"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.add_static_gripper_to_controller_plant" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>Welds a static (joint-free) copy of the Robotiq 2F-85 gripper to the arm
+in the controller plant, at the same pose as the gripper in the simulated plant.</p>
+<p>This way, the arm controller’s model includes the gripper’s mass and inertia,
+so it compensates for the gripper’s weight and the measured end effector wrench
+does not include it. The static gripper is modeled with its fingers open.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.arm_port_prefix">
+<span class="sig-name descname"><span class="pre">arm_port_prefix</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">''</span></span><a class="headerlink" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.arm_port_prefix" title="Link to this definition">¶</a></dt>
+<dd><p>Prefix for the arm-related output ports (e.g., <code class="docutils literal notranslate"><span class="pre">ur10e_arm_position_measured</span></code>)</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.arm_urdf_path">
+<span class="sig-name descname"><span class="pre">arm_urdf_path</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/classical_arm_station.html#ClassicalArmStation.arm_urdf_path"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.arm_urdf_path" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>The path to the arm’s URDF file. Each subclass must override this.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.clear_converted_arm_urdf_cache">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">clear_converted_arm_urdf_cache</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/classical_arm_station.html#ClassicalArmStation.clear_converted_arm_urdf_cache"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.clear_converted_arm_urdf_cache" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>Forgets every converted arm model, so the next station for each arm
+converts its URDF again (e.g., after editing an arm’s model files).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.converted_arm_urdf_path">
+<span class="sig-name descname"><span class="pre">converted_arm_urdf_path</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/classical_arm_station.html#ClassicalArmStation.converted_arm_urdf_path"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.converted_arm_urdf_path" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>The path to the Drake-ready version of the arm’s URDF (see
+<code class="docutils literal notranslate"><span class="pre">DrakeReadyURDFConverter</span></code>), converting the arm’s URDF if needed.</p>
+<p>Converting takes most of the time it takes to build a station (about
+2 s for the UR10e), so each arm is converted once per process and
+brom directory. Later stations for the same arm reuse the file, as long
+as its size and modification time are unchanged (so a file that was
+deleted, or rewritten by another conversion, is converted again).</p>
+<p><em>Returns</em></p>
+<dl class="simple">
+<dt>path: str</dt><dd><p>The path to the converted URDF.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.create_plants_and_scene_graph">
+<span class="sig-name descname"><span class="pre">create_plants_and_scene_graph</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">time_step</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.001</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/classical_arm_station.html#ClassicalArmStation.create_plants_and_scene_graph"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.create_plants_and_scene_graph" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>This function creates the plant and scene graph for the diagram.</p>
+<p><em>Parameters</em></p>
+<dl class="simple">
+<dt>time_step<span class="classifier">float</span></dt><dd><p>The time step for the MultibodyPlant.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.flange_frame_name">
+<span class="sig-name descname"><span class="pre">flange_frame_name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">''</span></span><a class="headerlink" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.flange_frame_name" title="Link to this definition">¶</a></dt>
+<dd><p>Name of the arm’s tool flange frame (the gripper is welded to it)</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.station_name">
+<span class="sig-name descname"><span class="pre">station_name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'ClassicalArm_Station'</span></span><a class="headerlink" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.station_name" title="Link to this definition">¶</a></dt>
+<dd><p>Name given to the station diagram (and used as a prefix for its subsystems)</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.use_meshcat">
+<span class="sig-name descname"><span class="pre">use_meshcat</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/classical_arm_station.html#ClassicalArmStation.use_meshcat"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.use_meshcat" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>This function returns whether or not to use meshcat for visualization.
+:return: (bool) Whether or not to use meshcat for visualization.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
 <dt class="sig sig-object py" id="brom_drake.stations.classical.kinova_gen3.KinovaGen3Station">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.stations.classical.kinova_gen3.</span></span><span class="sig-name descname"><span class="pre">KinovaGen3Station</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">time_step</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.002</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">meshcat_port_number</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">7001</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gripper_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../robots/robots.html#brom_drake.robots.gripper_type.GripperType" title="brom_drake.robots.gripper_type.GripperType"><span class="pre">GripperType</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">GripperType.Robotiq_2f_85</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variant</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#brom_drake.stations.classical.kinova_gen3.KinovaGen3Variant" title="brom_drake.stations.classical.kinova_gen3.KinovaGen3Variant"><span class="pre">KinovaGen3Variant</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">KinovaGen3Variant.kSevenDof</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model_gripper_in_controller</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/kinova_gen3.html#KinovaGen3Station"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.kinova_gen3.KinovaGen3Station" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.stations.classical.kinova_gen3.</span></span><span class="sig-name descname"><span class="pre">KinovaGen3Station</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">time_step</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.002</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">meshcat_port_number</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">7001</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gripper_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../robots/robots.html#brom_drake.robots.gripper_type.GripperType" title="brom_drake.robots.gripper_type.GripperType"><span class="pre">GripperType</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">GripperType.Robotiq_2f_85</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variant</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#brom_drake.stations.classical.kinova_gen3.KinovaGen3Variant" title="brom_drake.stations.classical.kinova_gen3.KinovaGen3Variant"><span class="pre">KinovaGen3Variant</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">KinovaGen3Variant.kSevenDof</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model_gripper_in_controller</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">X_WorldBase</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">RigidTransform</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/kinova_gen3.html#KinovaGen3Station"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.kinova_gen3.KinovaGen3Station" title="Link to this definition">¶</a></dt>
 <dd><p><em>Description</em></p>
 <p>A template system diagram for controlling a Kinova Gen3 arm (6-DoF or 7-DoF)
-in a simulated environment. It is identical to the <code class="docutils literal notranslate"><span class="pre">UR10eStation</span></code>
-(same inverse dynamics arm controller, same optional Robotiq 2F-85 gripper),
-but uses the Kinova Gen3 models that ship with brom_drake.</p>
-<p>The arm’s base (<code class="docutils literal notranslate"><span class="pre">base_link</span></code>) is welded to the world origin and the
-gripper (if any) is welded to the arm’s tool flange (<code class="docutils literal notranslate"><span class="pre">end_effector_link</span></code>).</p>
+in a simulated environment. It has the same controller, optional Robotiq
+2F-85 gripper and ports as the <code class="docutils literal notranslate"><span class="pre">UR10eStation</span></code> (both are
+<code class="docutils literal notranslate"><span class="pre">ClassicalArmStation</span></code> subclasses), but uses the Kinova Gen3 models that
+ship with brom_drake.</p>
+<p>The gripper (if any) is welded to the arm’s tool flange (<code class="docutils literal notranslate"><span class="pre">end_effector_link</span></code>).</p>
 <p><em>Parameters</em></p>
 <dl class="simple">
 <dt>time_step: float, optional</dt><dd><p>The time step of the station’s plants, by default 0.002.</p>
@@ -618,6 +907,9 @@ Use None to disable meshcat.</p>
 </dd>
 <dt>model_gripper_in_controller: bool, optional</dt><dd><p>Whether the arm controller’s model of the robot includes the gripper
 (as a rigid load on the arm’s flange), by default True.</p>
+</dd>
+<dt>X_WorldBase: RigidTransform, optional</dt><dd><p>The pose of the arm’s base (<code class="docutils literal notranslate"><span class="pre">base_link</span></code>) in the world frame,
+e.g., the top of a pedestal. By default (None), the world origin.</p>
 </dd>
 </dl>
 <p><em>Diagram</em></p>
@@ -640,18 +932,23 @@ Use None to disable meshcat.</p>
 (e.g., <code class="docutils literal notranslate"><span class="pre">kinova_gen3_arm_position_measured</span></code>), for both variants.
 The size of <code class="docutils literal notranslate"><span class="pre">desired_joint_positions</span></code> (and of the arm’s measured
 positions and velocities) is <code class="docutils literal notranslate"><span class="pre">variant.num_dofs</span></code>.</p>
-<dl class="py method">
-<dt class="sig sig-object py" id="brom_drake.stations.classical.kinova_gen3.KinovaGen3Station.AddArm">
-<span class="sig-name descname"><span class="pre">AddArm</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/kinova_gen3.html#KinovaGen3Station.AddArm"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.kinova_gen3.KinovaGen3Station.AddArm" title="Link to this definition">¶</a></dt>
-<dd><p><em>Description</em></p>
-<p>Add the Kinova Gen3 arm (of the station’s variant) to the station’s plant
-and to its controller plant.</p>
-</dd></dl>
-
 <dl class="py attribute">
 <dt class="sig sig-object py" id="brom_drake.stations.classical.kinova_gen3.KinovaGen3Station.arm_port_prefix">
 <span class="sig-name descname"><span class="pre">arm_port_prefix</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'kinova_gen3'</span></span><a class="headerlink" href="#brom_drake.stations.classical.kinova_gen3.KinovaGen3Station.arm_port_prefix" title="Link to this definition">¶</a></dt>
 <dd><p>Prefix for the arm-related output ports (e.g., <code class="docutils literal notranslate"><span class="pre">ur10e_arm_position_measured</span></code>)</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.kinova_gen3.KinovaGen3Station.arm_urdf_path">
+<span class="sig-name descname"><span class="pre">arm_urdf_path</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/kinova_gen3.html#KinovaGen3Station.arm_urdf_path"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.kinova_gen3.KinovaGen3Station.arm_urdf_path" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>The path to the URDF file of the station’s Gen3 variant.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.kinova_gen3.KinovaGen3Station.flange_frame_name">
+<span class="sig-name descname"><span class="pre">flange_frame_name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'end_effector_link'</span></span><a class="headerlink" href="#brom_drake.stations.classical.kinova_gen3.KinovaGen3Station.flange_frame_name" title="Link to this definition">¶</a></dt>
+<dd><p>Name of the arm’s tool flange frame (the gripper is welded to it)</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -697,9 +994,27 @@ and to its controller plant.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="brom_drake.stations.classical.ur10e.UR10eStation">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.stations.classical.ur10e.</span></span><span class="sig-name descname"><span class="pre">UR10eStation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">time_step</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.002</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">meshcat_port_number</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">7001</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gripper_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../robots/robots.html#brom_drake.robots.gripper_type.GripperType" title="brom_drake.robots.gripper_type.GripperType"><span class="pre">GripperType</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">GripperType.Robotiq_2f_85</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model_gripper_in_controller</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/ur10e.html#UR10eStation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.ur10e.UR10eStation" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.stations.classical.ur10e.</span></span><span class="sig-name descname"><span class="pre">UR10eStation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">time_step</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.002</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">meshcat_port_number</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">7001</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gripper_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../robots/robots.html#brom_drake.robots.gripper_type.GripperType" title="brom_drake.robots.gripper_type.GripperType"><span class="pre">GripperType</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">GripperType.Robotiq_2f_85</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model_gripper_in_controller</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">X_WorldBase</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">RigidTransform</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/ur10e.html#UR10eStation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.ur10e.UR10eStation" title="Link to this definition">¶</a></dt>
 <dd><p><em>Description</em></p>
 <p>A template system diagram for controlling a UR10e robot in a simulated environment.</p>
+<p><em>Parameters</em></p>
+<dl class="simple">
+<dt>time_step: float, optional</dt><dd><p>The time step of the station’s plants, by default 0.002.</p>
+</dd>
+<dt>meshcat_port_number: int, optional</dt><dd><p>The port number for meshcat visualization, by default 7001.
+Use None to disable meshcat. Negative values raise ValueError.</p>
+</dd>
+<dt>gripper_type: GripperType, optional</dt><dd><p>The type of gripper to use, by default GripperType.Robotiq_2f_85.</p>
+</dd>
+<dt>model_gripper_in_controller: bool, optional</dt><dd><p>Whether the arm controller’s model of the robot includes the gripper
+(as a rigid load on the arm’s flange), by default True.
+When False, the controller does not compensate for the gripper’s weight,
+and the measured end effector wrench includes it.</p>
+</dd>
+<dt>X_WorldBase: RigidTransform, optional</dt><dd><p>The pose of the arm’s base (<code class="docutils literal notranslate"><span class="pre">base_link</span></code>) in the world frame,
+e.g., the top of a pedestal. By default (None), the world origin.</p>
+</dd>
+</dl>
 <p><em>Diagram</em></p>
 <p>The diagram’s inputs and outputs can be represented as:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>                                    <span class="o">-----------------</span>
@@ -716,128 +1031,10 @@ and to its controller plant.</p>
                                     <span class="o">-----------------</span>
 </pre></div>
 </div>
-<p>The arm is driven by an <code class="docutils literal notranslate"><span class="pre">InverseDynamicsController</span></code> that uses a separate
-model of the robot (<code class="docutils literal notranslate"><span class="pre">controller_plant</span></code>). By default, that model includes a
-static copy of the gripper welded to the arm (<code class="docutils literal notranslate"><span class="pre">controller_gripper</span></code>), so the
-controller compensates for the gripper’s weight and <code class="docutils literal notranslate"><span class="pre">measured_ee_wrench</span></code> does
-not include it. Pass <code class="docutils literal notranslate"><span class="pre">model_gripper_in_controller=False</span></code> to model the arm alone.</p>
-<p>Subclasses can reuse this station for other arms by overriding
-<code class="docutils literal notranslate"><span class="pre">station_name</span></code>, <code class="docutils literal notranslate"><span class="pre">arm_port_prefix</span></code> and <code class="docutils literal notranslate"><span class="pre">AddArm()</span></code>
-(see <code class="docutils literal notranslate"><span class="pre">KinovaGen3Station</span></code>).</p>
-<dl class="py method">
-<dt class="sig sig-object py" id="brom_drake.stations.classical.ur10e.UR10eStation.Add2f85Gripper">
-<span class="sig-name descname"><span class="pre">Add2f85Gripper</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/ur10e.html#UR10eStation.Add2f85Gripper"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.ur10e.UR10eStation.Add2f85Gripper" title="Link to this definition">¶</a></dt>
-<dd><p><em>Description</em></p>
-<p>Add the Robotiq 2F-85 gripper to the system. The arm must be added first.</p>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="brom_drake.stations.classical.ur10e.UR10eStation.AddArm">
-<span class="sig-name descname"><span class="pre">AddArm</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/ur10e.html#UR10eStation.AddArm"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.ur10e.UR10eStation.AddArm" title="Link to this definition">¶</a></dt>
-<dd><p><em>Description</em></p>
-<p>Add the UR10e arm to the system.</p>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="brom_drake.stations.classical.ur10e.UR10eStation.CreateArmControllerAndConnect">
-<span class="sig-name descname"><span class="pre">CreateArmControllerAndConnect</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">InverseDynamicsController</span></span></span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/ur10e.html#UR10eStation.CreateArmControllerAndConnect"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.ur10e.UR10eStation.CreateArmControllerAndConnect" title="Link to this definition">¶</a></dt>
-<dd><section id="description">
-<h3>Description<a class="headerlink" href="#description" title="Link to this heading">¶</a></h3>
-<p>This function creates a Cartesian arm controller and connects it to the rest of the system.
-:return:</p>
-</section>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="brom_drake.stations.classical.ur10e.UR10eStation.CreateGripperControllerAndConnect">
-<span class="sig-name descname"><span class="pre">CreateGripperControllerAndConnect</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/ur10e.html#UR10eStation.CreateGripperControllerAndConnect"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.ur10e.UR10eStation.CreateGripperControllerAndConnect" title="Link to this definition">¶</a></dt>
-<dd><p><em>Description</em></p>
-<p>Connects the gripper controller to:
-- The Gripper Actuators (done via the plant of the station)</p>
-<p>and exports some of the gripper controller’s inputs and outputs
-(so that they become the inputs and outputs of the station).</p>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="brom_drake.stations.classical.ur10e.UR10eStation.ExportArmControllerPorts">
-<span class="sig-name descname"><span class="pre">ExportArmControllerPorts</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/ur10e.html#UR10eStation.ExportArmControllerPorts"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.ur10e.UR10eStation.ExportArmControllerPorts" title="Link to this definition">¶</a></dt>
-<dd><p><em>Description</em></p>
-<p>This function creates the input and output ports for the diagram
-that are related to the arm controller.</p>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="brom_drake.stations.classical.ur10e.UR10eStation.ExportArmPositionInputPort">
-<span class="sig-name descname"><span class="pre">ExportArmPositionInputPort</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/ur10e.html#UR10eStation.ExportArmPositionInputPort"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.ur10e.UR10eStation.ExportArmPositionInputPort" title="Link to this definition">¶</a></dt>
-<dd><p><em>Description</em></p>
-<p>Creates the input port for the arm position (i.e. the joint position)
-for the station.
-This requires creating a special connection to the arm controller
-via a multiplexer.</p>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="brom_drake.stations.classical.ur10e.UR10eStation.ExportGripperStatePort">
-<span class="sig-name descname"><span class="pre">ExportGripperStatePort</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/ur10e.html#UR10eStation.ExportGripperStatePort"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.ur10e.UR10eStation.ExportGripperStatePort" title="Link to this definition">¶</a></dt>
-<dd><p><em>Description</em></p>
-<p>This function exports the gripper’s state
-as a port of the diagram.</p>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="brom_drake.stations.classical.ur10e.UR10eStation.Finalize">
-<span class="sig-name descname"><span class="pre">Finalize</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/ur10e.html#UR10eStation.Finalize"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.ur10e.UR10eStation.Finalize" title="Link to this definition">¶</a></dt>
-<dd><p><em>Description</em></p>
-<p>This finalizes the diagram by:</p>
-<ul class="simple">
-<li><p>Finalizing all plants in the diagram</p></li>
-<li><p>Setting up the visualizer (if desired)</p></li>
-<li><p>Creating and connecting the arm controller</p></li>
-<li><p>Creating and connecting the gripper controller (if desired)</p></li>
-<li><p>Building the diagram</p></li>
-</ul>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="brom_drake.stations.classical.ur10e.UR10eStation.add_arm_to_plant_with_ee_frame">
-<span class="sig-name descname"><span class="pre">add_arm_to_plant_with_ee_frame</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">arm_urdf_path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">plant</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">MultibodyPlant</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">new_frame_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'end_effector'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">X_ee</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">RigidTransform</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">RigidTransform(R=RotationMatrix([[1.0,</span> <span class="pre">0.0,</span> <span class="pre">0.0],</span> <span class="pre">[0.0,</span> <span class="pre">1.0,</span> <span class="pre">0.0],</span> <span class="pre">[0.0,</span> <span class="pre">0.0,</span> <span class="pre">1.0]]),</span> <span class="pre">p=[0.0,</span> <span class="pre">0.0,</span> <span class="pre">0.0])</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">ModelInstanceIndex</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Frame</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/ur10e.html#UR10eStation.add_arm_to_plant_with_ee_frame"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.ur10e.UR10eStation.add_arm_to_plant_with_ee_frame" title="Link to this definition">¶</a></dt>
-<dd><p><em>Description</em></p>
-<p>This function adds the “arm” object at the arm_urdf_path location to the plant.</p>
-<p><em>Parameters</em></p>
-<dl class="simple">
-<dt>arm_urdf_path<span class="classifier">str</span></dt><dd><p>The path to the URDF file for the arm.</p>
-</dd>
-<dt>plant<span class="classifier">MultibodyPlant</span></dt><dd><p>The plant to which the arm will be added.</p>
-</dd>
-</dl>
-<p><em>Returns</em></p>
-<dl class="simple">
-<dt>arm: ModelInstanceIndex</dt><dd><p>The model instance index of the arm and the frame of the end effector.</p>
-</dd>
-<dt>end_effector_frame: Frame</dt><dd><p>The frame of the end effector.</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="brom_drake.stations.classical.ur10e.UR10eStation.add_gripper_controller">
-<span class="sig-name descname"><span class="pre">add_gripper_controller</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/ur10e.html#UR10eStation.add_gripper_controller"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.ur10e.UR10eStation.add_gripper_controller" title="Link to this definition">¶</a></dt>
-<dd><p><em>Description</em></p>
-<p>This function adds a controller for the gripper to the station.
-It is optional and may not be necessary for all stations.</p>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="brom_drake.stations.classical.ur10e.UR10eStation.add_static_gripper_to_controller_plant">
-<span class="sig-name descname"><span class="pre">add_static_gripper_to_controller_plant</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/ur10e.html#UR10eStation.add_static_gripper_to_controller_plant"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.ur10e.UR10eStation.add_static_gripper_to_controller_plant" title="Link to this definition">¶</a></dt>
-<dd><p><em>Description</em></p>
-<p>Welds a static (joint-free) copy of the Robotiq 2F-85 gripper to the arm
-in the controller plant, at the same pose as the gripper in the simulated plant.</p>
-<p>This way, the arm controller’s model includes the gripper’s mass and inertia,
-so it compensates for the gripper’s weight and the measured end effector wrench
-does not include it. The static gripper is modeled with its fingers open.</p>
-</dd></dl>
-
+<p>The arm-related output ports are prefixed with <code class="docutils literal notranslate"><span class="pre">ur10e</span></code>
+(e.g., <code class="docutils literal notranslate"><span class="pre">ur10e_arm_position_measured</span></code>). The gripper (if any) is welded to
+the arm’s tool flange (<code class="docutils literal notranslate"><span class="pre">tool0</span></code>). See <code class="docutils literal notranslate"><span class="pre">ClassicalArmStation</span></code> for the
+controller, the gripper and the other ports, which every classical station shares.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="brom_drake.stations.classical.ur10e.UR10eStation.arm_port_prefix">
 <span class="sig-name descname"><span class="pre">arm_port_prefix</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'ur10e'</span></span><a class="headerlink" href="#brom_drake.stations.classical.ur10e.UR10eStation.arm_port_prefix" title="Link to this definition">¶</a></dt>
@@ -845,15 +1042,16 @@ does not include it. The static gripper is modeled with its fingers open.</p>
 </dd></dl>
 
 <dl class="py method">
-<dt class="sig sig-object py" id="brom_drake.stations.classical.ur10e.UR10eStation.create_plants_and_scene_graph">
-<span class="sig-name descname"><span class="pre">create_plants_and_scene_graph</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">time_step</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.001</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/ur10e.html#UR10eStation.create_plants_and_scene_graph"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.ur10e.UR10eStation.create_plants_and_scene_graph" title="Link to this definition">¶</a></dt>
+<dt class="sig sig-object py" id="brom_drake.stations.classical.ur10e.UR10eStation.arm_urdf_path">
+<span class="sig-name descname"><span class="pre">arm_urdf_path</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/ur10e.html#UR10eStation.arm_urdf_path"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.ur10e.UR10eStation.arm_urdf_path" title="Link to this definition">¶</a></dt>
 <dd><p><em>Description</em></p>
-<p>This function creates the plant and scene graph for the diagram.</p>
-<p><em>Parameters</em></p>
-<dl class="simple">
-<dt>time_step<span class="classifier">float</span></dt><dd><p>The time step for the MultibodyPlant.</p>
-</dd>
-</dl>
+<p>The path to the UR10e’s URDF file (in brom_drake’s robot models).</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.ur10e.UR10eStation.flange_frame_name">
+<span class="sig-name descname"><span class="pre">flange_frame_name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'tool0'</span></span><a class="headerlink" href="#brom_drake.stations.classical.ur10e.UR10eStation.flange_frame_name" title="Link to this definition">¶</a></dt>
+<dd><p>Name of the arm’s tool flange frame (the gripper is welded to it)</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -862,24 +1060,75 @@ does not include it. The static gripper is modeled with its fingers open.</p>
 <dd><p>Name given to the station diagram (and used as a prefix for its subsystems)</p>
 </dd></dl>
 
-<dl class="py method">
-<dt class="sig sig-object py" id="brom_drake.stations.classical.ur10e.UR10eStation.use_meshcat">
-<span class="sig-name descname"><span class="pre">use_meshcat</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/ur10e.html#UR10eStation.use_meshcat"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.ur10e.UR10eStation.use_meshcat" title="Link to this definition">¶</a></dt>
-<dd><p><em>Description</em></p>
-<p>This function returns whether or not to use meshcat for visualization.
-:return: (bool) Whether or not to use meshcat for visualization.</p>
-</dd></dl>
-
 </dd></dl>
 
 </section>
 <section id="functions">
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">¶</a></h2>
-<p>(None found)</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.arm_choice.make_station">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.stations.classical.arm_choice.</span></span><span class="sig-name descname"><span class="pre">make_station</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">arm</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#brom_drake.stations.classical.arm_choice.ArmChoice" title="brom_drake.stations.classical.arm_choice.ArmChoice"><span class="pre">ArmChoice</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">time_step</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.002</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">meshcat_port_number</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">7001</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gripper_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../robots/robots.html#brom_drake.robots.gripper_type.GripperType" title="brom_drake.robots.gripper_type.GripperType"><span class="pre">GripperType</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">GripperType.Robotiq_2f_85</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model_gripper_in_controller</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">X_WorldBase</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">RigidTransform</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation" title="brom_drake.stations.classical.classical_arm_station.ClassicalArmStation"><span class="pre">ClassicalArmStation</span></a></span></span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/arm_choice.html#make_station"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.arm_choice.make_station" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>Build the station for an arm. The station is not finalized, so the
+caller can still add models to its plant.</p>
+<p><em>Parameters</em></p>
+<dl class="simple">
+<dt>arm: ArmChoice or str</dt><dd><p>The arm to build, as an <code class="docutils literal notranslate"><span class="pre">ArmChoice</span></code> or its value (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;ur10e&quot;</span></code>).</p>
+</dd>
+<dt>time_step: float, optional</dt><dd><p>The time step of the station’s plants, by default 0.002.</p>
+</dd>
+<dt>meshcat_port_number: int, optional</dt><dd><p>The port number for meshcat visualization, by default 7001.
+Use None to disable meshcat.</p>
+</dd>
+<dt>gripper_type: GripperType, optional</dt><dd><p>The type of gripper to use, by default GripperType.Robotiq_2f_85.</p>
+</dd>
+<dt>model_gripper_in_controller: bool, optional</dt><dd><p>Whether the arm controller’s model of the robot includes the gripper,
+by default True.</p>
+</dd>
+<dt>X_WorldBase: RigidTransform, optional</dt><dd><p>The pose of the arm’s base (<code class="docutils literal notranslate"><span class="pre">base_link</span></code>) in the world frame,
+e.g., the top of a pedestal. By default (None), the world origin.</p>
+</dd>
+</dl>
+<p><em>Returns</em></p>
+<dl class="simple">
+<dt>station: ClassicalArmStation</dt><dd><p>A <code class="docutils literal notranslate"><span class="pre">ClassicalArmStation</span></code> subclass (e.g., <code class="docutils literal notranslate"><span class="pre">UR10eStation</span></code> or
+<code class="docutils literal notranslate"><span class="pre">KinovaGen3Station</span></code>). All of them have the same input ports.</p>
+</dd>
+</dl>
+<p><em>Raises</em></p>
+<dl class="simple">
+<dt>ValueError</dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">arm</span></code> is a string that names no <code class="docutils literal notranslate"><span class="pre">ArmChoice</span></code>.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.classical_arm_station._file_stamp">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.stations.classical.classical_arm_station.</span></span><span class="sig-name descname"><span class="pre">_file_stamp</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Path</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/brom_drake/stations/classical/classical_arm_station.html#_file_stamp"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.stations.classical.classical_arm_station._file_stamp" title="Link to this definition">¶</a></dt>
+<dd><p>The (size, modification time in ns) of a non-empty file, or None.</p>
+</dd></dl>
+
 </section>
 <section id="variables">
 <h2>Variables<a class="headerlink" href="#variables" title="Link to this heading">¶</a></h2>
-<p>(None found)</p>
+<dl class="py data">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.arm_choice.ARM_SPECS">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.stations.classical.arm_choice.</span></span><span class="sig-name descname"><span class="pre">ARM_SPECS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#brom_drake.stations.classical.arm_choice.ArmChoice" title="brom_drake.stations.classical.arm_choice.ArmChoice"><span class="pre">ArmChoice</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#brom_drake.stations.classical.arm_choice.ArmSpec" title="brom_drake.stations.classical.arm_choice.ArmSpec"><span class="pre">ArmSpec</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{ArmChoice.kKinovaGen3_6dof:</span> <span class="pre">ArmSpec(station_cls=&lt;class</span> <span class="pre">'brom_drake.stations.classical.kinova_gen3.KinovaGen3Station'&gt;,</span> <span class="pre">station_kwargs={'variant':</span> <span class="pre">&lt;KinovaGen3Variant.kSixDof:</span> <span class="pre">'gen3_6dof'&gt;},</span> <span class="pre">num_dofs=6,</span> <span class="pre">joint_limits=(3.14159,</span> <span class="pre">2.24,</span> <span class="pre">2.57,</span> <span class="pre">3.14159,</span> <span class="pre">2.09,</span> <span class="pre">3.14159),</span> <span class="pre">reach_m=0.9),</span> <span class="pre">ArmChoice.kKinovaGen3_7dof:</span> <span class="pre">ArmSpec(station_cls=&lt;class</span> <span class="pre">'brom_drake.stations.classical.kinova_gen3.KinovaGen3Station'&gt;,</span> <span class="pre">station_kwargs={'variant':</span> <span class="pre">&lt;KinovaGen3Variant.kSevenDof:</span> <span class="pre">'gen3_7dof'&gt;},</span> <span class="pre">num_dofs=7,</span> <span class="pre">joint_limits=(3.14159,</span> <span class="pre">2.24,</span> <span class="pre">3.14159,</span> <span class="pre">2.57,</span> <span class="pre">3.14159,</span> <span class="pre">2.09,</span> <span class="pre">3.14159),</span> <span class="pre">reach_m=0.9),</span> <span class="pre">ArmChoice.kUR10e:</span> <span class="pre">ArmSpec(station_cls=&lt;class</span> <span class="pre">'brom_drake.stations.classical.ur10e.UR10eStation'&gt;,</span> <span class="pre">station_kwargs={},</span> <span class="pre">num_dofs=6,</span> <span class="pre">joint_limits=(6.283185307179586,</span> <span class="pre">6.283185307179586,</span> <span class="pre">3.141592653589793,</span> <span class="pre">6.283185307179586,</span> <span class="pre">6.283185307179586,</span> <span class="pre">6.283185307179586),</span> <span class="pre">reach_m=1.3)}</span></span><a class="headerlink" href="#brom_drake.stations.classical.arm_choice.ARM_SPECS" title="Link to this definition">¶</a></dt>
+<dd><p>The spec of every arm in <code class="docutils literal notranslate"><span class="pre">ArmChoice</span></code>.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.arm_choice.KINOVA_PI">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.stations.classical.arm_choice.</span></span><span class="sig-name descname"><span class="pre">KINOVA_PI</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">3.14159</span></span><a class="headerlink" href="#brom_drake.stations.classical.arm_choice.KINOVA_PI" title="Link to this definition">¶</a></dt>
+<dd><p>Convert a string or number to a floating-point number, if possible.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="brom_drake.stations.classical.arm_choice.TWO_PI">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.stations.classical.arm_choice.</span></span><span class="sig-name descname"><span class="pre">TWO_PI</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">6.283185307179586</span></span><a class="headerlink" href="#brom_drake.stations.classical.arm_choice.TWO_PI" title="Link to this definition">¶</a></dt>
+<dd><p>Convert a string or number to a floating-point number, if possible.</p>
+</dd></dl>
+
 </section>
 </section>
 
@@ -941,9 +1190,39 @@ does not include it. The static gripper is modeled with its fingers open.</p>
 <li><a class="reference internal" href="#">classical</a><ul>
 <li><a class="reference internal" href="#submodules">Submodules</a></li>
 <li><a class="reference internal" href="#classes">Classes</a><ul>
+<li><a class="reference internal" href="#brom_drake.stations.classical.arm_choice.ArmChoice"><code class="docutils literal notranslate"><span class="pre">ArmChoice</span></code></a><ul>
+<li><a class="reference internal" href="#brom_drake.stations.classical.arm_choice.ArmChoice.kKinovaGen3_6dof"><code class="docutils literal notranslate"><span class="pre">ArmChoice.kKinovaGen3_6dof</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.arm_choice.ArmChoice.kKinovaGen3_7dof"><code class="docutils literal notranslate"><span class="pre">ArmChoice.kKinovaGen3_7dof</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.arm_choice.ArmChoice.kUR10e"><code class="docutils literal notranslate"><span class="pre">ArmChoice.kUR10e</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.arm_choice.ArmSpec"><code class="docutils literal notranslate"><span class="pre">ArmSpec</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation"><code class="docutils literal notranslate"><span class="pre">ClassicalArmStation</span></code></a><ul>
+<li><a class="reference internal" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.Add2f85Gripper"><code class="docutils literal notranslate"><span class="pre">ClassicalArmStation.Add2f85Gripper()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.AddArm"><code class="docutils literal notranslate"><span class="pre">ClassicalArmStation.AddArm()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.CreateArmControllerAndConnect"><code class="docutils literal notranslate"><span class="pre">ClassicalArmStation.CreateArmControllerAndConnect()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.CreateGripperControllerAndConnect"><code class="docutils literal notranslate"><span class="pre">ClassicalArmStation.CreateGripperControllerAndConnect()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.ExportArmControllerPorts"><code class="docutils literal notranslate"><span class="pre">ClassicalArmStation.ExportArmControllerPorts()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.ExportArmPositionInputPort"><code class="docutils literal notranslate"><span class="pre">ClassicalArmStation.ExportArmPositionInputPort()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.ExportGripperStatePort"><code class="docutils literal notranslate"><span class="pre">ClassicalArmStation.ExportGripperStatePort()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.Finalize"><code class="docutils literal notranslate"><span class="pre">ClassicalArmStation.Finalize()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.add_arm_to_plant_with_ee_frame"><code class="docutils literal notranslate"><span class="pre">ClassicalArmStation.add_arm_to_plant_with_ee_frame()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.add_gripper_controller"><code class="docutils literal notranslate"><span class="pre">ClassicalArmStation.add_gripper_controller()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.add_static_gripper_to_controller_plant"><code class="docutils literal notranslate"><span class="pre">ClassicalArmStation.add_static_gripper_to_controller_plant()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.arm_port_prefix"><code class="docutils literal notranslate"><span class="pre">ClassicalArmStation.arm_port_prefix</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.arm_urdf_path"><code class="docutils literal notranslate"><span class="pre">ClassicalArmStation.arm_urdf_path()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.clear_converted_arm_urdf_cache"><code class="docutils literal notranslate"><span class="pre">ClassicalArmStation.clear_converted_arm_urdf_cache()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.converted_arm_urdf_path"><code class="docutils literal notranslate"><span class="pre">ClassicalArmStation.converted_arm_urdf_path()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.create_plants_and_scene_graph"><code class="docutils literal notranslate"><span class="pre">ClassicalArmStation.create_plants_and_scene_graph()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.flange_frame_name"><code class="docutils literal notranslate"><span class="pre">ClassicalArmStation.flange_frame_name</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.station_name"><code class="docutils literal notranslate"><span class="pre">ClassicalArmStation.station_name</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation.use_meshcat"><code class="docutils literal notranslate"><span class="pre">ClassicalArmStation.use_meshcat()</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#brom_drake.stations.classical.kinova_gen3.KinovaGen3Station"><code class="docutils literal notranslate"><span class="pre">KinovaGen3Station</span></code></a><ul>
-<li><a class="reference internal" href="#brom_drake.stations.classical.kinova_gen3.KinovaGen3Station.AddArm"><code class="docutils literal notranslate"><span class="pre">KinovaGen3Station.AddArm()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.stations.classical.kinova_gen3.KinovaGen3Station.arm_port_prefix"><code class="docutils literal notranslate"><span class="pre">KinovaGen3Station.arm_port_prefix</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.kinova_gen3.KinovaGen3Station.arm_urdf_path"><code class="docutils literal notranslate"><span class="pre">KinovaGen3Station.arm_urdf_path()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.kinova_gen3.KinovaGen3Station.flange_frame_name"><code class="docutils literal notranslate"><span class="pre">KinovaGen3Station.flange_frame_name</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.stations.classical.kinova_gen3.KinovaGen3Station.station_name"><code class="docutils literal notranslate"><span class="pre">KinovaGen3Station.station_name</span></code></a></li>
 </ul>
 </li>
@@ -955,27 +1234,25 @@ does not include it. The static gripper is modeled with its fingers open.</p>
 </ul>
 </li>
 <li><a class="reference internal" href="#brom_drake.stations.classical.ur10e.UR10eStation"><code class="docutils literal notranslate"><span class="pre">UR10eStation</span></code></a><ul>
-<li><a class="reference internal" href="#brom_drake.stations.classical.ur10e.UR10eStation.Add2f85Gripper"><code class="docutils literal notranslate"><span class="pre">UR10eStation.Add2f85Gripper()</span></code></a></li>
-<li><a class="reference internal" href="#brom_drake.stations.classical.ur10e.UR10eStation.AddArm"><code class="docutils literal notranslate"><span class="pre">UR10eStation.AddArm()</span></code></a></li>
-<li><a class="reference internal" href="#brom_drake.stations.classical.ur10e.UR10eStation.CreateArmControllerAndConnect"><code class="docutils literal notranslate"><span class="pre">UR10eStation.CreateArmControllerAndConnect()</span></code></a></li>
-<li><a class="reference internal" href="#brom_drake.stations.classical.ur10e.UR10eStation.CreateGripperControllerAndConnect"><code class="docutils literal notranslate"><span class="pre">UR10eStation.CreateGripperControllerAndConnect()</span></code></a></li>
-<li><a class="reference internal" href="#brom_drake.stations.classical.ur10e.UR10eStation.ExportArmControllerPorts"><code class="docutils literal notranslate"><span class="pre">UR10eStation.ExportArmControllerPorts()</span></code></a></li>
-<li><a class="reference internal" href="#brom_drake.stations.classical.ur10e.UR10eStation.ExportArmPositionInputPort"><code class="docutils literal notranslate"><span class="pre">UR10eStation.ExportArmPositionInputPort()</span></code></a></li>
-<li><a class="reference internal" href="#brom_drake.stations.classical.ur10e.UR10eStation.ExportGripperStatePort"><code class="docutils literal notranslate"><span class="pre">UR10eStation.ExportGripperStatePort()</span></code></a></li>
-<li><a class="reference internal" href="#brom_drake.stations.classical.ur10e.UR10eStation.Finalize"><code class="docutils literal notranslate"><span class="pre">UR10eStation.Finalize()</span></code></a></li>
-<li><a class="reference internal" href="#brom_drake.stations.classical.ur10e.UR10eStation.add_arm_to_plant_with_ee_frame"><code class="docutils literal notranslate"><span class="pre">UR10eStation.add_arm_to_plant_with_ee_frame()</span></code></a></li>
-<li><a class="reference internal" href="#brom_drake.stations.classical.ur10e.UR10eStation.add_gripper_controller"><code class="docutils literal notranslate"><span class="pre">UR10eStation.add_gripper_controller()</span></code></a></li>
-<li><a class="reference internal" href="#brom_drake.stations.classical.ur10e.UR10eStation.add_static_gripper_to_controller_plant"><code class="docutils literal notranslate"><span class="pre">UR10eStation.add_static_gripper_to_controller_plant()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.stations.classical.ur10e.UR10eStation.arm_port_prefix"><code class="docutils literal notranslate"><span class="pre">UR10eStation.arm_port_prefix</span></code></a></li>
-<li><a class="reference internal" href="#brom_drake.stations.classical.ur10e.UR10eStation.create_plants_and_scene_graph"><code class="docutils literal notranslate"><span class="pre">UR10eStation.create_plants_and_scene_graph()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.ur10e.UR10eStation.arm_urdf_path"><code class="docutils literal notranslate"><span class="pre">UR10eStation.arm_urdf_path()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.ur10e.UR10eStation.flange_frame_name"><code class="docutils literal notranslate"><span class="pre">UR10eStation.flange_frame_name</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.stations.classical.ur10e.UR10eStation.station_name"><code class="docutils literal notranslate"><span class="pre">UR10eStation.station_name</span></code></a></li>
-<li><a class="reference internal" href="#brom_drake.stations.classical.ur10e.UR10eStation.use_meshcat"><code class="docutils literal notranslate"><span class="pre">UR10eStation.use_meshcat()</span></code></a></li>
 </ul>
 </li>
 </ul>
 </li>
-<li><a class="reference internal" href="#functions">Functions</a></li>
-<li><a class="reference internal" href="#variables">Variables</a></li>
+<li><a class="reference internal" href="#functions">Functions</a><ul>
+<li><a class="reference internal" href="#brom_drake.stations.classical.arm_choice.make_station"><code class="docutils literal notranslate"><span class="pre">make_station()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.classical_arm_station._file_stamp"><code class="docutils literal notranslate"><span class="pre">_file_stamp()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#variables">Variables</a><ul>
+<li><a class="reference internal" href="#brom_drake.stations.classical.arm_choice.ARM_SPECS"><code class="docutils literal notranslate"><span class="pre">ARM_SPECS</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.arm_choice.KINOVA_PI"><code class="docutils literal notranslate"><span class="pre">KINOVA_PI</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.stations.classical.arm_choice.TWO_PI"><code class="docutils literal notranslate"><span class="pre">TWO_PI</span></code></a></li>
+</ul>
+</li>
 </ul>
 </li>
 </ul>
@@ -987,7 +1264,7 @@ does not include it. The static gripper is modeled with its fingers open.</p>
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=fd7cadf9"></script>
+</div><script src="../../../_static/documentation_options.js?v=590429e0"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../../../genindex.html"><link rel="search" title="Search" href="../../../../search.html"><link rel="next" title="debug" href="../debug/debug.html"><link rel="prev" title="types" href="../types.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>base - brom_drake-py 1.2.2 documentation</title>
+        <title>base - brom_drake-py 1.2.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.2 documentation</div></a>
+      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.2 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -715,6 +715,29 @@ If with_watcher is True, this will be the Context of the DiagramWatcher, as well
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.productions.types.base.base.BaseProduction.configuration_for_pose">
+<span class="sig-name descname"><span class="pre">configuration_for_pose</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pose</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">RigidTransform</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span></span></span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/base/base.html#BaseProduction.configuration_for_pose"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.base.base.BaseProduction.configuration_for_pose" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>The robot configuration that reaches <code class="docutils literal notranslate"><span class="pre">pose</span></code>, from
+<code class="docutils literal notranslate"><span class="pre">solve_pose_ik_problem(pose)</span></code>. The answer is saved under <code class="docutils literal notranslate"><span class="pre">name</span></code>
+(e.g., “start” or “goal”) and reused while <code class="docutils literal notranslate"><span class="pre">pose</span></code> is unchanged, so
+reading a configuration property several times solves inverse
+kinematics only once.</p>
+<p><em>Parameters</em></p>
+<dl class="simple">
+<dt>name: str</dt><dd><p>Which configuration this is (e.g., “start” or “goal”).</p>
+</dd>
+<dt>pose: RigidTransform</dt><dd><p>The pose to reach.</p>
+</dd>
+</dl>
+<p><em>Returns</em></p>
+<dl class="simple">
+<dt>q: np.ndarray</dt><dd><p>The configuration (a copy, so changing it does not change the saved one).</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="brom_drake.productions.types.base.base.BaseProduction.default_cameras">
 <span class="sig-name descname"><span class="pre">default_cameras</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="../../../systems/video/video.html#brom_drake.systems.video.camera_spec.CameraSpec" title="brom_drake.systems.video.camera_spec.CameraSpec"><span class="pre">CameraSpec</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/base/base.html#BaseProduction.default_cameras"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.base.base.BaseProduction.default_cameras" title="Link to this definition">¶</a></dt>
 <dd><p><em>Description</em></p>
@@ -732,8 +755,10 @@ generic version is an angled overview of the area around the origin.</p>
 <dt class="sig sig-object py" id="brom_drake.productions.types.base.base.BaseProduction.fill_role">
 <span class="sig-name descname"><span class="pre">fill_role</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">role</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../roles/roles.html#brom_drake.productions.roles.role.Role" title="brom_drake.productions.roles.role.Role"><span class="pre">Role</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">system</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">LeafSystem</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">Diagram</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/base/base.html#BaseProduction.fill_role"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.base.base.BaseProduction.fill_role" title="Link to this definition">¶</a></dt>
 <dd><p><em>Description</em></p>
-<p>This method should be implemented by the subclass. It should add the
-system to the role.</p>
+<p>This method connects the performer’s ports to the role’s ports on
+this production’s builder (using
+<code class="docutils literal notranslate"><span class="pre">role.connect_performer_ports_to</span></code>) and records the performer in
+<code class="docutils literal notranslate"><span class="pre">self.performers</span></code>. Subclasses may extend it.</p>
 <p><em>Parameters</em></p>
 <dl class="simple">
 <dt>role: Role</dt><dd><p>The role to be filled.</p>
@@ -1233,6 +1258,7 @@ errors defaults to ‘strict’.</p>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.base.BaseProduction.add_cameras"><code class="docutils literal notranslate"><span class="pre">BaseProduction.add_cameras()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.base.BaseProduction.add_supporting_cast"><code class="docutils literal notranslate"><span class="pre">BaseProduction.add_supporting_cast()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.base.BaseProduction.build_production"><code class="docutils literal notranslate"><span class="pre">BaseProduction.build_production()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.base.base.BaseProduction.configuration_for_pose"><code class="docutils literal notranslate"><span class="pre">BaseProduction.configuration_for_pose()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.base.BaseProduction.default_cameras"><code class="docutils literal notranslate"><span class="pre">BaseProduction.default_cameras()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.base.BaseProduction.fill_role"><code class="docutils literal notranslate"><span class="pre">BaseProduction.fill_role()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.base.BaseProduction.id"><code class="docutils literal notranslate"><span class="pre">BaseProduction.id</span></code></a></li>
@@ -1304,7 +1330,7 @@ errors defaults to ‘strict’.</p>
       
     </aside>
   </div>
-</div><script src="../../../../_static/documentation_options.js?v=fd7cadf9"></script>
+</div><script src="../../../../_static/documentation_options.js?v=590429e0"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>

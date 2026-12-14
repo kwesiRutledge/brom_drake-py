@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html"><link rel="next" title="base" href="base/base.html"><link rel="prev" title="motion_planners" href="../roles/motion_planners/motion_planners.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>types - brom_drake-py 1.2.2 documentation</title>
+        <title>types - brom_drake-py 1.2.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../index.html"><div class="brand">brom_drake-py 1.2.2 documentation</div></a>
+      <a href="../../../index.html"><div class="brand">brom_drake-py 1.2.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.2 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -601,7 +601,170 @@
 </section>
 <section id="classes">
 <h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">¶</a></h2>
-<p>(None found)</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="brom_drake.productions.types.arm_swappable.ArmSwappableMixin">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.arm_swappable.</span></span><span class="sig-name descname"><span class="pre">ArmSwappableMixin</span></span><a class="reference internal" href="../../../_modules/brom_drake/productions/types/arm_swappable.html#ArmSwappableMixin"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.arm_swappable.ArmSwappableMixin" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>Station creation, inverse kinematics and forward kinematics for a
+production whose arm is chosen at construction time.</p>
+<p>Call <code class="docutils literal notranslate"><span class="pre">setup_arm()</span></code> in the production’s constructor, after the base
+class’s constructor. It builds the station for the chosen arm and sets the
+attributes that productions share: <code class="docutils literal notranslate"><span class="pre">station</span></code>, <code class="docutils literal notranslate"><span class="pre">arm</span></code>,
+<code class="docutils literal notranslate"><span class="pre">robot_model_idx_</span></code>, <code class="docutils literal notranslate"><span class="pre">plant</span></code> and <code class="docutils literal notranslate"><span class="pre">scene_graph</span></code>.</p>
+<p><em>Kinematics</em></p>
+<p><code class="docutils literal notranslate"><span class="pre">solve_pose_ik_problem()</span></code> and <code class="docutils literal notranslate"><span class="pre">solve_forward_kinematics_problem_for_arm()</span></code>
+use their own finalized copy of the station (<code class="docutils literal notranslate"><span class="pre">kinematics_station</span></code>), built
+with the same arm, gripper and mount pose. So they work before the
+production’s plant is finalized, and objects in the scene do not change
+their answers. Inverse kinematics ignores collisions.</p>
+<p><em>Attributes</em></p>
+<dl class="simple">
+<dt>n_ik_initial_guesses: int</dt><dd><p>How many initial guesses inverse kinematics tries before giving up
+(the seed, if any, then the default configuration, then random
+configurations within the joint limits), by default 50.</p>
+</dd>
+<dt>ik_position_tolerance: float</dt><dd><p>How far (in meters, along each world axis) the target frame’s origin
+may be from the target position, by default 1e-4.</p>
+</dd>
+<dt>ik_orientation_tolerance: float</dt><dd><p>How far (in radians) the target frame’s orientation may be from the
+target orientation, by default 1e-3.</p>
+</dd>
+<dt>ik_random_seed: int</dt><dd><p>The seed for the random initial guesses, by default 0, so that
+inverse kinematics gives the same answer every time.</p>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.productions.types.arm_swappable.ArmSwappableMixin.find_frame">
+<span class="sig-name descname"><span class="pre">find_frame</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">frame_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Frame</span></span></span><a class="reference internal" href="../../../_modules/brom_drake/productions/types/arm_swappable.html#ArmSwappableMixin.find_frame"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.arm_swappable.ArmSwappableMixin.find_frame" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>Finds a frame of the arm or of the gripper in the kinematics station’s
+plant (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;end_effector&quot;</span></code> on the arm, or <code class="docutils literal notranslate"><span class="pre">&quot;robotiq_arg2f_base_link&quot;</span></code>
+on the gripper).</p>
+<p><em>Raises</em></p>
+<dl class="simple">
+<dt>ValueError</dt><dd><p>If neither the arm nor the gripper has a frame with that name.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="brom_drake.productions.types.arm_swappable.ArmSwappableMixin.kinematics_station">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">kinematics_station</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="../../stations/classical/classical.html#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation" title="brom_drake.stations.classical.classical_arm_station.ClassicalArmStation"><span class="pre">ClassicalArmStation</span></a></span><a class="headerlink" href="#brom_drake.productions.types.arm_swappable.ArmSwappableMixin.kinematics_station" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>A finalized copy of the production’s station (same arm, gripper and
+mount pose, no meshcat), used for inverse and forward kinematics.
+It is built the first time it is needed.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.productions.types.arm_swappable.ArmSwappableMixin.make_station">
+<span class="sig-name descname"><span class="pre">make_station</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">meshcat_port_number</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../../stations/classical/classical.html#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation" title="brom_drake.stations.classical.classical_arm_station.ClassicalArmStation"><span class="pre">ClassicalArmStation</span></a></span></span><a class="reference internal" href="../../../_modules/brom_drake/productions/types/arm_swappable.html#ArmSwappableMixin.make_station"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.arm_swappable.ArmSwappableMixin.make_station" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>Builds a new (unfinalized) station for the production’s arm, with the
+production’s gripper, time step and mount pose.</p>
+<p><em>Parameters</em></p>
+<dl class="simple">
+<dt>meshcat_port_number: int, optional</dt><dd><p>The port for meshcat visualization, by default None (no meshcat).</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.productions.types.arm_swappable.ArmSwappableMixin.setup_arm">
+<span class="sig-name descname"><span class="pre">setup_arm</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">arm</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../stations/classical/classical.html#brom_drake.stations.classical.arm_choice.ArmChoice" title="brom_drake.stations.classical.arm_choice.ArmChoice"><span class="pre">ArmChoice</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gripper_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../robots/robots.html#brom_drake.robots.gripper_type.GripperType" title="brom_drake.robots.gripper_type.GripperType"><span class="pre">GripperType</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">GripperType.Robotiq_2f_85</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">time_step</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.001</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">meshcat_port_number</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">7001</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">X_WorldBase</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">RigidTransform</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../../stations/classical/classical.html#brom_drake.stations.classical.classical_arm_station.ClassicalArmStation" title="brom_drake.stations.classical.classical_arm_station.ClassicalArmStation"><span class="pre">ClassicalArmStation</span></a></span></span><a class="reference internal" href="../../../_modules/brom_drake/productions/types/arm_swappable.html#ArmSwappableMixin.setup_arm"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.arm_swappable.ArmSwappableMixin.setup_arm" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>Builds the station for the chosen arm (not finalized, so the production
+can still add its scene to the plant) and records the arm’s details.</p>
+<p><em>Parameters</em></p>
+<dl class="simple">
+<dt>arm: ArmChoice or str</dt><dd><p>The arm to use, as an <code class="docutils literal notranslate"><span class="pre">ArmChoice</span></code> or its value (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;ur10e&quot;</span></code>).</p>
+</dd>
+<dt>gripper_type: GripperType, optional</dt><dd><p>The gripper to mount on the arm, by default the Robotiq 2F-85.</p>
+</dd>
+<dt>time_step: float, optional</dt><dd><p>The time step of the station’s plants, by default 1e-3.</p>
+</dd>
+<dt>meshcat_port_number: int, optional</dt><dd><p>The port for meshcat visualization, by default 7001.
+Use None to disable meshcat.</p>
+</dd>
+<dt>X_WorldBase: RigidTransform, optional</dt><dd><p>The pose of the arm’s base in the world frame (e.g., the top of a
+pedestal). By default (None), the world origin.</p>
+</dd>
+</dl>
+<p><em>Returns</em></p>
+<dl class="simple">
+<dt>station: ClassicalArmStation</dt><dd><p>The station, also saved as <code class="docutils literal notranslate"><span class="pre">self.station</span></code>.</p>
+</dd>
+</dl>
+<p><em>Raises</em></p>
+<dl class="simple">
+<dt>ValueError</dt><dd><p>If <code class="docutils literal notranslate"><span class="pre">arm</span></code> is a string that names no <code class="docutils literal notranslate"><span class="pre">ArmChoice</span></code>.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.productions.types.arm_swappable.ArmSwappableMixin.solve_forward_kinematics_problem_for_arm">
+<span class="sig-name descname"><span class="pre">solve_forward_kinematics_problem_for_arm</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">q_arm</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frame_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'end_effector'</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">RigidTransform</span></span></span><a class="reference internal" href="../../../_modules/brom_drake/productions/types/arm_swappable.html#ArmSwappableMixin.solve_forward_kinematics_problem_for_arm"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.arm_swappable.ArmSwappableMixin.solve_forward_kinematics_problem_for_arm" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>Computes the pose, in the world frame, of the frame <code class="docutils literal notranslate"><span class="pre">frame_name</span></code>
+(on the arm or the gripper) when the arm is at <code class="docutils literal notranslate"><span class="pre">q_arm</span></code>.</p>
+<p><em>Parameters</em></p>
+<dl class="simple">
+<dt>q_arm: np.ndarray</dt><dd><p>The arm’s joint positions (<code class="docutils literal notranslate"><span class="pre">arm_spec.num_dofs</span></code> values).</p>
+</dd>
+<dt>frame_name: str, optional</dt><dd><p>A frame on the arm or the gripper, by default “end_effector”.</p>
+</dd>
+</dl>
+<p><em>Returns</em></p>
+<dl class="simple">
+<dt>X_WorldFrame: RigidTransform</dt><dd><p>The frame’s pose in the world frame.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.productions.types.arm_swappable.ArmSwappableMixin.solve_pose_ik_problem">
+<span class="sig-name descname"><span class="pre">solve_pose_ik_problem</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">X_WorldTarget</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">RigidTransform</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">frame_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'end_effector'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">q_seed</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span></span></span><a class="reference internal" href="../../../_modules/brom_drake/productions/types/arm_swappable.html#ArmSwappableMixin.solve_pose_ik_problem"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.arm_swappable.ArmSwappableMixin.solve_pose_ik_problem" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>Finds arm joint positions that put the frame <code class="docutils literal notranslate"><span class="pre">frame_name</span></code> at the pose
+<code class="docutils literal notranslate"><span class="pre">X_WorldTarget</span></code> (within <code class="docutils literal notranslate"><span class="pre">ik_position_tolerance</span></code> and
+<code class="docutils literal notranslate"><span class="pre">ik_orientation_tolerance</span></code>), ignoring collisions.</p>
+<p>The solver is local, so one initial guess can fail where another
+succeeds. It tries up to <code class="docutils literal notranslate"><span class="pre">n_ik_initial_guesses</span></code> guesses: <code class="docutils literal notranslate"><span class="pre">q_seed</span></code>
+(if given), the default configuration, and then random configurations
+within the joint limits (seeded by <code class="docutils literal notranslate"><span class="pre">ik_random_seed</span></code>, so the answer
+repeats). It returns the first solution that, checked with forward
+kinematics, is within both tolerances of the target.</p>
+<p>When <code class="docutils literal notranslate"><span class="pre">q_seed</span></code> is given, the solver also prefers solutions close to it.
+Seeding each solve with the previous solution keeps a sequence of
+nearby poses from jumping between different joint solutions.</p>
+<p><em>Parameters</em></p>
+<dl class="simple">
+<dt>X_WorldTarget: RigidTransform</dt><dd><p>The desired pose of the frame in the world frame.</p>
+</dd>
+<dt>frame_name: str, optional</dt><dd><p>A frame on the arm or the gripper, by default “end_effector”
+(between the gripper’s fingertips). Use “robotiq_arg2f_base_link”
+for the gripper’s base, the frame that grasps are given in.</p>
+</dd>
+<dt>q_seed: np.ndarray, optional</dt><dd><p>Arm joint positions to try first and to stay close to.</p>
+</dd>
+</dl>
+<p><em>Returns</em></p>
+<dl class="simple">
+<dt>q_arm: np.ndarray</dt><dd><p>The arm’s joint positions (<code class="docutils literal notranslate"><span class="pre">arm_spec.num_dofs</span></code> values).</p>
+</dd>
+</dl>
+<p><em>Raises</em></p>
+<dl class="simple">
+<dt>ValueError</dt><dd><p>If the frame is not found, or <code class="docutils literal notranslate"><span class="pre">q_seed</span></code> has the wrong length.</p>
+</dd>
+<dt>RuntimeError</dt><dd><p>If no initial guess leads to a solution within the tolerances.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
 </section>
 <section id="functions">
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">¶</a></h2>
@@ -609,7 +772,26 @@
 </section>
 <section id="variables">
 <h2>Variables<a class="headerlink" href="#variables" title="Link to this heading">¶</a></h2>
-<p>(None found)</p>
+<dl class="py data">
+<dt class="sig sig-object py" id="brom_drake.productions.types.arm_swappable.ARM_SPECS">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.arm_swappable.</span></span><span class="sig-name descname"><span class="pre">ARM_SPECS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{ArmChoice.kKinovaGen3_6dof:</span> <span class="pre">ArmSpec(station_cls=&lt;class</span> <span class="pre">'brom_drake.stations.classical.kinova_gen3.KinovaGen3Station'&gt;,</span> <span class="pre">station_kwargs={'variant':</span> <span class="pre">&lt;KinovaGen3Variant.kSixDof:</span> <span class="pre">'gen3_6dof'&gt;},</span> <span class="pre">num_dofs=6,</span> <span class="pre">joint_limits=(3.14159,</span> <span class="pre">2.24,</span> <span class="pre">2.57,</span> <span class="pre">3.14159,</span> <span class="pre">2.09,</span> <span class="pre">3.14159),</span> <span class="pre">reach_m=0.9),</span> <span class="pre">ArmChoice.kKinovaGen3_7dof:</span> <span class="pre">ArmSpec(station_cls=&lt;class</span> <span class="pre">'brom_drake.stations.classical.kinova_gen3.KinovaGen3Station'&gt;,</span> <span class="pre">station_kwargs={'variant':</span> <span class="pre">&lt;KinovaGen3Variant.kSevenDof:</span> <span class="pre">'gen3_7dof'&gt;},</span> <span class="pre">num_dofs=7,</span> <span class="pre">joint_limits=(3.14159,</span> <span class="pre">2.24,</span> <span class="pre">3.14159,</span> <span class="pre">2.57,</span> <span class="pre">3.14159,</span> <span class="pre">2.09,</span> <span class="pre">3.14159),</span> <span class="pre">reach_m=0.9),</span> <span class="pre">ArmChoice.kUR10e:</span> <span class="pre">ArmSpec(station_cls=&lt;class</span> <span class="pre">'brom_drake.stations.classical.ur10e.UR10eStation'&gt;,</span> <span class="pre">station_kwargs={},</span> <span class="pre">num_dofs=6,</span> <span class="pre">joint_limits=(6.283185307179586,</span> <span class="pre">6.283185307179586,</span> <span class="pre">3.141592653589793,</span> <span class="pre">6.283185307179586,</span> <span class="pre">6.283185307179586,</span> <span class="pre">6.283185307179586),</span> <span class="pre">reach_m=1.3)}</span></span><a class="headerlink" href="#brom_drake.productions.types.arm_swappable.ARM_SPECS" title="Link to this definition">¶</a></dt>
+<dd><p>dict() -&gt; new empty dictionary
+dict(mapping) -&gt; new dictionary initialized from a mapping object’s</p>
+<blockquote>
+<div><p>(key, value) pairs</p>
+</div></blockquote>
+<dl>
+<dt>dict(iterable) -&gt; new dictionary initialized as if via:</dt><dd><p>d = {}
+for k, v in iterable:</p>
+<blockquote>
+<div><p>d[k] = v</p>
+</div></blockquote>
+</dd>
+<dt>dict(<a href="#id1"><span class="problematic" id="id2">**</span></a>kwargs) -&gt; new dictionary initialized with the name=value pairs</dt><dd><p>in the keyword argument list.  For example:  dict(one=1, two=2)</p>
+</dd>
+</dl>
+</dd></dl>
+
 </section>
 </section>
 
@@ -670,9 +852,23 @@
             <ul>
 <li><a class="reference internal" href="#">types</a><ul>
 <li><a class="reference internal" href="#submodules">Submodules</a></li>
-<li><a class="reference internal" href="#classes">Classes</a></li>
+<li><a class="reference internal" href="#classes">Classes</a><ul>
+<li><a class="reference internal" href="#brom_drake.productions.types.arm_swappable.ArmSwappableMixin"><code class="docutils literal notranslate"><span class="pre">ArmSwappableMixin</span></code></a><ul>
+<li><a class="reference internal" href="#brom_drake.productions.types.arm_swappable.ArmSwappableMixin.find_frame"><code class="docutils literal notranslate"><span class="pre">ArmSwappableMixin.find_frame()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.arm_swappable.ArmSwappableMixin.kinematics_station"><code class="docutils literal notranslate"><span class="pre">ArmSwappableMixin.kinematics_station</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.arm_swappable.ArmSwappableMixin.make_station"><code class="docutils literal notranslate"><span class="pre">ArmSwappableMixin.make_station()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.arm_swappable.ArmSwappableMixin.setup_arm"><code class="docutils literal notranslate"><span class="pre">ArmSwappableMixin.setup_arm()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.arm_swappable.ArmSwappableMixin.solve_forward_kinematics_problem_for_arm"><code class="docutils literal notranslate"><span class="pre">ArmSwappableMixin.solve_forward_kinematics_problem_for_arm()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.arm_swappable.ArmSwappableMixin.solve_pose_ik_problem"><code class="docutils literal notranslate"><span class="pre">ArmSwappableMixin.solve_pose_ik_problem()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
 <li><a class="reference internal" href="#functions">Functions</a></li>
-<li><a class="reference internal" href="#variables">Variables</a></li>
+<li><a class="reference internal" href="#variables">Variables</a><ul>
+<li><a class="reference internal" href="#brom_drake.productions.types.arm_swappable.ARM_SPECS"><code class="docutils literal notranslate"><span class="pre">ARM_SPECS</span></code></a></li>
+</ul>
+</li>
 </ul>
 </li>
 </ul>
@@ -684,7 +880,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=fd7cadf9"></script>
+</div><script src="../../../_static/documentation_options.js?v=590429e0"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

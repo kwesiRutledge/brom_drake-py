@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../../../../genindex.html"><link rel="search" title="Search" href="../../../../../search.html"><link rel="next" title="pick_and_place" href="../../pick_and_place/pick_and_place.html"><link rel="prev" title="motion_planning" href="../motion_planning.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>offline - brom_drake-py 1.2.2 documentation</title>
+        <title>offline - brom_drake-py 1.2.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.2.2 documentation</div></a>
+      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.2.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.2 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -1147,22 +1147,45 @@ that the target frame’s origin must lie in.</p>
 <dd><section id="id2">
 <h3>Description<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h3>
 <p>This function is used to easily cast and build the production.
-:param planning_algorithm: The algorithm that we will use to
-plan the motion.
-:param with_watcher: A Boolean that determines whether to add a watcher to the diagram.
-:param watcher_options: Watcher configuration; None preserves the default settings.
-:param collision_threshold: Collision threshold in meters (default 1 cm).
-:param collision_check_method: Penetration depth (default) or signed distance.
-:param async_planning: If given, plan in the background while the simulation</p>
+It adds the supporting cast, wraps <code class="docutils literal notranslate"><span class="pre">planning_algorithm</span></code> in a planner
+system that fills the motion planner role, and builds the production.
+:param planning_algorithm: The algorithm that we will use to</p>
 <blockquote>
-<div><p>runs (see AsyncPlanningConfig): planning starts at plan_start_time from the
+<div><p>plan the motion. It is called with the start configuration, the goal
+configuration and a collision-checking function <code class="docutils literal notranslate"><span class="pre">q</span> <span class="pre">-&gt;</span> <span class="pre">bool</span></code> that
+returns True when the configuration <code class="docutils literal notranslate"><span class="pre">q</span></code> is in collision. It may
+return a <code class="docutils literal notranslate"><span class="pre">(plan,</span> <span class="pre">goal_node_index)</span></code> tuple, a <code class="docutils literal notranslate"><span class="pre">networkx.DiGraph</span></code>
+or a numpy array of configurations (see
+<code class="docutils literal notranslate"><span class="pre">PrototypicalPlannerSystem.planning_result_to_array</span></code>). A
+<code class="docutils literal notranslate"><span class="pre">goal_node_index</span></code> of -1 raises a <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> when the plan is
+used.</p>
+</div></blockquote>
+<dl class="field-list simple">
+<dt class="field-odd">param with_watcher<span class="colon">:</span></dt>
+<dd class="field-odd"><p>A Boolean that determines whether to add a watcher
+to the diagram. Defaults to True.</p>
+</dd>
+<dt class="field-even">param watcher_options<span class="colon">:</span></dt>
+<dd class="field-even"><p>Watcher configuration; None preserves the default settings.</p>
+</dd>
+<dt class="field-odd">param collision_threshold<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Collision threshold in meters (default 1 cm).
+It is interpreted according to <code class="docutils literal notranslate"><span class="pre">collision_check_method</span></code>.</p>
+</dd>
+<dt class="field-even">param collision_check_method<span class="colon">:</span></dt>
+<dd class="field-even"><p>Penetration depth (default) or signed distance.</p>
+</dd>
+<dt class="field-odd">param async_planning<span class="colon">:</span></dt>
+<dd class="field-odd"><p>If given, plan in the background while the simulation
+runs (see AsyncPlanningConfig): planning starts at plan_start_time from the
 robot’s configuration at that time, and the plan is released after
 planning_latency seconds of simulation time. If None (default), plan
 immediately, pausing the simulation while planning.</p>
-</div></blockquote>
-<dl class="field-list simple">
-<dt class="field-odd">return<span class="colon">:</span></dt>
-<dd class="field-odd"><p></p></dd>
+</dd>
+<dt class="field-even">return<span class="colon">:</span></dt>
+<dd class="field-even"><p>The built diagram and its context, to be used to create the
+<code class="docutils literal notranslate"><span class="pre">Simulator</span></code>.</p>
+</dd>
 </dl>
 </section>
 </dd></dl>
@@ -1434,7 +1457,7 @@ It should return a list of roles that are suggested for the production.</p>
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=fd7cadf9"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=590429e0"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

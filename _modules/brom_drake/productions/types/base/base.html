@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../../genindex.html"><link rel="search" title="Search" href="../../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.productions.types.base.base - brom_drake-py 1.2.2 documentation</title>
+        <title>brom_drake.productions.types.base.base - brom_drake-py 1.2.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.2.2 documentation</div></a>
+      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.2.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.2 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -588,6 +588,9 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Union</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Sequence</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydrake.math</span><span class="w"> </span><span class="kn">import</span> <span class="n">RigidTransform</span>
+
 <span class="kn">from</span><span class="w"> </span><span class="nn">pydrake.systems.framework</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">Context</span><span class="p">,</span>
     <span class="n">Diagram</span><span class="p">,</span>
@@ -694,12 +697,51 @@
         <span class="c1"># Create metadata dictionary</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_metadata</span> <span class="o">=</span> <span class="p">{}</span>
 
+        <span class="c1"># Configurations solved from poses (see configuration_for_pose)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_configurations_for_poses</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">RigidTransform</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]]</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="p">{}</span>
+        <span class="p">)</span>
+
         <span class="c1"># Cameras requested for video recording (attached during build_production)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_camera_specs</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">CameraSpec</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_video_output_dir</span><span class="p">:</span> <span class="n">Path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_brom_dir</span> <span class="o">/</span> <span class="s2">"videos"</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_renderer_backend</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_render_settings</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">RenderSettings</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">video_recorders</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">VideoRecorder</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+
+<div class="viewcode-block" id="BaseProduction.configuration_for_pose">
+<a class="viewcode-back" href="../../../../../generated/productions/types/base/base.html#brom_drake.productions.types.base.base.BaseProduction.configuration_for_pose">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">configuration_for_pose</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">pose</span><span class="p">:</span> <span class="n">RigidTransform</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        The robot configuration that reaches ``pose``, from</span>
+<span class="sd">        ``solve_pose_ik_problem(pose)``. The answer is saved under ``name``</span>
+<span class="sd">        (e.g., "start" or "goal") and reused while ``pose`` is unchanged, so</span>
+<span class="sd">        reading a configuration property several times solves inverse</span>
+<span class="sd">        kinematics only once.</span>
+
+<span class="sd">        *Parameters*</span>
+
+<span class="sd">        name: str</span>
+<span class="sd">            Which configuration this is (e.g., "start" or "goal").</span>
+
+<span class="sd">        pose: RigidTransform</span>
+<span class="sd">            The pose to reach.</span>
+
+<span class="sd">        *Returns*</span>
+
+<span class="sd">        q: np.ndarray</span>
+<span class="sd">            The configuration (a copy, so changing it does not change the saved one).</span>
+<span class="sd">        """</span>
+        <span class="n">saved</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_configurations_for_poses</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">saved</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">saved</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">IsExactlyEqualTo</span><span class="p">(</span><span class="n">pose</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">saved</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+
+        <span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">solve_pose_ik_problem</span><span class="p">(</span><span class="n">pose</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_configurations_for_poses</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">RigidTransform</span><span class="p">(</span><span class="n">pose</span><span class="p">),</span> <span class="n">q</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">q</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span></div>
+
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">meshcat_port_number</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
@@ -1059,8 +1101,10 @@
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        *Description*</span>
 
-<span class="sd">        This method should be implemented by the subclass. It should add the</span>
-<span class="sd">        system to the role.</span>
+<span class="sd">        This method connects the performer's ports to the role's ports on</span>
+<span class="sd">        this production's builder (using</span>
+<span class="sd">        ``role.connect_performer_ports_to``) and records the performer in</span>
+<span class="sd">        ``self.performers``. Subclasses may extend it.</span>
 
 <span class="sd">        *Parameters*</span>
 
@@ -1223,7 +1267,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=fd7cadf9"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=590429e0"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

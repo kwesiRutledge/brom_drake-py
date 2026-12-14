@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../genindex.html"><link rel="search" title="Search" href="../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.stations.classical.ur10e - brom_drake-py 1.2.2 documentation</title>
+        <title>brom_drake.stations.classical.ur10e - brom_drake-py 1.2.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.2 documentation</div></a>
+      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.2 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -581,44 +581,44 @@
         <article role="main" id="furo-main-content">
           <h1>Source code for brom_drake.stations.classical.ur10e</h1><div class="highlight"><pre>
 <span></span><span class="kn">from</span><span class="w"> </span><span class="nn">importlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">resources</span> <span class="k">as</span> <span class="n">impresources</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pydrake.all</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">AddMultibodyPlantSceneGraph</span><span class="p">,</span>
-    <span class="n">ConstantVectorSource</span><span class="p">,</span>
-    <span class="n">Frame</span><span class="p">,</span>
-    <span class="n">InverseDynamicsController</span><span class="p">,</span>
-    <span class="n">ModelInstanceIndex</span><span class="p">,</span>
-    <span class="n">MultibodyPlant</span><span class="p">,</span>
-    <span class="n">Multiplexer</span><span class="p">,</span>
-    <span class="n">Parser</span><span class="p">,</span>
-    <span class="n">RigidTransform</span><span class="p">,</span>
-<span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pydrake.geometry</span><span class="w"> </span><span class="kn">import</span> <span class="n">SceneGraph</span><span class="p">,</span> <span class="n">Meshcat</span><span class="p">,</span> <span class="n">MeshcatVisualizer</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pydrake.math</span><span class="w"> </span><span class="kn">import</span> <span class="n">RollPitchYaw</span><span class="p">,</span> <span class="n">RigidTransform</span><span class="p">,</span> <span class="n">RotationMatrix</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pydrake.multibody.tree</span><span class="w"> </span><span class="kn">import</span> <span class="n">FixedOffsetFrame</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pydrake.systems.framework</span><span class="w"> </span><span class="kn">import</span> <span class="n">Diagram</span><span class="p">,</span> <span class="n">DiagramBuilder</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pydrake.systems.primitives</span><span class="w"> </span><span class="kn">import</span> <span class="n">Demultiplexer</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Tuple</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydrake.all</span><span class="w"> </span><span class="kn">import</span> <span class="n">RigidTransform</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Optional</span>
 
 <span class="c1"># Local imports</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.robots.gripper_type</span><span class="w"> </span><span class="kn">import</span> <span class="n">GripperType</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.control.grippers.gripper_controller</span><span class="w"> </span><span class="kn">import</span> <span class="n">GripperController</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.file_manipulation.urdf</span><span class="w"> </span><span class="kn">import</span> <span class="n">DrakeReadyURDFConverter</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.systems.end_effector_wrench_calculator</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">EndEffectorWrenchCalculator</span><span class="p">,</span>
-<span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.utils.meshcat</span><span class="w"> </span><span class="kn">import</span> <span class="n">validate_meshcat_port_number</span>
-
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake</span><span class="w"> </span><span class="kn">import</span> <span class="n">robots</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.robots.gripper_type</span><span class="w"> </span><span class="kn">import</span> <span class="n">GripperType</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.stations.classical.classical_arm_station</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClassicalArmStation</span>
 
 
 <div class="viewcode-block" id="UR10eStation">
 <a class="viewcode-back" href="../../../../generated/stations/classical/classical.html#brom_drake.stations.classical.ur10e.UR10eStation">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">UR10eStation</span><span class="p">(</span><span class="n">Diagram</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">UR10eStation</span><span class="p">(</span><span class="n">ClassicalArmStation</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    *Description*</span>
 
 <span class="sd">    A template system diagram for controlling a UR10e robot in a simulated environment.</span>
+
+<span class="sd">    *Parameters*</span>
+
+<span class="sd">    time_step: float, optional</span>
+<span class="sd">        The time step of the station's plants, by default 0.002.</span>
+
+<span class="sd">    meshcat_port_number: int, optional</span>
+<span class="sd">        The port number for meshcat visualization, by default 7001.</span>
+<span class="sd">        Use None to disable meshcat. Negative values raise ValueError.</span>
+
+<span class="sd">    gripper_type: GripperType, optional</span>
+<span class="sd">        The type of gripper to use, by default GripperType.Robotiq_2f_85.</span>
+
+<span class="sd">    model_gripper_in_controller: bool, optional</span>
+<span class="sd">        Whether the arm controller's model of the robot includes the gripper</span>
+<span class="sd">        (as a rigid load on the arm's flange), by default True.</span>
+<span class="sd">        When False, the controller does not compensate for the gripper's weight,</span>
+<span class="sd">        and the measured end effector wrench includes it.</span>
+
+<span class="sd">    X_WorldBase: RigidTransform, optional</span>
+<span class="sd">        The pose of the arm's base (``base_link``) in the world frame,</span>
+<span class="sd">        e.g., the top of a pedestal. By default (None), the world origin.</span>
 
 <span class="sd">    *Diagram*</span>
 
@@ -637,22 +637,15 @@
 <span class="sd">                                            |               |</span>
 <span class="sd">                                            -----------------</span>
 
-<span class="sd">    The arm is driven by an ``InverseDynamicsController`` that uses a separate</span>
-<span class="sd">    model of the robot (``controller_plant``). By default, that model includes a</span>
-<span class="sd">    static copy of the gripper welded to the arm (``controller_gripper``), so the</span>
-<span class="sd">    controller compensates for the gripper's weight and ``measured_ee_wrench`` does</span>
-<span class="sd">    not include it. Pass ``model_gripper_in_controller=False`` to model the arm alone.</span>
-
-<span class="sd">    Subclasses can reuse this station for other arms by overriding</span>
-<span class="sd">    ``station_name``, ``arm_port_prefix`` and ``AddArm()``</span>
-<span class="sd">    (see ``KinovaGen3Station``).</span>
+<span class="sd">    The arm-related output ports are prefixed with ``ur10e``</span>
+<span class="sd">    (e.g., ``ur10e_arm_position_measured``). The gripper (if any) is welded to</span>
+<span class="sd">    the arm's tool flange (``tool0``). See ``ClassicalArmStation`` for the</span>
+<span class="sd">    controller, the gripper and the other ports, which every classical station shares.</span>
 <span class="sd">    """</span>
 
-    <span class="c1">#: Name given to the station diagram (and used as a prefix for its subsystems)</span>
     <span class="n">station_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"UR10e_Station"</span>
-
-    <span class="c1">#: Prefix for the arm-related output ports (e.g., ``ur10e_arm_position_measured``)</span>
     <span class="n">arm_port_prefix</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"ur10e"</span>
+    <span class="n">flange_frame_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"tool0"</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
@@ -660,568 +653,25 @@
         <span class="n">meshcat_port_number</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">7001</span><span class="p">,</span>
         <span class="n">gripper_type</span><span class="p">:</span> <span class="n">GripperType</span> <span class="o">=</span> <span class="n">GripperType</span><span class="o">.</span><span class="n">Robotiq_2f_85</span><span class="p">,</span>
         <span class="n">model_gripper_in_controller</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+        <span class="n">X_WorldBase</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">RigidTransform</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        *Description*</span>
-
-<span class="sd">        This class defines the UR10e Station.</span>
-
-<span class="sd">        *Parameters*</span>
-
-<span class="sd">        time_step: float, optional</span>
-<span class="sd">            The time step of the station's plants, by default 0.002.</span>
-
-<span class="sd">        meshcat_port_number: int, optional</span>
-<span class="sd">            The port number for meshcat visualization, by default 7001.</span>
-<span class="sd">            Use None to disable meshcat. Negative values raise ValueError.</span>
-
-<span class="sd">        gripper_type: GripperType, optional</span>
-<span class="sd">            The type of gripper to use, by default GripperType.Robotiq_2f_85.</span>
-
-<span class="sd">        model_gripper_in_controller: bool, optional</span>
-<span class="sd">            Whether the arm controller's model of the robot includes the gripper</span>
-<span class="sd">            (as a rigid load on the arm's flange), by default True.</span>
-<span class="sd">            When False, the controller does not compensate for the gripper's weight,</span>
-<span class="sd">            and the measured end effector wrench includes it.</span>
-<span class="sd">        """</span>
-        <span class="c1"># Input Processing</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">meshcat_port_number</span> <span class="o">=</span> <span class="n">validate_meshcat_port_number</span><span class="p">(</span><span class="n">meshcat_port_number</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">time_step</span> <span class="o">=</span> <span class="n">time_step</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">model_gripper_in_controller</span> <span class="o">=</span> <span class="n">model_gripper_in_controller</span>
-
-        <span class="c1"># The gripper in the controller plant (if any) is created with the gripper</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">controller_gripper</span> <span class="o">=</span> <span class="kc">None</span>
-
-        <span class="c1"># Initialize the Diagram</span>
-        <span class="n">Diagram</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">set_name</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">station_name</span><span class="p">)</span>
-
-        <span class="c1"># Create a diagram builder</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">builder</span> <span class="o">=</span> <span class="n">DiagramBuilder</span><span class="p">()</span>
-
-        <span class="c1"># Create the plant and scene graph</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">scene_graph</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">controller_plant</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">create_plants_and_scene_graph</span><span class="p">(</span><span class="n">time_step</span><span class="p">)</span>
-
-        <span class="c1"># Body ID's and Poses for Anything else in the scene</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">object_ids</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">object_poses</span> <span class="o">=</span> <span class="p">[]</span>
-
-        <span class="c1"># Whether we have a camera in the simulation</span>
-        <span class="c1"># self.has_camera = False</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">AddArm</span><span class="p">()</span>
-
-        <span class="c1"># Which sort of gripper we're using (if any)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">gripper_type</span> <span class="o">=</span> <span class="n">gripper_type</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">gripper_controller</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="k">if</span> <span class="n">gripper_type</span> <span class="o">==</span> <span class="n">GripperType</span><span class="o">.</span><span class="n">Robotiq_2f_85</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">Add2f85Gripper</span><span class="p">()</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">add_gripper_controller</span><span class="p">()</span>
-
-<div class="viewcode-block" id="UR10eStation.add_arm_to_plant_with_ee_frame">
-<a class="viewcode-back" href="../../../../generated/stations/classical/classical.html#brom_drake.stations.classical.ur10e.UR10eStation.add_arm_to_plant_with_ee_frame">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">add_arm_to_plant_with_ee_frame</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span>
-        <span class="n">arm_urdf_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-        <span class="n">plant</span><span class="p">:</span> <span class="n">MultibodyPlant</span><span class="p">,</span>
-        <span class="n">new_frame_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"end_effector"</span><span class="p">,</span>
-        <span class="n">X_ee</span><span class="p">:</span> <span class="n">RigidTransform</span> <span class="o">=</span> <span class="n">RigidTransform</span><span class="p">(),</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">ModelInstanceIndex</span><span class="p">,</span> <span class="n">Frame</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        *Description*</span>
-
-<span class="sd">        This function adds the "arm" object at the arm_urdf_path location to the plant.</span>
-
-<span class="sd">        *Parameters*</span>
-
-<span class="sd">        arm_urdf_path : str</span>
-<span class="sd">            The path to the URDF file for the arm.</span>
-<span class="sd">        plant : MultibodyPlant</span>
-<span class="sd">            The plant to which the arm will be added.</span>
-
-<span class="sd">        *Returns*</span>
-
-<span class="sd">        arm: ModelInstanceIndex</span>
-<span class="sd">            The model instance index of the arm and the frame of the end effector.</span>
-
-<span class="sd">        end_effector_frame: Frame</span>
-<span class="sd">            The frame of the end effector.</span>
-<span class="sd">        """</span>
-        <span class="c1"># Setup</span>
-
-        <span class="c1"># Add the arm to the provided plant</span>
-        <span class="n">arm</span> <span class="o">=</span> <span class="n">Parser</span><span class="p">(</span><span class="n">plant</span><span class="o">=</span><span class="n">plant</span><span class="p">)</span><span class="o">.</span><span class="n">AddModels</span><span class="p">(</span><span class="n">arm_urdf_path</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-
-        <span class="c1"># Fix the base of the arm to the world</span>
-        <span class="n">plant</span><span class="o">.</span><span class="n">WeldFrames</span><span class="p">(</span>
-            <span class="n">plant</span><span class="o">.</span><span class="n">world_frame</span><span class="p">(),</span>
-            <span class="n">plant</span><span class="o">.</span><span class="n">GetFrameByName</span><span class="p">(</span><span class="s2">"base_link"</span><span class="p">,</span> <span class="n">arm</span><span class="p">),</span>
-        <span class="p">)</span>
-
-        <span class="c1"># Add Frame for the end effector</span>
-        <span class="n">end_effector_frame</span> <span class="o">=</span> <span class="n">plant</span><span class="o">.</span><span class="n">AddFrame</span><span class="p">(</span>
-            <span class="n">FixedOffsetFrame</span><span class="p">(</span>
-                <span class="n">new_frame_name</span><span class="p">,</span>
-                <span class="n">plant</span><span class="o">.</span><span class="n">GetFrameByName</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">end_effector_frame_name</span><span class="p">,</span> <span class="n">arm</span><span class="p">),</span>
-                <span class="n">X_ee</span><span class="p">,</span>
-                <span class="n">arm</span><span class="p">,</span>
-            <span class="p">)</span>
-        <span class="p">)</span>
-
-        <span class="k">return</span> <span class="n">arm</span><span class="p">,</span> <span class="n">end_effector_frame</span></div>
-
-
-<div class="viewcode-block" id="UR10eStation.add_gripper_controller">
-<a class="viewcode-back" href="../../../../generated/stations/classical/classical.html#brom_drake.stations.classical.ur10e.UR10eStation.add_gripper_controller">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">add_gripper_controller</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        *Description*</span>
-
-<span class="sd">        This function adds a controller for the gripper to the station.</span>
-<span class="sd">        It is optional and may not be necessary for all stations.</span>
-<span class="sd">        """</span>
-        <span class="c1"># Setup</span>
-
-        <span class="c1"># Create gripper controller</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">gripper_controller</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">AddSystem</span><span class="p">(</span>
-            <span class="n">GripperController</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">gripper_type</span><span class="p">)</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">gripper_controller</span><span class="o">.</span><span class="n">set_name</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">get_name</span><span class="p">()</span><span class="si">}</span><span class="s2">_gripper_controller"</span><span class="p">)</span></div>
-
-
-<div class="viewcode-block" id="UR10eStation.AddArm">
-<a class="viewcode-back" href="../../../../generated/stations/classical/classical.html#brom_drake.stations.classical.ur10e.UR10eStation.AddArm">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">AddArm</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        *Description*</span>
-
-<span class="sd">        Add the UR10e arm to the system.</span>
-<span class="sd">        """</span>
-        <span class="c1"># Setup</span>
-        <span class="n">arm_urdf_path</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span>
-            <span class="n">impresources</span><span class="o">.</span><span class="n">files</span><span class="p">(</span><span class="n">robots</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"models/ur/ur10e.urdf"</span><span class="p">,</span>
-        <span class="p">)</span>
-        <span class="n">arm_urdf</span> <span class="o">=</span> <span class="n">DrakeReadyURDFConverter</span><span class="p">(</span><span class="n">arm_urdf_path</span><span class="p">)</span><span class="o">.</span><span class="n">convert_urdf</span><span class="p">()</span>
-        <span class="n">arm_urdf</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">arm_urdf</span><span class="p">)</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">end_effector_frame_name</span> <span class="o">=</span> <span class="s2">"tool0"</span>
-
-        <span class="c1"># Create transform for EE</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">X_ee</span> <span class="o">=</span> <span class="n">RigidTransform</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">X_ee</span><span class="o">.</span><span class="n">set_translation</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">0.13</span><span class="p">])</span>
-
-        <span class="c1"># Add the arm to the plant using our convenience function</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">arm</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">arm_ee_frame</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">add_arm_to_plant_with_ee_frame</span><span class="p">(</span>
-            <span class="n">arm_urdf</span><span class="p">,</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="p">,</span>
-            <span class="n">X_ee</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">X_ee</span><span class="p">,</span>
-        <span class="p">)</span>
-
-        <span class="c1"># Add the arm to the controller plant using our convenience function</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">controller_arm</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">controller_arm_ee_frame</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">add_arm_to_plant_with_ee_frame</span><span class="p">(</span>
-                <span class="n">arm_urdf</span><span class="p">,</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">controller_plant</span><span class="p">,</span>
-                <span class="n">X_ee</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">X_ee</span><span class="p">,</span>
-            <span class="p">)</span>
-        <span class="p">)</span></div>
-
-
-<div class="viewcode-block" id="UR10eStation.Add2f85Gripper">
-<a class="viewcode-back" href="../../../../generated/stations/classical/classical.html#brom_drake.stations.classical.ur10e.UR10eStation.Add2f85Gripper">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">Add2f85Gripper</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        *Description*</span>
-
-<span class="sd">        Add the Robotiq 2F-85 gripper to the system. The arm must be added first.</span>
-<span class="sd">        """</span>
-        <span class="c1"># Setup</span>
-
-        <span class="c1"># Add a gripper with actuation to the full simulated plant</span>
-        <span class="n">gripper_urdf_path</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span>
-            <span class="n">impresources</span><span class="o">.</span><span class="n">files</span><span class="p">(</span><span class="n">robots</span><span class="p">)</span>
-            <span class="o">/</span> <span class="s2">"models/robotiq/2f_85_gripper/urdf/robotiq_2f_85.urdf"</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">gripper</span> <span class="o">=</span> <span class="n">Parser</span><span class="p">(</span><span class="n">plant</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="p">)</span><span class="o">.</span><span class="n">AddModels</span><span class="p">(</span><span class="n">gripper_urdf_path</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-
-        <span class="c1"># Pose of the gripper's base in the arm's end effector (flange) frame</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">X_FlangeGripper</span> <span class="o">=</span> <span class="n">RigidTransform</span><span class="p">(</span>
-            <span class="n">RotationMatrix</span><span class="p">(</span><span class="n">RollPitchYaw</span><span class="p">([</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">2</span><span class="p">])),</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">WeldFrames</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">GetFrameByName</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">end_effector_frame_name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">arm</span><span class="p">),</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">GetFrameByName</span><span class="p">(</span><span class="s2">"robotiq_arg2f_base_link"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">gripper</span><span class="p">),</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">X_FlangeGripper</span><span class="p">,</span>
-        <span class="p">)</span>
-
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">model_gripper_in_controller</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">add_static_gripper_to_controller_plant</span><span class="p">()</span></div>
-
-
-<div class="viewcode-block" id="UR10eStation.add_static_gripper_to_controller_plant">
-<a class="viewcode-back" href="../../../../generated/stations/classical/classical.html#brom_drake.stations.classical.ur10e.UR10eStation.add_static_gripper_to_controller_plant">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">add_static_gripper_to_controller_plant</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        *Description*</span>
-
-<span class="sd">        Welds a static (joint-free) copy of the Robotiq 2F-85 gripper to the arm</span>
-<span class="sd">        in the controller plant, at the same pose as the gripper in the simulated plant.</span>
-
-<span class="sd">        This way, the arm controller's model includes the gripper's mass and inertia,</span>
-<span class="sd">        so it compensates for the gripper's weight and the measured end effector wrench</span>
-<span class="sd">        does not include it. The static gripper is modeled with its fingers open.</span>
-<span class="sd">        """</span>
-        <span class="c1"># Setup</span>
-        <span class="n">gripper_static_urdf</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span>
-            <span class="n">impresources</span><span class="o">.</span><span class="n">files</span><span class="p">(</span><span class="n">robots</span><span class="p">)</span>
-            <span class="o">/</span> <span class="s2">"models/robotiq/2f_85_gripper/urdf/robotiq_2f_85_static.urdf"</span>
-        <span class="p">)</span>
-
-        <span class="c1"># Add the static gripper to the controller plant</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">controller_gripper</span> <span class="o">=</span> <span class="n">Parser</span><span class="p">(</span><span class="n">plant</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">controller_plant</span><span class="p">)</span><span class="o">.</span><span class="n">AddModels</span><span class="p">(</span>
-            <span class="n">gripper_static_urdf</span>
-        <span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">controller_plant</span><span class="o">.</span><span class="n">WeldFrames</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">controller_plant</span><span class="o">.</span><span class="n">GetFrameByName</span><span class="p">(</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">end_effector_frame_name</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">controller_arm</span>
-            <span class="p">),</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">controller_plant</span><span class="o">.</span><span class="n">GetFrameByName</span><span class="p">(</span>
-                <span class="s2">"robotiq_arg2f_base_link"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">controller_gripper</span>
-            <span class="p">),</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">X_FlangeGripper</span><span class="p">,</span>
-        <span class="p">)</span></div>
-
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">ConnectToMeshcatVisualizer</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">meshcat</span> <span class="o">=</span> <span class="n">Meshcat</span><span class="p">(</span><span class="n">validate_meshcat_port_number</span><span class="p">(</span><span class="n">port</span><span class="p">))</span>
-        <span class="n">m</span> <span class="o">=</span> <span class="n">MeshcatVisualizer</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">meshcat</span><span class="p">)</span>
-        <span class="n">m</span><span class="o">.</span><span class="n">AddToBuilder</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">scene_graph</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">meshcat</span><span class="p">)</span>
-
-        <span class="nb">print</span><span class="p">(</span>
-            <span class="s2">"Open </span><span class="si">%s</span><span class="s2"> in a browser to view the meshcat visualizer."</span>
-            <span class="o">%</span> <span class="bp">self</span><span class="o">.</span><span class="n">meshcat</span><span class="o">.</span><span class="n">web_url</span><span class="p">()</span>
-        <span class="p">)</span>
-
-<div class="viewcode-block" id="UR10eStation.CreateArmControllerAndConnect">
-<a class="viewcode-back" href="../../../../generated/stations/classical/classical.html#brom_drake.stations.classical.ur10e.UR10eStation.CreateArmControllerAndConnect">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">CreateArmControllerAndConnect</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">InverseDynamicsController</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Description</span>
-<span class="sd">        -----------</span>
-<span class="sd">        This function creates a Cartesian arm controller and connects it to the rest of the system.</span>
-<span class="sd">        :return:</span>
-<span class="sd">        """</span>
-        <span class="c1"># Setup</span>
-        <span class="n">kp</span> <span class="o">=</span> <span class="mf">1.0e3</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">num_actuated_dofs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">arm</span><span class="p">),))</span>
-        <span class="n">kd</span> <span class="o">=</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">kp</span><span class="p">)</span>
-
-        <span class="c1"># Create InverseDynamicsController</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">controller</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">AddSystem</span><span class="p">(</span>
-            <span class="n">InverseDynamicsController</span><span class="p">(</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">controller_plant</span><span class="p">,</span>
-                <span class="n">kp</span><span class="o">=</span><span class="n">kp</span><span class="p">,</span>
-                <span class="n">ki</span><span class="o">=</span><span class="mf">0.0</span> <span class="o">*</span> <span class="n">kp</span><span class="p">,</span>
-                <span class="n">kd</span><span class="o">=</span><span class="n">kd</span><span class="p">,</span>
-                <span class="n">has_reference_acceleration</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-            <span class="p">)</span>
-        <span class="p">)</span>
-
-        <span class="c1"># Torques from controller go to the "true" plant</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">Connect</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">controller</span><span class="o">.</span><span class="n">get_output_port_control</span><span class="p">(),</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">get_actuation_input_port</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">arm</span><span class="p">),</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">Connect</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">controller</span><span class="o">.</span><span class="n">get_output_port_control</span><span class="p">(),</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">controller_plant</span><span class="o">.</span><span class="n">get_actuation_input_port</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">controller_arm</span><span class="p">),</span>
-        <span class="p">)</span>
-
-        <span class="c1"># Connect plant's state to controller</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">Connect</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">get_state_output_port</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">arm</span><span class="p">),</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">controller</span><span class="o">.</span><span class="n">get_input_port_estimated_state</span><span class="p">(),</span>
-        <span class="p">)</span>
-
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">controller</span></div>
-
-
-<div class="viewcode-block" id="UR10eStation.CreateGripperControllerAndConnect">
-<a class="viewcode-back" href="../../../../generated/stations/classical/classical.html#brom_drake.stations.classical.ur10e.UR10eStation.CreateGripperControllerAndConnect">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">CreateGripperControllerAndConnect</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        *Description*</span>
-
-<span class="sd">        Connects the gripper controller to:</span>
-<span class="sd">        - The Gripper Actuators (done via the plant of the station)</span>
-
-<span class="sd">        and exports some of the gripper controller's inputs and outputs</span>
-<span class="sd">        (so that they become the inputs and outputs of the station).</span>
-<span class="sd">        """</span>
-        <span class="c1"># Setup</span>
-        <span class="n">gripper_controller</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">gripper_controller</span>
-
-        <span class="c1"># Export the inputs of the gripper controller to the diagram</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">ExportInput</span><span class="p">(</span>
-            <span class="n">gripper_controller</span><span class="o">.</span><span class="n">GetInputPort</span><span class="p">(</span><span class="s2">"gripper_target"</span><span class="p">),</span>
-            <span class="s2">"gripper_target"</span><span class="p">,</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">ExportInput</span><span class="p">(</span>
-            <span class="n">gripper_controller</span><span class="o">.</span><span class="n">GetInputPort</span><span class="p">(</span><span class="s2">"gripper_target_type"</span><span class="p">),</span>
-            <span class="s2">"gripper_target_type"</span><span class="p">,</span>
-        <span class="p">)</span>
-
-        <span class="c1"># Connect gripper controller to the plant</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">Connect</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">get_state_output_port</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">gripper</span><span class="p">),</span>
-            <span class="n">gripper_controller</span><span class="o">.</span><span class="n">GetInputPort</span><span class="p">(</span><span class="s2">"gripper_state"</span><span class="p">),</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">Connect</span><span class="p">(</span>
-            <span class="n">gripper_controller</span><span class="o">.</span><span class="n">GetOutputPort</span><span class="p">(</span><span class="s2">"applied_gripper_torque"</span><span class="p">),</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">get_actuation_input_port</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">gripper</span><span class="p">),</span>
-        <span class="p">)</span></div>
-
-
-        <span class="c1"># Send gripper position and velocity as an output</span>
-        <span class="c1"># self.builder.ExportOutput(</span>
-        <span class="c1">#     gripper_controller.GetOutputPort("measured_gripper_position"),</span>
-        <span class="c1">#     "measured_gripper_position",</span>
-        <span class="c1"># )</span>
-        <span class="c1"># self.builder.ExportOutput(</span>
-        <span class="c1">#     gripper_controller.GetOutputPort("measured_gripper_velocity"),</span>
-        <span class="c1">#     "measured_gripper_velocity",</span>
-        <span class="c1"># )</span>
-
-<div class="viewcode-block" id="UR10eStation.create_plants_and_scene_graph">
-<a class="viewcode-back" href="../../../../generated/stations/classical/classical.html#brom_drake.stations.classical.ur10e.UR10eStation.create_plants_and_scene_graph">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">create_plants_and_scene_graph</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">time_step</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.001</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        *Description*</span>
-
-<span class="sd">        This function creates the plant and scene graph for the diagram.</span>
-
-<span class="sd">        *Parameters*</span>
-
-<span class="sd">        time_step : float</span>
-<span class="sd">            The time step for the MultibodyPlant.</span>
-<span class="sd">        """</span>
-        <span class="c1"># Setup</span>
-
-        <span class="c1"># Algorithm</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">scene_graph</span> <span class="o">=</span> <span class="n">AddMultibodyPlantSceneGraph</span><span class="p">(</span>
-            <span class="n">builder</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="p">,</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
             <span class="n">time_step</span><span class="o">=</span><span class="n">time_step</span><span class="p">,</span>
+            <span class="n">meshcat_port_number</span><span class="o">=</span><span class="n">meshcat_port_number</span><span class="p">,</span>
+            <span class="n">gripper_type</span><span class="o">=</span><span class="n">gripper_type</span><span class="p">,</span>
+            <span class="n">model_gripper_in_controller</span><span class="o">=</span><span class="n">model_gripper_in_controller</span><span class="p">,</span>
+            <span class="n">X_WorldBase</span><span class="o">=</span><span class="n">X_WorldBase</span><span class="p">,</span>
         <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">set_name</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">get_name</span><span class="p">()</span><span class="si">}</span><span class="s2">_Plant"</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">scene_graph</span><span class="o">.</span><span class="n">set_name</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">get_name</span><span class="p">()</span><span class="si">}</span><span class="s2">_SceneGraph"</span><span class="p">)</span>
 
-        <span class="c1"># Create plant for controller</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">controller_plant</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">AddSystem</span><span class="p">(</span>
-            <span class="n">MultibodyPlant</span><span class="p">(</span><span class="n">time_step</span><span class="o">=</span><span class="n">time_step</span><span class="p">)</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">controller_plant</span><span class="o">.</span><span class="n">set_name</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">get_name</span><span class="p">()</span><span class="si">}</span><span class="s2">_ControllerPlant"</span><span class="p">)</span></div>
-
-
-<div class="viewcode-block" id="UR10eStation.ExportArmPositionInputPort">
-<a class="viewcode-back" href="../../../../generated/stations/classical/classical.html#brom_drake.stations.classical.ur10e.UR10eStation.ExportArmPositionInputPort">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">ExportArmPositionInputPort</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<div class="viewcode-block" id="UR10eStation.arm_urdf_path">
+<a class="viewcode-back" href="../../../../generated/stations/classical/classical.html#brom_drake.stations.classical.ur10e.UR10eStation.arm_urdf_path">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">arm_urdf_path</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        *Description*</span>
 
-<span class="sd">        Creates the input port for the arm position (i.e. the joint position)</span>
-<span class="sd">        for the station.</span>
-<span class="sd">        This requires creating a special connection to the arm controller</span>
-<span class="sd">        via a multiplexer.</span>
+<span class="sd">        The path to the UR10e's URDF file (in brom_drake's robot models).</span>
 <span class="sd">        """</span>
-        <span class="c1"># Setup</span>
-        <span class="n">controller</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">controller</span>
-        <span class="n">controller_plant</span> <span class="o">=</span> <span class="n">controller</span><span class="o">.</span><span class="n">get_multibody_plant_for_control</span><span class="p">()</span>
-
-        <span class="c1"># Create multiplexer to provide input to arm controller</span>
-        <span class="n">mux_for_controller</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">AddSystem</span><span class="p">(</span>
-            <span class="n">Multiplexer</span><span class="p">(</span>
-                <span class="p">[</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">num_positions</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">arm</span><span class="p">),</span>
-                    <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">num_velocities</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">arm</span><span class="p">),</span>
-                <span class="p">]</span>
-            <span class="p">),</span>
-        <span class="p">)</span>
-
-        <span class="c1"># Create constant velocity source</span>
-        <span class="n">constant_velocity_source</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">AddSystem</span><span class="p">(</span>
-            <span class="n">ConstantVectorSource</span><span class="p">(</span>
-                <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">controller_plant</span><span class="o">.</span><span class="n">num_actuated_dofs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">arm</span><span class="p">),)),</span>
-            <span class="p">),</span>
-        <span class="p">)</span>
-
-        <span class="c1"># Connect the multiplexer to the controller</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">Connect</span><span class="p">(</span>
-            <span class="n">constant_velocity_source</span><span class="o">.</span><span class="n">get_output_port</span><span class="p">(),</span>
-            <span class="n">mux_for_controller</span><span class="o">.</span><span class="n">get_input_port</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">Connect</span><span class="p">(</span>
-            <span class="n">mux_for_controller</span><span class="o">.</span><span class="n">get_output_port</span><span class="p">(),</span>
-            <span class="n">controller</span><span class="o">.</span><span class="n">get_input_port_desired_state</span><span class="p">(),</span>
-        <span class="p">)</span>
-
-        <span class="c1"># Export the second input port of the multiplexer</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">ExportInput</span><span class="p">(</span>
-            <span class="n">mux_for_controller</span><span class="o">.</span><span class="n">get_input_port</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span>
-            <span class="s2">"desired_joint_positions"</span><span class="p">,</span>
-        <span class="p">)</span></div>
-
-
-<div class="viewcode-block" id="UR10eStation.ExportArmControllerPorts">
-<a class="viewcode-back" href="../../../../generated/stations/classical/classical.html#brom_drake.stations.classical.ur10e.UR10eStation.ExportArmControllerPorts">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">ExportArmControllerPorts</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        *Description*</span>
-
-<span class="sd">        This function creates the input and output ports for the diagram</span>
-<span class="sd">        that are related to the arm controller.</span>
-<span class="sd">        """</span>
-        <span class="c1"># Setup</span>
-        <span class="n">controller</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">controller</span>
-        <span class="n">controller_plant</span> <span class="o">=</span> <span class="n">controller</span><span class="o">.</span><span class="n">get_multibody_plant_for_control</span><span class="p">()</span>
-
-        <span class="c1"># Create commanded arm torque output</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">ExportOutput</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">controller</span><span class="o">.</span><span class="n">get_output_port_control</span><span class="p">(),</span>
-            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">arm_port_prefix</span><span class="si">}</span><span class="s2">_arm_torque_commanded"</span><span class="p">,</span>
-        <span class="p">)</span>
-
-        <span class="c1"># Create desired position input</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">ExportArmPositionInputPort</span><span class="p">()</span>
-
-        <span class="c1"># Create Multiplexer to extract the arm position and velocity</span>
-        <span class="n">demux</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">AddSystem</span><span class="p">(</span>
-            <span class="n">Demultiplexer</span><span class="p">(</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">num_multibody_states</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">arm</span><span class="p">),</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">num_positions</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">arm</span><span class="p">),</span>
-            <span class="p">),</span>
-        <span class="p">)</span>
-        <span class="n">demux</span><span class="o">.</span><span class="n">set_name</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">station_name</span><span class="si">}</span><span class="s2">_Demux"</span><span class="p">)</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">Connect</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">get_state_output_port</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">arm</span><span class="p">),</span>
-            <span class="n">demux</span><span class="o">.</span><span class="n">get_input_port</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">ExportOutput</span><span class="p">(</span>
-            <span class="n">demux</span><span class="o">.</span><span class="n">get_output_port</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span>
-            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">arm_port_prefix</span><span class="si">}</span><span class="s2">_arm_position_measured"</span><span class="p">,</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">ExportOutput</span><span class="p">(</span>
-            <span class="n">demux</span><span class="o">.</span><span class="n">get_output_port</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span>
-            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">arm_port_prefix</span><span class="si">}</span><span class="s2">_arm_velocity_measured"</span><span class="p">,</span>
-        <span class="p">)</span>
-
-        <span class="c1"># Compute and output end-effector wrenches based on measured joint torques</span>
-        <span class="n">wrench_calculator</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">AddSystem</span><span class="p">(</span>
-            <span class="n">EndEffectorWrenchCalculator</span><span class="p">(</span>
-                <span class="n">controller_plant</span><span class="p">,</span>
-                <span class="n">controller_plant</span><span class="o">.</span><span class="n">GetFrameByName</span><span class="p">(</span><span class="s2">"end_effector"</span><span class="p">),</span>
-            <span class="p">),</span>
-        <span class="p">)</span>
-        <span class="n">wrench_calculator</span><span class="o">.</span><span class="n">set_name</span><span class="p">(</span><span class="s2">"wrench_calculator"</span><span class="p">)</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">Connect</span><span class="p">(</span>
-            <span class="n">demux</span><span class="o">.</span><span class="n">get_output_port</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span> <span class="n">wrench_calculator</span><span class="o">.</span><span class="n">GetInputPort</span><span class="p">(</span><span class="s2">"joint_positions"</span><span class="p">)</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">Connect</span><span class="p">(</span>
-            <span class="n">demux</span><span class="o">.</span><span class="n">get_output_port</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="n">wrench_calculator</span><span class="o">.</span><span class="n">GetInputPort</span><span class="p">(</span><span class="s2">"joint_velocities"</span><span class="p">)</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">Connect</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">controller</span><span class="o">.</span><span class="n">get_output_port_control</span><span class="p">(),</span>
-            <span class="n">wrench_calculator</span><span class="o">.</span><span class="n">GetInputPort</span><span class="p">(</span><span class="s2">"joint_torques"</span><span class="p">),</span>
-        <span class="p">)</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">ExportOutput</span><span class="p">(</span>
-            <span class="n">wrench_calculator</span><span class="o">.</span><span class="n">get_output_port</span><span class="p">(),</span>
-            <span class="s2">"measured_ee_wrench"</span><span class="p">,</span>
-        <span class="p">)</span></div>
-
-
-<div class="viewcode-block" id="UR10eStation.ExportGripperStatePort">
-<a class="viewcode-back" href="../../../../generated/stations/classical/classical.html#brom_drake.stations.classical.ur10e.UR10eStation.ExportGripperStatePort">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">ExportGripperStatePort</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        *Description*</span>
-
-<span class="sd">        This function exports the gripper's state</span>
-<span class="sd">        as a port of the diagram.</span>
-<span class="sd">        """</span>
-        <span class="c1"># Setup</span>
-
-        <span class="c1"># Export the state of the gripper</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">ExportOutput</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">get_state_output_port</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">gripper</span><span class="p">),</span>
-            <span class="s2">"gripper_state"</span><span class="p">,</span>
-        <span class="p">)</span></div>
-
-
-<div class="viewcode-block" id="UR10eStation.Finalize">
-<a class="viewcode-back" href="../../../../generated/stations/classical/classical.html#brom_drake.stations.classical.ur10e.UR10eStation.Finalize">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">Finalize</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        *Description*</span>
-
-<span class="sd">        This finalizes the diagram by:</span>
-
-<span class="sd">        - Finalizing all plants in the diagram</span>
-<span class="sd">        - Setting up the visualizer (if desired)</span>
-<span class="sd">        - Creating and connecting the arm controller</span>
-<span class="sd">        - Creating and connecting the gripper controller (if desired)</span>
-<span class="sd">        - Building the diagram</span>
-<span class="sd">        """</span>
-        <span class="c1"># Setup</span>
-
-        <span class="c1"># Finalize all plants</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">Finalize</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">controller_plant</span><span class="o">.</span><span class="n">Finalize</span><span class="p">()</span>
-
-        <span class="c1"># # Set up the scene graph</span>
-        <span class="c1"># self.builder.Connect(</span>
-        <span class="c1">#     self.scene_graph.get_query_output_port(),</span>
-        <span class="c1">#     self.plant.get_geometry_query_input_port()</span>
-        <span class="c1"># )</span>
-
-        <span class="c1"># self.builder.Connect(</span>
-        <span class="c1">#     self.plant.get_geometry_pose_output_port(),</span>
-        <span class="c1">#     self.scene_graph.get_source_pose_port(self.plant.get_source_id())</span>
-        <span class="c1"># )</span>
-
-        <span class="c1"># Export the scene graph's query object (used, e.g., by cameras that record videos)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">ExportOutput</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">scene_graph</span><span class="o">.</span><span class="n">get_query_output_port</span><span class="p">(),</span>
-            <span class="s2">"query_object"</span><span class="p">,</span>
-        <span class="p">)</span>
-
-        <span class="c1"># Connect Meshcat, if desired</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">use_meshcat</span><span class="p">():</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">ConnectToMeshcatVisualizer</span><span class="p">(</span><span class="n">port</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">meshcat_port_number</span><span class="p">)</span>
-
-        <span class="c1"># Create Arm and Gripper Controllers</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">CreateArmControllerAndConnect</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">ExportArmControllerPorts</span><span class="p">()</span>
-
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">gripper_type</span> <span class="o">!=</span> <span class="n">GripperType</span><span class="o">.</span><span class="n">NoGripper</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">CreateGripperControllerAndConnect</span><span class="p">()</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">ExportGripperStatePort</span><span class="p">()</span>
-
-        <span class="c1"># Build the diagram</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">BuildInto</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span></div>
-
-
-<div class="viewcode-block" id="UR10eStation.use_meshcat">
-<a class="viewcode-back" href="../../../../generated/stations/classical/classical.html#brom_drake.stations.classical.ur10e.UR10eStation.use_meshcat">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">use_meshcat</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        *Description*</span>
-
-<span class="sd">        This function returns whether or not to use meshcat for visualization.</span>
-<span class="sd">        :return: (bool) Whether or not to use meshcat for visualization.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">meshcat_port_number</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span></div>
+        <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">impresources</span><span class="o">.</span><span class="n">files</span><span class="p">(</span><span class="n">robots</span><span class="p">)</span> <span class="o">/</span> <span class="s2">"models/ur/ur10e.urdf"</span><span class="p">)</span></div>
 </div>
 
 </pre></div>
@@ -1256,7 +706,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../_static/documentation_options.js?v=fd7cadf9"></script>
+</div><script src="../../../../_static/documentation_options.js?v=590429e0"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>

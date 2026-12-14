@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../../genindex.html"><link rel="search" title="Search" href="../../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.motion_planning.systems.open_loop_dispensers.pose - brom_drake-py 1.2.2 documentation</title>
+        <title>brom_drake.motion_planning.systems.open_loop_dispensers.pose - brom_drake-py 1.2.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.2.2 documentation</div></a>
+      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.2.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.2 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -600,10 +600,45 @@
 <div class="viewcode-block" id="OpenLoopPosePlanDispenser">
 <a class="viewcode-back" href="../../../../../generated/motion_planning/systems/open_loop_dispensers/open_loop_dispensers.html#brom_drake.motion_planning.systems.open_loop_dispensers.pose.OpenLoopPosePlanDispenser">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">OpenLoopPosePlanDispenser</span><span class="p">(</span><span class="n">LeafSystem</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    **Description**</span>
+
+<span class="sd">    A system that replays a list of poses (a plan) as a pose that changes over time.</span>
+<span class="sd">    Consecutive poses are connected by linear interpolation of the translation</span>
+<span class="sd">    and spherical linear interpolation (slerp) of the rotation.</span>
+
+<span class="sd">    **Input Ports**</span>
+
+<span class="sd">    - ``plan``: a list of ``RigidTransform`` objects.</span>
+<span class="sd">    - ``plan_ready``: a bool. The plan is only read from ``plan`` the first time</span>
+<span class="sd">      this is True; the plan is then fixed and later changes to ``plan`` are not picked up.</span>
+
+<span class="sd">    **Output Ports**</span>
+
+<span class="sd">    - ``pose_in_plan``: the ``RigidTransform`` that the plan</span>
+<span class="sd">      specifies at the current time. Until ``plan_ready`` is True, this is the</span>
+<span class="sd">      identity transform. Time is measured from the first moment that ``plan_ready``</span>
+<span class="sd">      is True. The first pose is held before that start time and the last pose is held</span>
+<span class="sd">      after the plan finishes.</span>
+<span class="sd">    - ``plan_is_set``: a :py:class:`~brom_drake.motion_planning.systems.state_of_plan_in_memory.StateOfPlanInMemory`</span>
+<span class="sd">      value that is ``kSet`` once the plan has been stored.</span>
+
+<span class="sd">    **Timing**</span>
+
+<span class="sd">    The time to move between two consecutive poses is the Euclidean distance between</span>
+<span class="sd">    their translations divided by ``speed``. The rotation does not affect the timing,</span>
+<span class="sd">    so two poses with the same translation are reached at the same time.</span>
+<span class="sd">    """</span>
+
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">speed</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">,</span>  <span class="c1"># Speed at which to proceed through points.</span>
     <span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        :param speed: Speed (translation distance per second) at which to move between the</span>
+<span class="sd">            translations of consecutive poses in the plan.</span>
+<span class="sd">        :type speed: float</span>
+<span class="sd">        """</span>
         <span class="n">LeafSystem</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
 
         <span class="c1"># Setup</span>
@@ -804,7 +839,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=fd7cadf9"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=590429e0"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

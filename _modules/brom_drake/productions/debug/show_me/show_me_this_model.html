@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../../genindex.html"><link rel="search" title="Search" href="../../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.productions.debug.show_me.show_me_this_model - brom_drake-py 1.2.2 documentation</title>
+        <title>brom_drake.productions.debug.show_me.show_me_this_model - brom_drake-py 1.2.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.2.2 documentation</div></a>
+      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.2.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.2 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -623,8 +623,10 @@
 
 <span class="sd">    with_these_joint_positions: List[float], optional</span>
 <span class="sd">        A list of joint positions to set the model to when visualized.</span>
-<span class="sd">        The length of this list must match the number of positions in the model.</span>
-<span class="sd">        If None, the model will be visualized in its default configuration.</span>
+<span class="sd">        The length of this list must match the number of positions in the model;</span>
+<span class="sd">        the check runs when the cast is added (e.g., in ``add_cast_and_build``)</span>
+<span class="sd">        and raises an ``AssertionError`` on a mismatch.</span>
+<span class="sd">        If None, every joint position is set to zero.</span>
 <span class="sd">        Default is None.</span>
 
 <span class="sd">    base_link_name: str, optional</span>
@@ -843,14 +845,22 @@
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        **Description**</span>
 
-<span class="sd">        This method builds the production's diagram and context,</span>
+<span class="sd">        This method adds the supporting cast, adds any given cast members,</span>
+<span class="sd">        builds the production's diagram and context,</span>
 <span class="sd">        and assigns the plant context to the internal ShowMeSystem.</span>
+
+<span class="sd">        Unlike ``BaseProduction.add_cast_and_build``, this override does not</span>
+<span class="sd">        accept ``with_watcher`` or ``figure_naming_convention``; a</span>
+<span class="sd">        ``DiagramWatcher`` is always added with the default settings unless</span>
+<span class="sd">        ``watcher_options`` says otherwise.</span>
 
 <span class="sd">        **Parameters**</span>
 
 <span class="sd">        cast: Tuple[Role, Performer], optional</span>
-<span class="sd">            The cast to be added to the production.</span>
-<span class="sd">            Default is an empty tuple.</span>
+<span class="sd">            The ``(role, performer)`` pairs to be added to the production.</span>
+<span class="sd">            Passed to ``BaseProduction.add_cast_and_build`` as its</span>
+<span class="sd">            ``main_cast_members``.</span>
+<span class="sd">            Default is an empty list.</span>
 
 <span class="sd">        watcher_options: DiagramWatcherOptions, optional</span>
 <span class="sd">            Watcher configuration; None preserves the default settings.</span>
@@ -1048,7 +1058,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=fd7cadf9"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=590429e0"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

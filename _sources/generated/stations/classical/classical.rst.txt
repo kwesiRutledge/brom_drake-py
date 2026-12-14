@@ -11,6 +11,12 @@ Submodules
 Classes
 -------
 
+.. autoclass:: brom_drake.stations.classical.arm_choice.ArmChoice
+   :members:
+.. autoclass:: brom_drake.stations.classical.arm_choice.ArmSpec
+   :members:
+.. autoclass:: brom_drake.stations.classical.classical_arm_station.ClassicalArmStation
+   :members:
 .. autoclass:: brom_drake.stations.classical.kinova_gen3.KinovaGen3Station
    :members:
 .. autoclass:: brom_drake.stations.classical.kinova_gen3.KinovaGen3Variant
@@ -21,10 +27,13 @@ Classes
 Functions
 ---------
 
-(None found)
+.. autofunction:: brom_drake.stations.classical.arm_choice.make_station
+.. autofunction:: brom_drake.stations.classical.classical_arm_station._file_stamp
 
 Variables
 ---------
 
-(None found)
+.. autodata:: brom_drake.stations.classical.arm_choice.ARM_SPECS
+.. autodata:: brom_drake.stations.classical.arm_choice.KINOVA_PI
+.. autodata:: brom_drake.stations.classical.arm_choice.TWO_PI
 

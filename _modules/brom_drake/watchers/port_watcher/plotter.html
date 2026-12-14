@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../genindex.html"><link rel="search" title="Search" href="../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.watchers.port_watcher.plotter - brom_drake-py 1.2.2 documentation</title>
+        <title>brom_drake.watchers.port_watcher.plotter - brom_drake-py 1.2.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.2 documentation</div></a>
+      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.2 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -639,7 +639,13 @@
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        *Description*</span>
 
-<span class="sd">        Computes the shape of the plot based on the data.</span>
+<span class="sd">        Computes the shape of the subplot grid used by</span>
+<span class="sd">        :py:meth:`plot_logger_data_subplots`.</span>
+
+<span class="sd">        - 1 dimension: 1 row and 1 column.</span>
+<span class="sd">        - 2 dimensions: 1 row and 2 columns.</span>
+<span class="sd">        - 3 to 8 dimensions: 2 rows and ``ceil(n_dims / 2)`` columns.</span>
+<span class="sd">        - 9 or more dimensions: 3 rows and ``ceil(n_dims / 3)`` columns.</span>
 
 <span class="sd">        *Parameters*</span>
 
@@ -690,6 +696,10 @@
 
 <span class="sd">        Returns the dimension of the data in the port.</span>
 
+<span class="sd">        Vector-valued ports report their size. Abstract-valued ports are</span>
+<span class="sd">        allocated and inspected: a ``RigidTransform`` has dimension 7 and a</span>
+<span class="sd">        ``bool`` has dimension 1.</span>
+
 <span class="sd">        *Parameters*</span>
 
 <span class="sd">        self : PortWatcherPlotter</span>
@@ -699,6 +709,12 @@
 
 <span class="sd">        data_dim: int</span>
 <span class="sd">            The dimension of the data in the port.</span>
+
+<span class="sd">        *Raises*</span>
+
+<span class="sd">        ValueError</span>
+<span class="sd">            If the port is not vector-valued and its value is neither a</span>
+<span class="sd">            ``RigidTransform`` nor a ``bool``.</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">port</span><span class="o">.</span><span class="n">get_data_type</span><span class="p">()</span> <span class="o">==</span> <span class="n">PortDataType</span><span class="o">.</span><span class="n">kVectorValued</span><span class="p">:</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">port</span><span class="o">.</span><span class="n">size</span><span class="p">()</span>
@@ -729,10 +745,21 @@
 
 <span class="sd">        This function plots the data in the logger.</span>
 
+<span class="sd">        The figures produced depend on the ``plot_arrangement`` of the</span>
+<span class="sd">        plotting options:</span>
+
+<span class="sd">        - ``OnePlotPerPort``: one figure with a grid of subplots, one per</span>
+<span class="sd">          dimension.</span>
+<span class="sd">        - ``OnePlotPerDim``: one figure with a single axis for each of the</span>
+<span class="sd">          port's ``size()`` dimensions.</span>
+
 <span class="sd">        *Parameters*</span>
 
 <span class="sd">        self : PortWatcherPlotter</span>
 <span class="sd">            The PortWatcherPlotter object.</span>
+
+<span class="sd">        drake_vector_log : VectorLogSink</span>
+<span class="sd">            The logger whose log is plotted.</span>
 
 <span class="sd">        diagram_context : Context</span>
 <span class="sd">            The context of the diagram.</span>
@@ -743,6 +770,13 @@
 <span class="sd">            A tuple where:</span>
 <span class="sd">            - the first element is a list of figures and</span>
 <span class="sd">            - the second element is a list of lists of axes.</span>
+<span class="sd">            If the log contains no data, a warning is logged and</span>
+<span class="sd">            ``(None, None)`` is returned instead.</span>
+
+<span class="sd">        *Raises*</span>
+
+<span class="sd">        ValueError</span>
+<span class="sd">            If the plot arrangement is not one of the options above.</span>
 <span class="sd">        """</span>
         <span class="c1"># Setup</span>
         <span class="n">python_logger</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">python_logger</span>
@@ -1006,7 +1040,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../_static/documentation_options.js?v=fd7cadf9"></script>
+</div><script src="../../../../_static/documentation_options.js?v=590429e0"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>

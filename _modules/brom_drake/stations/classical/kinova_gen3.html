@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../genindex.html"><link rel="search" title="Search" href="../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.stations.classical.kinova_gen3 - brom_drake-py 1.2.2 documentation</title>
+        <title>brom_drake.stations.classical.kinova_gen3 - brom_drake-py 1.2.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.2 documentation</div></a>
+      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.2 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -583,12 +583,12 @@
 <span></span><span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">Enum</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">importlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">resources</span> <span class="k">as</span> <span class="n">impresources</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pydrake.all</span><span class="w"> </span><span class="kn">import</span> <span class="n">RigidTransform</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Optional</span>
 
 <span class="c1"># Local imports</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake</span><span class="w"> </span><span class="kn">import</span> <span class="n">robots</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.file_manipulation.urdf</span><span class="w"> </span><span class="kn">import</span> <span class="n">DrakeReadyURDFConverter</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.robots.gripper_type</span><span class="w"> </span><span class="kn">import</span> <span class="n">GripperType</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.stations.classical.ur10e</span><span class="w"> </span><span class="kn">import</span> <span class="n">UR10eStation</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.stations.classical.classical_arm_station</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClassicalArmStation</span>
 
 
 <div class="viewcode-block" id="KinovaGen3Variant">
@@ -630,17 +630,17 @@
 
 <div class="viewcode-block" id="KinovaGen3Station">
 <a class="viewcode-back" href="../../../../generated/stations/classical/classical.html#brom_drake.stations.classical.kinova_gen3.KinovaGen3Station">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">KinovaGen3Station</span><span class="p">(</span><span class="n">UR10eStation</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">KinovaGen3Station</span><span class="p">(</span><span class="n">ClassicalArmStation</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    *Description*</span>
 
 <span class="sd">    A template system diagram for controlling a Kinova Gen3 arm (6-DoF or 7-DoF)</span>
-<span class="sd">    in a simulated environment. It is identical to the ``UR10eStation``</span>
-<span class="sd">    (same inverse dynamics arm controller, same optional Robotiq 2F-85 gripper),</span>
-<span class="sd">    but uses the Kinova Gen3 models that ship with brom_drake.</span>
+<span class="sd">    in a simulated environment. It has the same controller, optional Robotiq</span>
+<span class="sd">    2F-85 gripper and ports as the ``UR10eStation`` (both are</span>
+<span class="sd">    ``ClassicalArmStation`` subclasses), but uses the Kinova Gen3 models that</span>
+<span class="sd">    ship with brom_drake.</span>
 
-<span class="sd">    The arm's base (``base_link``) is welded to the world origin and the</span>
-<span class="sd">    gripper (if any) is welded to the arm's tool flange (``end_effector_link``).</span>
+<span class="sd">    The gripper (if any) is welded to the arm's tool flange (``end_effector_link``).</span>
 
 <span class="sd">    *Parameters*</span>
 
@@ -660,6 +660,10 @@
 <span class="sd">    model_gripper_in_controller: bool, optional</span>
 <span class="sd">        Whether the arm controller's model of the robot includes the gripper</span>
 <span class="sd">        (as a rigid load on the arm's flange), by default True.</span>
+
+<span class="sd">    X_WorldBase: RigidTransform, optional</span>
+<span class="sd">        The pose of the arm's base (``base_link``) in the world frame,</span>
+<span class="sd">        e.g., the top of a pedestal. By default (None), the world origin.</span>
 
 <span class="sd">    *Diagram*</span>
 
@@ -686,6 +690,7 @@
 
     <span class="n">station_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"KinovaGen3_Station"</span>
     <span class="n">arm_port_prefix</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"kinova_gen3"</span>
+    <span class="n">flange_frame_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"end_effector_link"</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
@@ -694,6 +699,7 @@
         <span class="n">gripper_type</span><span class="p">:</span> <span class="n">GripperType</span> <span class="o">=</span> <span class="n">GripperType</span><span class="o">.</span><span class="n">Robotiq_2f_85</span><span class="p">,</span>
         <span class="n">variant</span><span class="p">:</span> <span class="n">KinovaGen3Variant</span> <span class="o">=</span> <span class="n">KinovaGen3Variant</span><span class="o">.</span><span class="n">kSevenDof</span><span class="p">,</span>
         <span class="n">model_gripper_in_controller</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+        <span class="n">X_WorldBase</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">RigidTransform</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">):</span>
         <span class="c1"># The variant must be known before the parent constructor calls AddArm()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">variant</span> <span class="o">=</span> <span class="n">variant</span>
@@ -703,40 +709,18 @@
             <span class="n">meshcat_port_number</span><span class="o">=</span><span class="n">meshcat_port_number</span><span class="p">,</span>
             <span class="n">gripper_type</span><span class="o">=</span><span class="n">gripper_type</span><span class="p">,</span>
             <span class="n">model_gripper_in_controller</span><span class="o">=</span><span class="n">model_gripper_in_controller</span><span class="p">,</span>
+            <span class="n">X_WorldBase</span><span class="o">=</span><span class="n">X_WorldBase</span><span class="p">,</span>
         <span class="p">)</span>
 
-<div class="viewcode-block" id="KinovaGen3Station.AddArm">
-<a class="viewcode-back" href="../../../../generated/stations/classical/classical.html#brom_drake.stations.classical.kinova_gen3.KinovaGen3Station.AddArm">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">AddArm</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<div class="viewcode-block" id="KinovaGen3Station.arm_urdf_path">
+<a class="viewcode-back" href="../../../../generated/stations/classical/classical.html#brom_drake.stations.classical.kinova_gen3.KinovaGen3Station.arm_urdf_path">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">arm_urdf_path</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        *Description*</span>
 
-<span class="sd">        Add the Kinova Gen3 arm (of the station's variant) to the station's plant</span>
-<span class="sd">        and to its controller plant.</span>
+<span class="sd">        The path to the URDF file of the station's Gen3 variant.</span>
 <span class="sd">        """</span>
-        <span class="c1"># Setup</span>
-        <span class="n">arm_urdf</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">DrakeReadyURDFConverter</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">variant</span><span class="o">.</span><span class="n">urdf_path</span><span class="p">)</span><span class="o">.</span><span class="n">convert_urdf</span><span class="p">())</span>
-
-        <span class="c1"># The tool flange of the Gen3 (z-axis points out of the flange)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">end_effector_frame_name</span> <span class="o">=</span> <span class="s2">"end_effector_link"</span>
-
-        <span class="c1"># The "end_effector" frame sits roughly between the gripper's fingertips</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">X_ee</span> <span class="o">=</span> <span class="n">RigidTransform</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">X_ee</span><span class="o">.</span><span class="n">set_translation</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">0.13</span><span class="p">])</span>
-
-        <span class="c1"># Add the arm to the plant and to the controller plant</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">arm</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">arm_ee_frame</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">add_arm_to_plant_with_ee_frame</span><span class="p">(</span>
-            <span class="n">arm_urdf</span><span class="p">,</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="p">,</span>
-            <span class="n">X_ee</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">X_ee</span><span class="p">,</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">controller_arm</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">controller_arm_ee_frame</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">add_arm_to_plant_with_ee_frame</span><span class="p">(</span>
-                <span class="n">arm_urdf</span><span class="p">,</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">controller_plant</span><span class="p">,</span>
-                <span class="n">X_ee</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">X_ee</span><span class="p">,</span>
-            <span class="p">)</span>
-        <span class="p">)</span></div>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">variant</span><span class="o">.</span><span class="n">urdf_path</span></div>
 </div>
 
 </pre></div>
@@ -771,7 +755,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../_static/documentation_options.js?v=fd7cadf9"></script>
+</div><script src="../../../../_static/documentation_options.js?v=590429e0"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>

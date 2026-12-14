@@ -119,6 +119,24 @@ The configuration's :code:`target_body_on_gripper` names the gripper body whose 
 If it is :code:`None`, the first body in the gripper model is used; a name that is not in the gripper model raises an :code:`AssertionError` that lists the valid names.
 The object is welded to the world frame, and the gripper is welded at the pose that places its target body at :code:`X_ObjectGripper` relative to the object.
 
+Coordinate Frame Triads
+^^^^^^^^^^^^^^^^^^^^^^^
+
+When the gripper is added to the plant, the production always draws a coordinate-frame triad
+(red x-axis, green y-axis, blue z-axis, each 0.25 m long) on the gripper's target body.
+The gripper's base frame, which is the frame of the first body in the gripper model, is drawn
+only if you set :code:`config.show_gripper_base_frame = True` (it is :code:`False` by default).
+No second triad is drawn when the target body is already the first body, because the two frames are then the same.
+
+.. code-block:: python
+
+    config = ShowMeThisStaticGraspConfiguration()
+    config.show_gripper_base_frame = True
+    config.target_body_on_gripper = "left_inner_finger_pad"
+
+See ``tests/productions/debug/grasping/demonstrate_static_grasp_test.py`` (``test_add_gripper_to_plant2``)
+for a runnable check of both triads.
+
 Modifying the Gripper's Visual Geometries
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 

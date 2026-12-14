@@ -113,7 +113,6 @@ The log file is appended to by default, so repeated conversions accumulate in on
 Pass ``overwrite_old_logs=True`` to truncate the log at the start of each conversion.
 Avoid this when another conversion shares the same log path.
 
-The ``overwrite_old_models`` flag is retained for compatibility and does not delete anything, whether it is ``True`` or ``False``.
 Existing files for the target model, for other models, and directly under ``brom/models`` are all preserved
 (individual output files, such as the converted URDF, can still be overwritten by a new conversion).
 To remove one model's directory explicitly, call ``clean_up_models_dir()`` on the converter's ``file_manager``

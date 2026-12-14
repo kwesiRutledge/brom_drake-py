@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html"><link rel="prev" title="diagram_watcher" href="../diagram_watcher/diagram_watcher.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>port_watcher - brom_drake-py 1.2.2 documentation</title>
+        <title>port_watcher - brom_drake-py 1.2.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../index.html"><div class="brand">brom_drake-py 1.2.2 documentation</div></a>
+      <a href="../../../index.html"><div class="brand">brom_drake-py 1.2.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.2 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -775,7 +775,14 @@ the data from the <code class="xref py py-class docutils literal notranslate"><s
 <dt class="sig sig-object py" id="brom_drake.watchers.port_watcher.plotter.PortWatcherPlotter.compute_plot_shape">
 <span class="sig-name descname"><span class="pre">compute_plot_shape</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_dims</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/brom_drake/watchers/port_watcher/plotter.html#PortWatcherPlotter.compute_plot_shape"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.watchers.port_watcher.plotter.PortWatcherPlotter.compute_plot_shape" title="Link to this definition">¶</a></dt>
 <dd><p><em>Description</em></p>
-<p>Computes the shape of the plot based on the data.</p>
+<p>Computes the shape of the subplot grid used by
+<a class="reference internal" href="#brom_drake.watchers.port_watcher.plotter.PortWatcherPlotter.plot_logger_data_subplots" title="brom_drake.watchers.port_watcher.plotter.PortWatcherPlotter.plot_logger_data_subplots"><code class="xref py py-meth docutils literal notranslate"><span class="pre">plot_logger_data_subplots()</span></code></a>.</p>
+<ul class="simple">
+<li><p>1 dimension: 1 row and 1 column.</p></li>
+<li><p>2 dimensions: 1 row and 2 columns.</p></li>
+<li><p>3 to 8 dimensions: 2 rows and <code class="docutils literal notranslate"><span class="pre">ceil(n_dims</span> <span class="pre">/</span> <span class="pre">2)</span></code> columns.</p></li>
+<li><p>9 or more dimensions: 3 rows and <code class="docutils literal notranslate"><span class="pre">ceil(n_dims</span> <span class="pre">/</span> <span class="pre">3)</span></code> columns.</p></li>
+</ul>
 <p><em>Parameters</em></p>
 <dl class="simple">
 <dt>n_dims: int</dt><dd><p>The number of dimensions in the data.</p>
@@ -795,6 +802,9 @@ the data from the <code class="xref py py-class docutils literal notranslate"><s
 <span class="sig-name descname"><span class="pre">data_dimension</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">int</span></span></span><a class="reference internal" href="../../../_modules/brom_drake/watchers/port_watcher/plotter.html#PortWatcherPlotter.data_dimension"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.watchers.port_watcher.plotter.PortWatcherPlotter.data_dimension" title="Link to this definition">¶</a></dt>
 <dd><p><em>Description</em></p>
 <p>Returns the dimension of the data in the port.</p>
+<p>Vector-valued ports report their size. Abstract-valued ports are
+allocated and inspected: a <code class="docutils literal notranslate"><span class="pre">RigidTransform</span></code> has dimension 7 and a
+<code class="docutils literal notranslate"><span class="pre">bool</span></code> has dimension 1.</p>
 <p><em>Parameters</em></p>
 <dl class="simple">
 <dt>self<span class="classifier">PortWatcherPlotter</span></dt><dd><p>The PortWatcherPlotter object.</p>
@@ -805,6 +815,12 @@ the data from the <code class="xref py py-class docutils literal notranslate"><s
 <dt>data_dim: int</dt><dd><p>The dimension of the data in the port.</p>
 </dd>
 </dl>
+<p><em>Raises</em></p>
+<dl class="simple">
+<dt>ValueError</dt><dd><p>If the port is not vector-valued and its value is neither a
+<code class="docutils literal notranslate"><span class="pre">RigidTransform</span></code> nor a <code class="docutils literal notranslate"><span class="pre">bool</span></code>.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
@@ -812,9 +828,19 @@ the data from the <code class="xref py py-class docutils literal notranslate"><s
 <span class="sig-name descname"><span class="pre">plot_logger_data</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">drake_vector_log</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">VectorLogSink</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">diagram_context</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Context</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">Figure</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">Axes</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/brom_drake/watchers/port_watcher/plotter.html#PortWatcherPlotter.plot_logger_data"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.watchers.port_watcher.plotter.PortWatcherPlotter.plot_logger_data" title="Link to this definition">¶</a></dt>
 <dd><p><em>Description</em></p>
 <p>This function plots the data in the logger.</p>
+<p>The figures produced depend on the <code class="docutils literal notranslate"><span class="pre">plot_arrangement</span></code> of the
+plotting options:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">OnePlotPerPort</span></code>: one figure with a grid of subplots, one per
+dimension.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">OnePlotPerDim</span></code>: one figure with a single axis for each of the
+port’s <code class="docutils literal notranslate"><span class="pre">size()</span></code> dimensions.</p></li>
+</ul>
 <p><em>Parameters</em></p>
 <dl class="simple">
 <dt>self<span class="classifier">PortWatcherPlotter</span></dt><dd><p>The PortWatcherPlotter object.</p>
+</dd>
+<dt>drake_vector_log<span class="classifier">VectorLogSink</span></dt><dd><p>The logger whose log is plotted.</p>
 </dd>
 <dt>diagram_context<span class="classifier">Context</span></dt><dd><p>The context of the diagram.</p>
 </dd>
@@ -823,7 +849,14 @@ the data from the <code class="xref py py-class docutils literal notranslate"><s
 <dl class="simple">
 <dt>Tuple[List[plt.Figure], List[List[plt.Axes]]]</dt><dd><p>A tuple where:
 - the first element is a list of figures and
-- the second element is a list of lists of axes.</p>
+- the second element is a list of lists of axes.
+If the log contains no data, a warning is logged and
+<code class="docutils literal notranslate"><span class="pre">(None,</span> <span class="pre">None)</span></code> is returned instead.</p>
+</dd>
+</dl>
+<p><em>Raises</em></p>
+<dl class="simple">
+<dt>ValueError</dt><dd><p>If the plot arrangement is not one of the options above.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1315,7 +1348,7 @@ This is used because some output ports produce dictionaries of data, where each 
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=fd7cadf9"></script>
+</div><script src="../../../_static/documentation_options.js?v=590429e0"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

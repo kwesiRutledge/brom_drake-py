@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="Show Me This Static Grasp" href="debug/show_me_this_static_grasp.html"><link rel="prev" title="Show Me This Model" href="debug/show_me_this_model.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>Kinematic Motion Planning - brom_drake-py 1.2.2 documentation</title>
+        <title>Kinematic Motion Planning - brom_drake-py 1.2.3 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">brom_drake-py 1.2.2 documentation</div></a>
+      <a href="../../index.html"><div class="brand">brom_drake-py 1.2.3 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.2 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.3 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -715,6 +715,38 @@ them, so matching thresholds alone does not guarantee a collision-free path.</p>
 <p>When <code class="code docutils literal notranslate"><span class="pre">plan</span></code> is a <code class="code docutils literal notranslate"><span class="pre">networkx.DiGraph</span></code>, node <code class="code docutils literal notranslate"><span class="pre">0</span></code> must be the start configuration, and every node must store its joint configuration in the <code class="code docutils literal notranslate"><span class="pre">&quot;q&quot;</span></code> attribute. Brom extracts the shortest path from node <code class="code docutils literal notranslate"><span class="pre">0</span></code> to the goal node and converts it to an array of configurations.</p>
 <p>You can make the <code class="code docutils literal notranslate"><span class="pre">plan_function</span></code> using any library you want. It doesn’t need to be made using drake components at all, if you don’t want it to be.</p>
 </section>
+<section id="planning-while-the-simulation-runs">
+<h3>Planning While the Simulation Runs<a class="headerlink" href="#planning-while-the-simulation-runs" title="Link to this heading">¶</a></h3>
+<p>By default, <code class="code docutils literal notranslate"><span class="pre">easy_cast_and_build</span></code> plans immediately and the simulation is paused while your algorithm runs.
+To model a robot whose planner takes time to respond, pass an
+<a class="reference internal" href="../../generated/motion_planning/systems/systems.html#brom_drake.motion_planning.systems.async_planner.AsyncPlanningConfig" title="brom_drake.motion_planning.systems.async_planner.AsyncPlanningConfig"><code class="xref py py-class docutils literal notranslate"><span class="pre">AsyncPlanningConfig</span></code></a>
+as <code class="code docutils literal notranslate"><span class="pre">async_planning</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.motion_planning.systems.async_planner</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncPlanningConfig</span>
+
+<span class="n">diagram</span><span class="p">,</span> <span class="n">diagram_context</span> <span class="o">=</span> <span class="n">production</span><span class="o">.</span><span class="n">easy_cast_and_build</span><span class="p">(</span>
+    <span class="n">plan_function</span><span class="p">,</span>
+    <span class="n">async_planning</span><span class="o">=</span><span class="n">AsyncPlanningConfig</span><span class="p">(</span>
+        <span class="n">plan_start_time</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+        <span class="n">planning_latency</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span>
+    <span class="p">),</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>With this option, the planner is an
+<a class="reference internal" href="../../generated/motion_planning/systems/systems.html#brom_drake.motion_planning.systems.async_planner.AsyncPlannerSystem" title="brom_drake.motion_planning.systems.async_planner.AsyncPlannerSystem"><code class="xref py py-class docutils literal notranslate"><span class="pre">AsyncPlannerSystem</span></code></a>:</p>
+<ul class="simple">
+<li><p>At simulation time <code class="code docutils literal notranslate"><span class="pre">plan_start_time</span></code>, <code class="code docutils literal notranslate"><span class="pre">plan_function</span></code> starts on a background thread, using a private copy of the simulation context for its collision checks.
+The live simulation is never modified by the planner.</p></li>
+<li><p>Until the plan is released, the robot is commanded to hold its start configuration.</p></li>
+<li><p>At exactly <code class="code docutils literal notranslate"><span class="pre">plan_start_time</span> <span class="pre">+</span> <span class="pre">planning_latency</span></code> of simulation time, the plan is released, regardless of how long the planner actually took on your computer.
+If the planner has not finished by then, the simulation waits for it, so results are repeatable.</p></li>
+<li><p>If the planner raises an exception, a <code class="code docutils literal notranslate"><span class="pre">RuntimeError</span></code> is raised when the plan is released.
+You can also set <code class="code docutils literal notranslate"><span class="pre">max_wall_wait_s</span></code> to raise a <code class="code docutils literal notranslate"><span class="pre">RuntimeError</span></code> if the planner takes longer than that many real seconds.</p></li>
+</ul>
+<p><code class="code docutils literal notranslate"><span class="pre">plan_start_time</span></code> must be non-negative, <code class="code docutils literal notranslate"><span class="pre">planning_latency</span></code> must be positive, and <code class="code docutils literal notranslate"><span class="pre">drift_tolerance</span></code> must be non-negative; otherwise a <code class="code docutils literal notranslate"><span class="pre">ValueError</span></code> is raised.
+If the robot has moved further than <code class="code docutils literal notranslate"><span class="pre">drift_tolerance</span></code> from its configuration at <code class="code docutils literal notranslate"><span class="pre">plan_start_time</span></code> when the plan is released, a warning is logged, because the plan starts from where the robot was.
+See <code class="docutils literal notranslate"><span class="pre">tests/motion_planning/systems/async_planner_test.py</span></code> for runnable examples.</p>
+</section>
 </section>
 </section>
 
@@ -778,6 +810,7 @@ them, so matching thresholds alone does not guarantee a collision-free path.</p>
 <li><a class="reference internal" href="#example-usage">Example Usage</a></li>
 <li><a class="reference internal" href="#how-it-works">How It Works</a><ul>
 <li><a class="reference internal" href="#how-should-i-use-each-kinematicmotionplanning-production">How should I use each KinematicMotionPlanning <code class="code docutils literal notranslate"><span class="pre">Production</span></code>?</a></li>
+<li><a class="reference internal" href="#planning-while-the-simulation-runs">Planning While the Simulation Runs</a></li>
 </ul>
 </li>
 </ul>
@@ -791,7 +824,7 @@ them, so matching thresholds alone does not guarantee a collision-free path.</p>
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=fd7cadf9"></script>
+</div><script src="../../_static/documentation_options.js?v=590429e0"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
