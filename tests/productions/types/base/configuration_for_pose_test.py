@@ -126,6 +126,34 @@ class ConfigurationForPoseTest(unittest.TestCase):
         np.testing.assert_array_equal(production.start_configuration, q_start)
         production.solve_pose_ik_problem.assert_not_called()
 
+    def test_seed_is_passed_on1(self):
+        """
+        This test verifies that a seed is passed to the solver, that no seed
+        argument is passed when there is none (the base class's solver takes
+        no seed), and that a changed seed is solved again.
+        """
+        production = MotionPlanningAndGraspingProduction()
+        production.solve_pose_ik_problem = Mock(
+            side_effect=lambda pose, **kwargs: np.array(pose.translation())
+        )
+        seed = np.array([0.1, 0.2, 0.3])
+
+        production.configuration_for_pose("home", X_Start)
+        self.assertEqual(production.solve_pose_ik_problem.call_args.kwargs, {})
+
+        production.configuration_for_pose("home", X_Start, q_seed=seed)
+        np.testing.assert_array_equal(
+            production.solve_pose_ik_problem.call_args.kwargs["q_seed"], seed
+        )
+
+        # Same pose and seed: reused
+        production.configuration_for_pose("home", X_Start, q_seed=seed.copy())
+        self.assertEqual(production.solve_pose_ik_problem.call_count, 2)
+
+        # Changed seed: solved again
+        production.configuration_for_pose("home", X_Start, q_seed=seed + 1.0)
+        self.assertEqual(production.solve_pose_ik_problem.call_count, 3)
+
 
 if __name__ == "__main__":
     unittest.main()

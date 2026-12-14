@@ -1,13 +1,19 @@
 from dataclasses import dataclass
 from typing import List
 
+import numpy as np
 from pydrake.all import (
     AddMultibodyPlantSceneGraph,
+    Box,
+    Capsule,
+    Cylinder,
     DiagramBuilder,
+    Ellipsoid,
     Parser,
     RigidTransform,
     Role,
     Shape,
+    Sphere,
 )
 
 from brom_drake.utils.model_files import resolve_model_path
@@ -107,6 +113,88 @@ class ObjectGeometry:
             raise ValueError(f"{path_to_object} does not contain collision geometry.")
 
         return cls(collision_shapes=collision_shapes)
+
+    def lowest_point_height(self, X_WorldObject: RigidTransform) -> float:
+        """
+        *Description*
+
+        The height (world z) of the lowest point of the object's collision
+        geometry when the object is at ``X_WorldObject``. To rest the object
+        on a surface at height ``h``, raise it by ``h - lowest_point_height(X)``.
+
+        *Parameters*
+
+        X_WorldObject: RigidTransform
+            The pose of the object frame in the world frame.
+
+        *Returns*
+
+        z_min: float
+            The lowest world z of any collision shape.
+
+        *Raises*
+
+        TypeError
+            If a collision shape is not a Box, Sphere, Cylinder, Capsule,
+            Ellipsoid, Mesh or Convex.
+        """
+        return min(
+            lowest_z_of_shape(shape.shape, X_WorldObject @ shape.X_ObjectShape)
+            for shape in self.collision_shapes
+        )
+
+
+def lowest_z_of_shape(shape: Shape, X_WorldShape: RigidTransform) -> float:
+    """
+    *Description*
+
+    The lowest world z coordinate of a Drake shape at the given pose.
+
+    Meshes and Convex shapes use their convex hull. Primitive shapes
+    (Box, Cylinder, Sphere, Capsule, Ellipsoid), which YCB models use for
+    collision, are handled exactly.
+
+    *Parameters*
+
+    shape: Shape
+        The shape.
+
+    X_WorldShape: RigidTransform
+        The pose of the shape's frame in the world.
+
+    *Returns*
+
+    min_z: float
+        The smallest z coordinate of any point of the shape, in the world frame.
+    """
+    p_z = X_WorldShape.translation()[2]
+    # Row z of the rotation: how much each of the shape's axes points up.
+    R_z = X_WorldShape.rotation().matrix()[2, :]
+
+    if isinstance(shape, Box):
+        half_size = np.array([shape.width(), shape.depth(), shape.height()]) / 2.0
+        return p_z - float(np.abs(R_z) @ half_size)
+    if isinstance(shape, Sphere):
+        return p_z - shape.radius()
+    if isinstance(shape, Cylinder):
+        # The lowest point is on the rim of the lower end cap.
+        axis_z = abs(R_z[2])
+        rim = shape.radius() * np.sqrt(max(0.0, 1.0 - axis_z**2))
+        return p_z - axis_z * shape.length() / 2.0 - rim
+    if isinstance(shape, Capsule):
+        return p_z - abs(R_z[2]) * shape.length() / 2.0 - shape.radius()
+    if isinstance(shape, Ellipsoid):
+        semi_axes = np.array([shape.a(), shape.b(), shape.c()])
+        return p_z - float(np.linalg.norm(R_z * semi_axes))
+    if hasattr(shape, "GetConvexHull"):
+        hull = shape.GetConvexHull()
+        vertices = np.array([hull.vertex(i) for i in range(hull.num_vertices())])
+        return float(np.min(X_WorldShape.multiply(vertices.T)[2, :]))
+
+    raise TypeError(
+        f"Cannot find the lowest point of a {type(shape).__name__} shape; "
+        + "use a Box, Cylinder, Sphere, Capsule, Ellipsoid, Mesh or Convex."
+    )
 
 
 @dataclass

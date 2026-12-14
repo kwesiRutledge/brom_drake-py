@@ -1,0 +1,735 @@
+"""
+WarehouseLogistics1: a warehouse cell for pick-and-place with a swappable arm.
+
+The scene is the same for every arm. The world frame is on the floor at the
+center of the cell, and every arm is welded to the top of the same pedestal,
+so the conveyor, tote, object, shelf rack and placement region keep the same
+coordinates when the arm changes::
+
+    from brom_drake.productions.all import WarehouseLogistics1
+    from brom_drake.stations.classical import ArmChoice
+
+    production = WarehouseLogistics1(arm=ArmChoice.kKinovaGen3_7dof)  # or "ur10e"
+    diagram, diagram_context = production.add_cast_and_build(with_watcher=False)
+
+Planning and running the pick-and-place task come in later versions; for now
+the arm holds its start configuration with the gripper open.
+"""
+
+from pathlib import Path
+from typing import Dict, List, Optional, Sequence, Tuple, Union
+
+import numpy as np
+from pydrake.all import (
+    AbstractValue,
+    Box,
+    ConstantValueSource,
+    ConstantVectorSource,
+    Context,
+    CoulombFriction,
+    Diagram,
+    HPolyhedron,
+    ModelInstanceIndex,
+    MultibodyPlant,
+    Parser,
+    RigidBody,
+    RigidTransform,
+    RollPitchYaw,
+    RotationMatrix,
+    SpatialInertia,
+)
+
+# Internal Imports
+from brom_drake.control import GripperTarget
+from brom_drake.productions.grasping.object_description import ObjectGeometry
+from brom_drake.productions.ids import ProductionID
+from brom_drake.productions.types.arm_swappable import ArmSwappableMixin
+from brom_drake.productions.types.base.base import BaseProduction
+from brom_drake.productions.types.pick_and_place.mp_and_grasping import (
+    MotionPlanningAndGraspingProduction,
+)
+from brom_drake.robots.gripper_type import GripperType
+from brom_drake.stations.classical import ArmChoice
+from brom_drake.systems.video import CameraSpec
+from brom_drake.utils import AddGround
+from brom_drake.utils.model_files import resolve_model_path
+from brom_drake.utils.model_instances import summarize_model_instance_with_dict
+from brom_drake.utils.pick_and_place.target_description import (
+    PickAndPlaceTargetDescription,
+)
+
+#: The YCB sugar box from Drake's drake_models package (86.7 x 170.3 x 39.1 mm).
+SUGAR_BOX_URL = "package://drake_models/ycb/004_sugar_box.sdf"
+
+#: Orientation of an object in the tote, for objects that should not rest in
+#: their model's own orientation. Other objects keep their model orientation.
+#: The sugar box's model lies on a large face, where both of its horizontal
+#: sides are wider than the Robotiq 2F-85's 85 mm opening. Here it stands on a
+#: long, narrow face, with its 170 mm length along the tote (world x) and its
+#: 39 mm thickness across the tote (world y), so a gripper above it can close
+#: across the thickness.
+DEFAULT_OBJECT_ORIENTATIONS: Dict[str, RotationMatrix] = {
+    SUGAR_BOX_URL: RotationMatrix(
+        np.array(
+            [
+                [0.0, 1.0, 0.0],
+                [0.0, 0.0, 1.0],
+                [1.0, 0.0, 0.0],
+            ]
+        )
+    ),
+}
+
+_FIXTURE_FRICTION = CoulombFriction(static_friction=0.7, dynamic_friction=0.5)
+
+
+class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction):
+    """
+    *Description*
+
+    A warehouse cell where an arm on a pedestal moves an object from a tote
+    on a conveyor to a shelf. The arm (UR10e or Kinova Gen3) is chosen when the
+    production is constructed; the rest of the scene is the same for every arm.
+
+    The world frame is on the floor at the center of the cell, with z up.
+
+    - **Pedestal**: a box from the floor to ``pedestal_position`` (the center
+      of its top), turned by ``pedestal_yaw`` about world z. The arm's base is
+      welded to its top.
+    - **Conveyor**: a fixed box on the -y side of the pedestal, with an open
+      **tote** (five thin plates) welded on top.
+    - **Object**: a free body resting in the tote (by default the YCB sugar
+      box, standing on a long, narrow face).
+    - **Shelf rack**: three shelves on the +y side of the pedestal.
+    - **Placement region**: a translucent box on the middle shelf, where the
+      object should end up. It has no collision geometry.
+
+    The defaults keep the tote and the placement region within the Kinova
+    Gen3's 0.9 m reach of the pedestal top, so every arm can reach both.
+
+    *Attributes*
+
+    The dimensions of the scene are class attributes (in meters), so a
+    subclass can change them:
+
+    conveyor_center_xy, conveyor_footprint, conveyor_height
+        The conveyor's center (x, y), size (along x, along y) and top height.
+
+    tote_size, tote_wall_thickness
+        The tote's outer size (x, y, z) and the thickness of its plates.
+        The tote is centered on the conveyor.
+
+    shelf_center_xy, shelf_footprint, shelf_levels, shelf_board_thickness, shelf_rack_height
+        The shelf rack's center (x, y), size (along x, along y), the heights
+        of the tops of its shelves, the shelves' thickness and the height of
+        its side and back panels.
+
+    pedestal_footprint
+        The pedestal's size (x, y) before it is turned by ``pedestal_yaw``.
+
+    placement_region_center_xy, placement_region_size
+        The placement region's center (x, y) and size (x, y, z). It sits on
+        the middle shelf.
+
+    X_PedestalHome
+        The default start pose of the arm's ``end_effector`` frame, relative
+        to the top of the pedestal: 0.60 m in front of the arm and 0.35 m
+        above its base, pointing down. It is the same for every arm.
+
+    home_ik_seeds
+        For each arm, joint positions that inverse kinematics starts from
+        (and stays close to) when it solves for the start configuration.
+        The UR10e's seed is elbow-up, which keeps its long upper arm away
+        from the conveyor and the shelf rack. Arms without a seed use the
+        solver's default guesses.
+    """
+
+    conveyor_center_xy: Tuple[float, float] = (0.0, -0.55)
+    conveyor_footprint: Tuple[float, float] = (2.0, 0.45)
+    conveyor_height: float = 0.80
+
+    tote_size: Tuple[float, float, float] = (0.40, 0.30, 0.12)
+    tote_wall_thickness: float = 0.01
+
+    shelf_center_xy: Tuple[float, float] = (0.0, 0.60)
+    shelf_footprint: Tuple[float, float] = (1.0, 0.40)
+    shelf_levels: Tuple[float, ...] = (0.45, 0.95, 1.45)
+    shelf_board_thickness: float = 0.02
+    shelf_rack_height: float = 1.60
+
+    pedestal_footprint: Tuple[float, float] = (0.30, 0.30)
+
+    placement_region_center_xy: Tuple[float, float] = (0.0, 0.55)
+    placement_region_size: Tuple[float, float, float] = (0.30, 0.20, 0.12)
+
+    X_PedestalHome: RigidTransform = RigidTransform(
+        RollPitchYaw(np.pi, 0.0, 0.0), np.array([0.60, 0.0, 0.35])
+    )
+
+    home_ik_seeds: Dict[ArmChoice, Tuple[float, ...]] = {
+        ArmChoice.kUR10e: (0.0, -np.pi / 2, np.pi / 2, -np.pi / 2, -np.pi / 2, 0.0),
+    }
+
+    #: Gap (m) between the object and the tote floor at the start, so it
+    #: starts just above the floor and settles onto it.
+    object_drop_clearance: float = 1e-3
+
+    def __init__(
+        self,
+        arm: Union[ArmChoice, str] = ArmChoice.kUR10e,
+        path_to_object: str = SUGAR_BOX_URL,
+        pedestal_position: Optional[Sequence[float]] = None,
+        pedestal_yaw: float = 0.0,
+        X_WorldObject: Optional[RigidTransform] = None,
+        gripper_type: GripperType = GripperType.Robotiq_2f_85,
+        time_step: float = 1e-3,
+        meshcat_port_number: Optional[int] = 7001,
+        **kwargs,
+    ):
+        """
+        *Description*
+
+        Builds the station for the chosen arm and works out the scene's poses.
+        The scene's models are added to the plant by ``add_supporting_cast()``.
+
+        *Parameters*
+
+        arm: ArmChoice or str, optional
+            The arm on the pedestal, as an ``ArmChoice`` or its value (e.g.,
+            ``"kinova_gen3_7dof"``), by default the UR10e.
+
+        path_to_object: str, optional
+            The object to move: a URDF/SDF file with one body, or a Drake
+            ``package://`` URL. By default the YCB sugar box.
+
+        pedestal_position: Sequence[float], optional
+            The center of the pedestal's top in the world frame, where the
+            arm's base is welded. By default (None), ``[0.0, 0.0, 0.70]``.
+
+        pedestal_yaw: float, optional
+            The pedestal's rotation about world z, in radians, by default 0.
+            At 0, the arm's base x axis points along world +x, away from both
+            the conveyor and the shelf rack.
+
+        X_WorldObject: RigidTransform, optional
+            The object's pose at the start. By default (None), the object is
+            centered in the tote, resting on its floor (see
+            ``DEFAULT_OBJECT_ORIENTATIONS`` for its orientation).
+
+        gripper_type: GripperType, optional
+            The gripper on the arm, by default the Robotiq 2F-85.
+
+        time_step: float, optional
+            The time step of the station's plants, by default 1e-3.
+
+        meshcat_port_number: int, optional
+            The port for meshcat visualization, by default 7001.
+            Use None to disable meshcat.
+
+        start_configuration: np.ndarray, optional
+            The arm's joint positions at the start (one per joint of the
+            chosen arm). By default, the configuration that puts the
+            ``end_effector`` frame at ``X_PedestalHome``.
+
+        start_pose: RigidTransform, optional
+            The pose of the arm's ``end_effector`` frame at the start, in the
+            world frame. An alternative to ``start_configuration``.
+
+        *Raises*
+
+        ValueError
+            If ``arm`` names no arm, the pedestal's top is not above the floor,
+            or ``start_configuration`` has the wrong number of joints.
+        """
+        super().__init__(**kwargs)
+
+        # Pedestal (the arm's mount)
+        if pedestal_position is None:
+            pedestal_position = [0.0, 0.0, 0.70]
+        pedestal_position = np.array(pedestal_position, dtype=float)
+        if pedestal_position.shape != (3,):
+            raise ValueError(
+                "pedestal_position must have 3 values (x, y, z); "
+                f"received {pedestal_position.size}."
+            )
+        if pedestal_position[2] <= 0.0:
+            raise ValueError(
+                "The pedestal's top must be above the floor (z > 0); "
+                f"received z = {pedestal_position[2]}."
+            )
+        self.pedestal_position = pedestal_position
+        self.pedestal_yaw = float(pedestal_yaw)
+
+        # Station for the chosen arm, mounted on the pedestal
+        self.setup_arm(
+            arm,
+            gripper_type=gripper_type,
+            time_step=time_step,
+            meshcat_port_number=meshcat_port_number,
+            X_WorldBase=RigidTransform(
+                RollPitchYaw(0.0, 0.0, self.pedestal_yaw), self.pedestal_position
+            ),
+        )
+        self.plant.set_name("WarehouseLogistics1_Production_Plant")
+        self.scene_graph.set_name("WarehouseLogistics1_Production_SceneGraph")
+
+        if self._start_config is not None:
+            n_joints = np.asarray(self._start_config).size
+            if n_joints != self.arm_spec.num_dofs:
+                raise ValueError(
+                    f"start_configuration has {n_joints} joints; "
+                    f"{self.arm_choice.value} has {self.arm_spec.num_dofs}."
+                )
+
+        # Object
+        self.path_to_object = path_to_object
+        self.resolved_path_to_object = resolve_model_path(path_to_object)
+        self.object_geometry = ObjectGeometry.from_model_file(
+            self.resolved_path_to_object
+        )
+        self.X_WorldObject = (
+            self.default_object_pose()
+            if X_WorldObject is None
+            else RigidTransform(X_WorldObject)
+        )
+        self.target = PickAndPlaceTargetDescription(
+            file_path=Path(self.resolved_path_to_object),
+            goal_region=self.placement_region_box(),
+        )
+
+        # Filled in by add_supporting_cast()
+        self.fixture_model_indices: Dict[str, ModelInstanceIndex] = {}
+        self.object_model_index: Optional[ModelInstanceIndex] = None
+        self.object_body: Optional[RigidBody] = None
+
+    # ------------------------------------------------------------------
+    # Poses
+    # ------------------------------------------------------------------
+
+    @property
+    def X_WorldPedestalTop(self) -> RigidTransform:
+        """
+        *Description*
+
+        The pose of the center of the pedestal's top (where the arm's base is
+        welded), the same for every arm.
+        """
+        return RigidTransform(self.X_WorldBase)
+
+    @property
+    def tote_floor_height(self) -> float:
+        """The height of the top of the tote's floor."""
+        return self.conveyor_height + self.tote_wall_thickness
+
+    @property
+    def tote_center(self) -> np.ndarray:
+        """The center of the top of the tote's floor."""
+        return np.array([*self.conveyor_center_xy, self.tote_floor_height])
+
+    @property
+    def placement_region_center(self) -> np.ndarray:
+        """The center of the placement region (it sits on the middle shelf)."""
+        middle_shelf = self.shelf_levels[len(self.shelf_levels) // 2]
+        return np.array(
+            [
+                *self.placement_region_center_xy,
+                middle_shelf + self.placement_region_size[2] / 2.0,
+            ]
+        )
+
+    def placement_region_box(self) -> HPolyhedron:
+        """
+        *Description*
+
+        The placement region as an ``HPolyhedron`` (an axis-aligned box in the
+        world frame).
+        """
+        half = np.array(self.placement_region_size) / 2.0
+        center = self.placement_region_center
+        return HPolyhedron.MakeBox(center - half, center + half)
+
+    def default_object_pose(self) -> RigidTransform:
+        """
+        *Description*
+
+        The object's default start pose: centered in the tote (in x and y),
+        with its lowest point ``object_drop_clearance`` above the tote's floor.
+        Its orientation comes from ``DEFAULT_OBJECT_ORIENTATIONS``, or is the
+        model's own orientation.
+        """
+        R_WorldObject = DEFAULT_OBJECT_ORIENTATIONS.get(
+            self.path_to_object, RotationMatrix()
+        )
+        X = RigidTransform(R_WorldObject, self.tote_center)
+        lift = (
+            self.tote_floor_height
+            + self.object_drop_clearance
+            - self.object_geometry.lowest_point_height(X)
+        )
+        return RigidTransform(R_WorldObject, self.tote_center + [0.0, 0.0, lift])
+
+    @property
+    def start_pose(self) -> RigidTransform:
+        """
+        *Description*
+
+        The pose of the arm's ``end_effector`` frame at the start: the
+        ``start_pose`` given to the constructor, else the forward kinematics
+        of ``start_configuration``, else ``X_PedestalHome`` on the pedestal.
+        """
+        if self._start_pose is not None:
+            return self._start_pose
+        if self._start_config is not None:
+            return self.solve_forward_kinematics_problem_for_arm(self._start_config)
+        return self.X_WorldPedestalTop @ self.X_PedestalHome
+
+    @property
+    def start_configuration(self) -> np.ndarray:
+        """
+        *Description*
+
+        The arm's joint positions at the start: the ``start_configuration``
+        given to the constructor, else the inverse kinematics solution for
+        ``start_pose``, seeded with the arm's ``home_ik_seeds`` entry (solved
+        once, then reused).
+        """
+        if self._start_config is not None:
+            return np.array(self._start_config, dtype=float)
+        seed = self.home_ik_seeds.get(self.arm_choice)
+        return self.configuration_for_pose(
+            "start", self.start_pose, q_seed=None if seed is None else np.array(seed)
+        )
+
+    # ------------------------------------------------------------------
+    # Scene
+    # ------------------------------------------------------------------
+
+    def add_supporting_cast(self):
+        """
+        *Description*
+
+        Adds the scene (floor, pedestal, conveyor and tote, object, shelf rack
+        and placement region) to the plant, adds and finalizes the station,
+        and holds the arm at its start configuration with the gripper open.
+        """
+        AddGround(self.plant, z_ground=0.0)
+        self.add_pedestal()
+        self.add_conveyor_and_tote()
+        self.add_object()
+        self.add_shelf_rack()
+        self.add_placement_region_marker()
+
+        self.builder.AddSystem(self.station)
+        self.station.Finalize()
+
+        self.add_robot_source_system()
+        self.add_arm_hold_sources()
+
+        self.initial_condition_manager.add_initial_configuration(
+            model_instance_index=self.arm,
+            configuration=self.start_configuration,
+        )
+
+    def add_fixture(
+        self,
+        name: str,
+        X_WorldFixture: RigidTransform,
+        boxes: List[Tuple[Tuple[float, float, float], RigidTransform]],
+        color: Sequence[float],
+        collision: bool = True,
+    ) -> ModelInstanceIndex:
+        """
+        *Description*
+
+        Adds a fixed part of the scene, made of boxes, as its own model
+        instance (named ``name``), with one body welded to the world.
+
+        *Parameters*
+
+        name: str
+            The model instance's name. Its body is ``f"{name}_body"``.
+
+        X_WorldFixture: RigidTransform
+            The pose of the fixture's frame in the world frame.
+
+        boxes: List[Tuple[Tuple[float, float, float], RigidTransform]]
+            Each box's size (x, y, z) and pose in the fixture's frame.
+
+        color: Sequence[float]
+            The boxes' RGBA color.
+
+        collision: bool, optional
+            Whether the boxes have collision geometry, by default True.
+
+        *Returns*
+
+        model_index: ModelInstanceIndex
+            The fixture's model instance (also saved in
+            ``fixture_model_indices[name]``).
+        """
+        plant: MultibodyPlant = self.plant
+        model_index = plant.AddModelInstance(name)
+        body = plant.AddRigidBody(
+            f"{name}_body",
+            model_index,
+            SpatialInertia.SolidBoxWithMass(1.0, 0.1, 0.1, 0.1),
+        )
+        plant.WeldFrames(plant.world_frame(), body.body_frame(), X_WorldFixture)
+
+        for ii, (size, X_FixtureBox) in enumerate(boxes):
+            shape = Box(*size)
+            plant.RegisterVisualGeometry(
+                body, X_FixtureBox, shape, f"{name}_visual{ii}", np.array(color)
+            )
+            if collision:
+                plant.RegisterCollisionGeometry(
+                    body,
+                    X_FixtureBox,
+                    shape,
+                    f"{name}_collision{ii}",
+                    _FIXTURE_FRICTION,
+                )
+
+        self.fixture_model_indices[name] = model_index
+        return model_index
+
+    def add_pedestal(self) -> ModelInstanceIndex:
+        """
+        *Description*
+
+        Adds the pedestal: a box from the floor to the pedestal's top, turned
+        with the pedestal. Its frame is at the center of its top.
+        """
+        height = self.pedestal_position[2]
+        return self.add_fixture(
+            "pedestal",
+            self.X_WorldPedestalTop,
+            [
+                (
+                    (*self.pedestal_footprint, height),
+                    RigidTransform([0.0, 0.0, -height / 2.0]),
+                )
+            ],
+            color=[0.35, 0.37, 0.40, 1.0],
+        )
+
+    def add_conveyor_and_tote(self) -> Tuple[ModelInstanceIndex, ModelInstanceIndex]:
+        """
+        *Description*
+
+        Adds the conveyor (a box from the floor to ``conveyor_height``) and
+        the open tote on top of it (a floor and four walls). The tote's frame
+        is at the center of the bottom of its floor.
+        """
+        length, width = self.conveyor_footprint
+        conveyor = self.add_fixture(
+            "conveyor",
+            RigidTransform([*self.conveyor_center_xy, 0.0]),
+            [
+                (
+                    (length, width, self.conveyor_height),
+                    RigidTransform([0.0, 0.0, self.conveyor_height / 2.0]),
+                )
+            ],
+            color=[0.15, 0.15, 0.17, 1.0],
+        )
+
+        sx, sy, sz = self.tote_size
+        t = self.tote_wall_thickness
+        tote = self.add_fixture(
+            "tote",
+            RigidTransform([*self.conveyor_center_xy, self.conveyor_height]),
+            [
+                ((sx, sy, t), RigidTransform([0.0, 0.0, t / 2.0])),  # floor
+                ((t, sy, sz), RigidTransform([+(sx - t) / 2.0, 0.0, sz / 2.0])),
+                ((t, sy, sz), RigidTransform([-(sx - t) / 2.0, 0.0, sz / 2.0])),
+                ((sx - 2 * t, t, sz), RigidTransform([0.0, +(sy - t) / 2.0, sz / 2.0])),
+                ((sx - 2 * t, t, sz), RigidTransform([0.0, -(sy - t) / 2.0, sz / 2.0])),
+            ],
+            color=[0.10, 0.35, 0.75, 1.0],
+        )
+        return conveyor, tote
+
+    def add_object(self) -> ModelInstanceIndex:
+        """
+        *Description*
+
+        Adds the object (a free body). Its pose is set to ``X_WorldObject``
+        when the production is built.
+        """
+        model_indices = Parser(plant=self.plant).AddModels(self.resolved_path_to_object)
+        if len(model_indices) != 1:
+            raise ValueError(
+                f"Expected {self.path_to_object} to contain one model; "
+                f"received {len(model_indices)}."
+            )
+        self.object_model_index = model_indices[0]
+        self.object_body = self.plant.get_body(
+            self.plant.GetBodyIndices(self.object_model_index)[0]
+        )
+        self.target.model_instance_index = self.object_model_index
+
+        self.models_in_supporting_cast.append(
+            (self.object_model_index, self.X_WorldObject)
+        )
+        return self.object_model_index
+
+    def add_shelf_rack(self) -> ModelInstanceIndex:
+        """
+        *Description*
+
+        Adds the shelf rack: a shelf at each of ``shelf_levels`` (the height
+        of its top), two side panels, and a back panel on the side away from
+        the pedestal. Its frame is on the floor, at the center of its footprint.
+        """
+        width, depth = self.shelf_footprint
+        t = self.shelf_board_thickness
+        height = self.shelf_rack_height
+
+        boxes = [
+            ((width, depth, t), RigidTransform([0.0, 0.0, level - t / 2.0]))
+            for level in self.shelf_levels
+        ]
+        for side in (+1.0, -1.0):
+            boxes.append(
+                (
+                    (t, depth, height),
+                    RigidTransform([side * (width + t) / 2.0, 0.0, height / 2.0]),
+                )
+            )
+        boxes.append(
+            (
+                (width + 2 * t, t, height),
+                RigidTransform([0.0, (depth + t) / 2.0, height / 2.0]),
+            )
+        )
+
+        return self.add_fixture(
+            "shelf_rack",
+            RigidTransform([*self.shelf_center_xy, 0.0]),
+            boxes,
+            color=[0.55, 0.40, 0.25, 1.0],
+        )
+
+    def add_placement_region_marker(self) -> ModelInstanceIndex:
+        """
+        *Description*
+
+        Draws the placement region as a translucent green box (visual only).
+        """
+        return self.add_fixture(
+            "placement_region",
+            RigidTransform(self.placement_region_center),
+            [(tuple(self.placement_region_size), RigidTransform())],
+            color=[0.1, 0.8, 0.3, 0.25],
+            collision=False,
+        )
+
+    def add_arm_hold_sources(self):
+        """
+        *Description*
+
+        Holds the arm at its start configuration and the gripper open, with
+        constant sources connected to the station's inputs.
+        """
+        self.arm_hold_source = self.builder.AddSystem(
+            ConstantVectorSource(self.start_configuration)
+        )
+        self.arm_hold_source.set_name("arm_hold_configuration")
+        self.builder.Connect(
+            self.arm_hold_source.get_output_port(),
+            self.station.GetInputPort("desired_joint_positions"),
+        )
+
+        if self.gripper_type == GripperType.NoGripper:
+            return
+
+        gripper_target_type_source = self.builder.AddSystem(
+            ConstantValueSource(AbstractValue.Make(GripperTarget.kPosition))
+        )
+        self.builder.Connect(
+            gripper_target_type_source.get_output_port(),
+            self.station.GetInputPort("gripper_target_type"),
+        )
+        gripper_target_source = self.builder.AddSystem(
+            ConstantVectorSource(np.array([0.0]))  # open
+        )
+        self.builder.Connect(
+            gripper_target_source.get_output_port(),
+            self.station.GetInputPort("gripper_target"),
+        )
+
+    # ------------------------------------------------------------------
+    # Production interface
+    # ------------------------------------------------------------------
+
+    def easy_cast_and_build(self, *args, **kwargs) -> Tuple[Diagram, Context]:
+        """
+        *Description*
+
+        Not available yet: planning the pick-and-place motions is still to be
+        added. Use ``add_cast_and_build()`` to build the scene, with the arm
+        holding its start configuration.
+
+        *Raises*
+
+        NotImplementedError
+            Always.
+        """
+        raise NotImplementedError(
+            "WarehouseLogistics1 cannot plan the pick-and-place task yet. "
+            "Use add_cast_and_build() to build the scene with the arm holding "
+            "its start configuration."
+        )
+
+    def default_cameras(self) -> List[CameraSpec]:
+        """
+        *Description*
+
+        The cameras used by ``add_cameras()`` when no cameras are given: an
+        overview of the cell, and close-ups of the tote and of the shelf.
+        """
+        tote_center = self.tote_center
+        region_center = self.placement_region_center
+        return [
+            CameraSpec.looking_at(
+                "cell",
+                position=[1.9, -1.6, 1.8],
+                target=[0.1, 0.0, 0.8],
+                fov_y=np.deg2rad(50),
+            ),
+            CameraSpec.looking_at(
+                "tote",
+                position=tote_center + [0.6, -0.6, 0.55],
+                target=tote_center,
+                fov_y=np.deg2rad(40),
+            ),
+            # From the side away from the arm's home, so the arm does not
+            # block the view of the shelf.
+            CameraSpec.looking_at(
+                "shelf",
+                position=region_center + [-0.9, -1.0, 0.35],
+                target=region_center,
+                fov_y=np.deg2rad(40),
+            ),
+        ]
+
+    @property
+    def id(self) -> ProductionID:
+        return ProductionID.kWarehouseLogistics1
+
+    def _record_metadata(self):
+        # The base class's metadata needs a goal configuration, which this
+        # production does not have, so record the scene here instead.
+        self._metadata["arm"] = self.arm_choice.value
+        self._metadata["pedestal_position"] = self.pedestal_position.tolist()
+        self._metadata["pedestal_yaw"] = self.pedestal_yaw
+        self._metadata["path_to_object"] = str(self.path_to_object)
+        self._metadata["X_WorldObject"] = self.X_WorldObject.GetAsMatrix4().tolist()
+        self._metadata["start_configuration"] = self.start_configuration.tolist()
+        self._metadata["start_pose"] = self.start_pose.GetAsMatrix4().tolist()
+        self._metadata["robot_model"] = summarize_model_instance_with_dict(
+            plant=self.plant,
+            model_instance=self.robot_model_index,
+        )
+        return BaseProduction._record_metadata(self)

@@ -4,7 +4,7 @@ import tempfile
 import unittest
 
 import numpy as np
-from pydrake.all import Box
+from pydrake.all import Box, RigidTransform, RollPitchYaw
 
 from brom_drake.productions.grasping.object_description import (
     ObjectDescription,
@@ -120,6 +120,27 @@ class TestObjectDescription(unittest.TestCase):
         self.assertEqual(description.path_to_object, path)
         self.assertIsInstance(description.geometry, ObjectGeometry)
         self.assertEqual(len(description.geometry.collision_shapes), 1)
+
+    def test_lowest_point_height1(self):
+        """
+        Description
+        -----------
+        This test verifies that the lowest point of an object accounts for
+        each shape's pose in the object frame and for the object's pose.
+        """
+        geometry = ObjectGeometry.from_model_file(self.write_urdf(BOX_URDF))
+
+        # The 3 cm tall box sits 0.2 m above the object's origin
+        self.assertAlmostEqual(
+            geometry.lowest_point_height(RigidTransform([0.0, 0.0, 1.0])),
+            1.0 + 0.2 - 0.015,
+        )
+
+        # Turned upside down, the box is 0.2 m below the origin
+        X_flipped = RigidTransform(RollPitchYaw(np.pi, 0.0, 0.0), [0.0, 0.0, 1.0])
+        self.assertAlmostEqual(
+            geometry.lowest_point_height(X_flipped), 1.0 - 0.2 - 0.015
+        )
 
 
 if __name__ == "__main__":
