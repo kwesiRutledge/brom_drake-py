@@ -16,9 +16,11 @@ from pydrake.multibody.tree import FixedOffsetFrame
 from pydrake.systems.framework import Diagram, DiagramBuilder
 from pydrake.systems.primitives import Demultiplexer
 from importlib import resources as impresources
-from typing import Optional, Tuple
+from pathlib import Path
+from typing import Dict, Optional, Tuple
 
 # Local imports
+from brom_drake.directories import get_brom_dir
 from brom_drake.robots.gripper_type import GripperType
 from brom_drake.control.grippers.gripper_controller import GripperController
 from brom_drake.file_manipulation.urdf import DrakeReadyURDFConverter
@@ -28,6 +30,17 @@ from brom_drake.systems.end_effector_wrench_calculator import (
 from brom_drake.utils.meshcat import validate_meshcat_port_number
 
 from brom_drake import robots
+
+
+def _file_stamp(path: Path) -> Optional[Tuple[int, int]]:
+    """The (size, modification time in ns) of a non-empty file, or None."""
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    if stat.st_size == 0:
+        return None
+    return (stat.st_size, stat.st_mtime_ns)
 
 
 class ClassicalArmStation(Diagram):
@@ -85,6 +98,11 @@ class ClassicalArmStation(Diagram):
 
     #: Name of the arm's tool flange frame (the gripper is welded to it)
     flange_frame_name: str = ""
+
+    #: The arm models already converted to Drake-ready URDFs in this process,
+    #: shared by every classical station. Maps (original URDF, brom directory) to
+    #: the converted file and its (size, modification time) when it was written.
+    _converted_arm_urdfs: Dict[Tuple[str, str], Tuple[Path, Tuple[int, int]]] = {}
 
     def __init__(
         self,
@@ -253,6 +271,50 @@ class ClassicalArmStation(Diagram):
         )
         self.gripper_controller.set_name(f"{self.get_name()}_gripper_controller")
 
+    def converted_arm_urdf_path(self) -> str:
+        """
+        *Description*
+
+        The path to the Drake-ready version of the arm's URDF (see
+        ``DrakeReadyURDFConverter``), converting the arm's URDF if needed.
+
+        Converting takes most of the time it takes to build a station (about
+        2 s for the UR10e), so each arm is converted once per process and
+        brom directory. Later stations for the same arm reuse the file, as long
+        as its size and modification time are unchanged (so a file that was
+        deleted, or rewritten by another conversion, is converted again).
+
+        *Returns*
+
+        path: str
+            The path to the converted URDF.
+        """
+        key = (
+            str(Path(self.arm_urdf_path()).resolve()),
+            str(get_brom_dir().resolve()),
+        )
+        cached = ClassicalArmStation._converted_arm_urdfs.get(key)
+        if cached is not None:
+            path, stamp = cached
+            if _file_stamp(path) == stamp:
+                return str(path)
+
+        path = Path(
+            DrakeReadyURDFConverter(self.arm_urdf_path()).convert_urdf()
+        ).resolve()
+        ClassicalArmStation._converted_arm_urdfs[key] = (path, _file_stamp(path))
+        return str(path)
+
+    @classmethod
+    def clear_converted_arm_urdf_cache(cls):
+        """
+        *Description*
+
+        Forgets every converted arm model, so the next station for each arm
+        converts its URDF again (e.g., after editing an arm's model files).
+        """
+        ClassicalArmStation._converted_arm_urdfs.clear()
+
     def AddArm(self):
         """
         *Description*
@@ -261,7 +323,7 @@ class ClassicalArmStation(Diagram):
         controller plant, with its base welded at ``X_WorldBase`` in both.
         """
         # Setup
-        arm_urdf = str(DrakeReadyURDFConverter(self.arm_urdf_path()).convert_urdf())
+        arm_urdf = self.converted_arm_urdf_path()
 
         # The arm's tool flange (the gripper is welded to it)
         self.end_effector_frame_name = self.flange_frame_name
