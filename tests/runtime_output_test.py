@@ -80,7 +80,7 @@ class RuntimeOutputTest(unittest.TestCase):
         with patch.dict(os.environ, {"BROM_DIR": str(self.root)}):
             first = DrakeReadyURDFConverter(
                 str(original),
-                DrakeReadyURDFConverterConfig(overwrite_old_models=True),
+                DrakeReadyURDFConverterConfig(),
             )
             self.addCleanup(self.close_logger, first.logger)
             self.assertEqual(first.file_manager.models_directory, self.root / "models")

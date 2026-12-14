@@ -21,7 +21,6 @@ from brom_drake.file_manipulation.urdf.drake_ready_urdf_converter.config import 
 def drakeify_my_urdf(
     urdf_file_path: Union[str, Path],
     overwrite_old_logs: bool = False,
-    overwrite_old_models: bool = False,
     log_file_name: str = "conversion.log",
     collision_mesh_replacement_strategy: MeshReplacementStrategy = MeshReplacementStrategy.kWithObj,
     replace_colors_with: Union[None, List[float]] = None,
@@ -36,13 +35,6 @@ def drakeify_my_urdf(
 
     urdf_file_path: str
         A string representing the path to the URDF file that you would like to convert.
-
-    overwrite_old_models: bool (optional)
-        Retained for compatibility; it has no effect, whether True or False.
-        Existing model directories and files are never deleted, although an
-        individual output file (such as the converted URDF) can still be
-        overwritten by a new conversion.
-        Default is False.
 
     overwrite_old_logs: bool (optional)
         If True, the log file is truncated at the start of the conversion.
@@ -81,7 +73,6 @@ def drakeify_my_urdf(
     # Create config for converter
     config = DrakeReadyURDFConverterConfig(
         overwrite_old_logs=overwrite_old_logs,
-        overwrite_old_models=overwrite_old_models,
         log_file_name=log_file_name,
         mesh_replacement_strategies=MeshReplacementStrategies(
             collision_meshes=collision_mesh_replacement_strategy,
