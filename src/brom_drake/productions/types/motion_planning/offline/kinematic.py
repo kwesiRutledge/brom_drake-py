@@ -589,7 +589,7 @@ class KinematicMotionPlanningProduction(BaseProduction):
         elif self._goal_pose is not None:
             # Use the goal pose to get the goal configuration
             # Using the IK solver (potentially buggy because default ik problem ignores obstacles)
-            return self.solve_pose_ik_problem(self._goal_pose)
+            return self.configuration_for_pose("goal", self._goal_pose)
         else:
             raise NotImplementedError(
                 "This function should be implemented by the subclass."
@@ -691,7 +691,7 @@ class KinematicMotionPlanningProduction(BaseProduction):
         elif self._start_pose is not None:
             # Use the start pose to get the start configuration
             # Using the IK solver (potentially buggy because default ik problem ignores obstacles)
-            return self.solve_pose_ik_problem(self._start_pose)
+            return self.configuration_for_pose("start", self._start_pose)
         else:
             raise NotImplementedError(
                 "This function should be implemented by the subclass."

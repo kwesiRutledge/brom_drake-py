@@ -1,4 +1,5 @@
 from brom_drake.productions.types.base.base import BaseProduction
+from brom_drake.productions.types.arm_swappable import ArmSwappableMixin
 from brom_drake.productions.types.base.scenario import (
     ChoiceParam,
     FloatParam,
@@ -17,6 +18,7 @@ from brom_drake.productions.types.pick_and_place import (
 )
 
 __all__ = [
+    "ArmSwappableMixin",
     "BaseProduction",
     "ChoiceParam",
     "FloatParam",

@@ -6,6 +6,9 @@ import uuid
 from pathlib import Path
 from typing import Dict, Union, Tuple, List, Optional, Sequence
 
+import numpy as np
+from pydrake.math import RigidTransform
+
 from pydrake.systems.framework import (
     Context,
     Diagram,
@@ -110,12 +113,48 @@ class BaseProduction:
         # Create metadata dictionary
         self._metadata = {}
 
+        # Configurations solved from poses (see configuration_for_pose)
+        self._configurations_for_poses: Dict[str, Tuple[RigidTransform, np.ndarray]] = (
+            {}
+        )
+
         # Cameras requested for video recording (attached during build_production)
         self._camera_specs: List[CameraSpec] = []
         self._video_output_dir: Path = self._brom_dir / "videos"
         self._renderer_backend: str = ""
         self._render_settings: Optional[RenderSettings] = None
         self.video_recorders: Dict[str, VideoRecorder] = {}
+
+    def configuration_for_pose(self, name: str, pose: RigidTransform) -> np.ndarray:
+        """
+        *Description*
+
+        The robot configuration that reaches ``pose``, from
+        ``solve_pose_ik_problem(pose)``. The answer is saved under ``name``
+        (e.g., "start" or "goal") and reused while ``pose`` is unchanged, so
+        reading a configuration property several times solves inverse
+        kinematics only once.
+
+        *Parameters*
+
+        name: str
+            Which configuration this is (e.g., "start" or "goal").
+
+        pose: RigidTransform
+            The pose to reach.
+
+        *Returns*
+
+        q: np.ndarray
+            The configuration (a copy, so changing it does not change the saved one).
+        """
+        saved = self._configurations_for_poses.get(name)
+        if saved is not None and saved[0].IsExactlyEqualTo(pose):
+            return saved[1].copy()
+
+        q = np.array(self.solve_pose_ik_problem(pose))
+        self._configurations_for_poses[name] = (RigidTransform(pose), q)
+        return q.copy()
 
     @property
     def meshcat_port_number(self):

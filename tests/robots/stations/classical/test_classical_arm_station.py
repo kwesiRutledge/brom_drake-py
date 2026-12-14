@@ -7,6 +7,8 @@ Kinova Gen3 stations relate to the base class.
 """
 
 import numpy as np
+import os
+from pathlib import Path
 from pydrake.all import (
     AbstractValue,
     ConstantValueSource,
@@ -16,9 +18,12 @@ from pydrake.all import (
     RollPitchYaw,
     Simulator,
 )
+import tempfile
 import unittest
+from unittest.mock import patch
 
 # Internal imports
+from brom_drake.file_manipulation.urdf import DrakeReadyURDFConverter
 from brom_drake.control import GripperTarget
 from brom_drake.stations.classical import (
     ARM_SPECS,
@@ -246,6 +251,96 @@ class TestMountPose(unittest.TestCase):
             f"{station.arm_port_prefix}_arm_position_measured"
         ).Eval(station.GetMyContextFromRoot(simulator.get_context()))
         np.testing.assert_allclose(q, q_des, atol=1e-3)
+
+
+class TestConvertedArmReuse(unittest.TestCase):
+    """
+    Stations reuse an arm model already converted in this process. Each test
+    converts into its own temporary brom directory, so it never changes the
+    models other tests use.
+    """
+
+    ARM = ArmChoice.kKinovaGen3_6dof  # the quickest arm to convert
+
+    def setUp(self):
+        ClassicalArmStation.clear_converted_arm_urdf_cache()
+        self.brom_dir = tempfile.TemporaryDirectory()
+        environment = patch.dict(os.environ, {"BROM_DIR": self.brom_dir.name})
+        environment.start()
+        self.addCleanup(environment.stop)
+        self.addCleanup(self.brom_dir.cleanup)
+        self.addCleanup(ClassicalArmStation.clear_converted_arm_urdf_cache)
+
+    def build_and_count_conversions(self, n_stations: int = 1) -> int:
+        """Builds n_stations stations and returns how many conversions they ran."""
+        with patch(
+            "brom_drake.stations.classical.classical_arm_station.DrakeReadyURDFConverter",
+            wraps=DrakeReadyURDFConverter,
+        ) as converter:
+            for _ in range(n_stations):
+                make_station(self.ARM, meshcat_port_number=None).Finalize()
+        return converter.call_count
+
+    def converted_path(self) -> Path:
+        return Path(
+            make_station(self.ARM, meshcat_port_number=None).converted_arm_urdf_path()
+        )
+
+    def test_second_station_reuses_conversion1(self):
+        """
+        This test verifies that a second station for the same arm does not
+        convert the arm's URDF again, and is built like the first.
+        """
+        self.assertEqual(self.build_and_count_conversions(2), 1)
+
+        first = make_station(self.ARM, meshcat_port_number=None)
+        second = make_station(self.ARM, meshcat_port_number=None)
+        first.Finalize()
+        second.Finalize()
+        self.assertEqual(
+            first.plant.num_positions(first.arm), second.plant.num_positions(second.arm)
+        )
+        self.assertTrue(
+            Path(first.converted_arm_urdf_path()).is_relative_to(
+                Path(self.brom_dir.name).resolve()
+            )
+        )
+
+    def test_changed_file_is_converted_again1(self):
+        """
+        This test verifies that the arm is converted again when the converted
+        file was changed or deleted since it was written.
+        """
+        path = self.converted_path()
+
+        path.write_text(path.read_text() + "\n<!-- changed -->\n")
+        self.assertEqual(self.build_and_count_conversions(), 1)
+
+        path.unlink()
+        self.assertEqual(self.build_and_count_conversions(), 1)
+        self.assertTrue(path.exists())
+
+    def test_new_brom_dir_is_converted_again1(self):
+        """
+        This test verifies that a station converts into a new brom directory
+        rather than reusing a file from another one.
+        """
+        self.converted_path()
+        with tempfile.TemporaryDirectory() as other_dir:
+            with patch.dict(os.environ, {"BROM_DIR": other_dir}):
+                self.assertEqual(self.build_and_count_conversions(), 1)
+                self.assertTrue(
+                    self.converted_path().is_relative_to(Path(other_dir).resolve())
+                )
+
+    def test_clearing_the_cache_converts_again1(self):
+        """
+        This test verifies that clear_converted_arm_urdf_cache() makes the next
+        station convert again.
+        """
+        self.converted_path()
+        ClassicalArmStation.clear_converted_arm_urdf_cache()
+        self.assertEqual(self.build_and_count_conversions(), 1)
 
 
 if __name__ == "__main__":
