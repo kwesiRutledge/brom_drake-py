@@ -13,16 +13,35 @@ Classes
 
 .. autoclass:: brom_drake.utils.pick_and_place.phase.PickAndPlacePhase
    :members:
+.. autoclass:: brom_drake.utils.pick_and_place.placement_region.PlacementCandidate
+   :members:
+.. autoclass:: brom_drake.utils.pick_and_place.placement_region.PlacementRegion
+   :members:
+.. autoclass:: brom_drake.utils.pick_and_place.placement_region.RestingFace
+   :members:
 .. autoclass:: brom_drake.utils.pick_and_place.target_description.PickAndPlaceTargetDescription
    :members:
 
 Functions
 ---------
 
-(None found)
+.. autofunction:: brom_drake.utils.pick_and_place.placement_region._exit_normal
+.. autofunction:: brom_drake.utils.pick_and_place.placement_region._face_down_rotation
+.. autofunction:: brom_drake.utils.pick_and_place.placement_region._face_polygon
+.. autofunction:: brom_drake.utils.pick_and_place.placement_region._hull_centroid
+.. autofunction:: brom_drake.utils.pick_and_place.placement_region._hull_points
+.. autofunction:: brom_drake.utils.pick_and_place.placement_region._inside_polygon
+.. autofunction:: brom_drake.utils.pick_and_place.placement_region._plane_axes
+.. autofunction:: brom_drake.utils.pick_and_place.placement_region._rotation_angle
+.. autofunction:: brom_drake.utils.pick_and_place.placement_region._shape_points
+.. autofunction:: brom_drake.utils.pick_and_place.placement_region._sphere_directions
 
 Variables
 ---------
 
-(None found)
+.. autodata:: brom_drake.utils.pick_and_place.placement_region._BASE_BELOW_CENTER_TOLERANCE
+.. autodata:: brom_drake.utils.pick_and_place.placement_region._N_ROUND_SAMPLES
+.. autodata:: brom_drake.utils.pick_and_place.placement_region._PLANE_TOLERANCE
+.. autodata:: brom_drake.utils.pick_and_place.placement_region._POINT_SHAPE_SIZE
+.. autodata:: brom_drake.utils.pick_and_place.placement_region.TYPE_CHECKING
 

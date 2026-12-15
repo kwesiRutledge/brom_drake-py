@@ -35,11 +35,13 @@ Constructor arguments
 
 - ``X_WorldObject``
 - ``arm``
+- ``grasp_gripper_command``
 - ``gripper_type``
 - ``meshcat_port_number``
 - ``path_to_object``
 - ``pedestal_position``
 - ``pedestal_yaw``
+- ``placement_region``
 - ``start_configuration``
 - ``start_pose``
 - ``time_step``

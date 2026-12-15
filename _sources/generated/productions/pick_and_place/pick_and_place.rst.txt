@@ -13,18 +13,43 @@ Classes
 
 .. autoclass:: brom_drake.productions.pick_and_place.chem_lab3.ChemLab3
    :members:
+.. autoclass:: brom_drake.productions.pick_and_place.grasp_to_arm.GraspPlan
+   :members:
+.. autoclass:: brom_drake.productions.pick_and_place.grasp_to_arm.GraspPlanningProduction
+   :members:
+.. autoclass:: brom_drake.productions.pick_and_place.placement_to_arm.PlacementPlan
+   :members:
+.. autoclass:: brom_drake.productions.pick_and_place.placement_to_arm.PlacementPlanningProduction
+   :members:
+.. autoclass:: brom_drake.productions.pick_and_place.warehouse_logistics1._CollisionScene
+   :members:
 .. autoclass:: brom_drake.productions.pick_and_place.warehouse_logistics1.WarehouseLogistics1
    :members:
 
 Functions
 ---------
 
-(None found)
+.. autofunction:: brom_drake.productions.pick_and_place.grasp_to_arm._wrist_turned_seeds
+.. autofunction:: brom_drake.productions.pick_and_place.grasp_to_arm.plan_grasp_for_arm
+.. autofunction:: brom_drake.productions.pick_and_place.placement_to_arm._no_place_pose_message
+.. autofunction:: brom_drake.productions.pick_and_place.placement_to_arm._seeds_toward
+.. autofunction:: brom_drake.productions.pick_and_place.placement_to_arm.plan_placement_for_arm
 
 Variables
 ---------
 
 .. autodata:: brom_drake.productions.pick_and_place.chem_lab3.DEFAULT_PLANNER_COLLISION_THRESHOLD
+.. autodata:: brom_drake.productions.pick_and_place.grasp_to_arm.DEFAULT_LIFT_HEIGHT
+.. autodata:: brom_drake.productions.pick_and_place.grasp_to_arm.DEFAULT_PRE_GRASP_DISTANCE
+.. autodata:: brom_drake.productions.pick_and_place.grasp_to_arm.GRIPPER_FINGER_PADS
+.. autodata:: brom_drake.productions.pick_and_place.placement_to_arm.DEFAULT_MAX_JOINT_STEP
+.. autodata:: brom_drake.productions.pick_and_place.placement_to_arm.DEFAULT_MIN_CLEARANCE
+.. autodata:: brom_drake.productions.pick_and_place.placement_to_arm.DEFAULT_N_POSITIONS
+.. autodata:: brom_drake.productions.pick_and_place.placement_to_arm.DEFAULT_PRE_PLACE_HEIGHT
+.. autodata:: brom_drake.productions.pick_and_place.placement_to_arm.DEFAULT_RETREAT_DISTANCE
+.. autodata:: brom_drake.productions.pick_and_place.placement_to_arm.GRIPPER_FINGER_PADS
+.. autodata:: brom_drake.productions.pick_and_place.warehouse_logistics1.DEFAULT_LIFT_HEIGHT
 .. autodata:: brom_drake.productions.pick_and_place.warehouse_logistics1.DEFAULT_OBJECT_ORIENTATIONS
+.. autodata:: brom_drake.productions.pick_and_place.warehouse_logistics1.DEFAULT_PRE_GRASP_DISTANCE
 .. autodata:: brom_drake.productions.pick_and_place.warehouse_logistics1.SUGAR_BOX_URL
 

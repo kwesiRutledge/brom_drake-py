@@ -29,6 +29,9 @@ Classes
 Functions
 ---------
 
+.. autofunction:: brom_drake.productions.grasping.grasp_selection_algorithm.check_grasp_selection_output
+.. autofunction:: brom_drake.productions.grasping.grasp_selection_algorithm.create_input_for_grasp_selection_algorithm
+.. autofunction:: brom_drake.productions.grasping.grasp_selection_algorithm.run_grasp_selection_algorithm
 .. autofunction:: brom_drake.productions.grasping.object_description.lowest_z_of_shape
 
 Variables

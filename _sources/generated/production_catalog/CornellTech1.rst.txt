@@ -84,3 +84,11 @@ From `examples/productions/motion_planning/offline/cornell_tech1/suggested_use1/
 
 .. literalinclude:: /../../examples/productions/motion_planning/offline/cornell_tech1/suggested_use1/example.py
    :language: python
+
+Starter script
+--------------
+
+A short, headless script that runs as written with a built-in algorithm. Copy it, then replace the function it marks with your own. Run it with ``python -m brom_drake.productions.starters.cornell_tech1``.
+
+.. literalinclude:: /../../src/brom_drake/productions/starters/cornell_tech1.py
+   :language: python

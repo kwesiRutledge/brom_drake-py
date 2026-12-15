@@ -87,3 +87,11 @@ From `examples/productions/motion_planning/offline/shelf/shelf1.py <https://gith
 
 .. literalinclude:: /../../examples/productions/motion_planning/offline/shelf/shelf1.py
    :language: python
+
+Starter script
+--------------
+
+A short, headless script that runs as written with a built-in algorithm. Copy it, then replace the function it marks with your own. Run it with ``python -m brom_drake.productions.starters.shelf_planning1``.
+
+.. literalinclude:: /../../src/brom_drake/productions/starters/shelf_planning1.py
+   :language: python

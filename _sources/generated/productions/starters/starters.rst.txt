@@ -1,0 +1,36 @@
+starters
+========
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+
+Classes
+-------
+
+(None found)
+
+Functions
+---------
+
+.. autofunction:: brom_drake.productions.starters.chem_lab1.main
+.. autofunction:: brom_drake.productions.starters.chem_lab1.make_planner
+.. autofunction:: brom_drake.productions.starters.chem_lab2.main
+.. autofunction:: brom_drake.productions.starters.chem_lab2.make_planner
+.. autofunction:: brom_drake.productions.starters.cornell_tech1.main
+.. autofunction:: brom_drake.productions.starters.cornell_tech1.make_planner
+.. autofunction:: brom_drake.productions.starters.grasp_selection1._shape_corners
+.. autofunction:: brom_drake.productions.starters.grasp_selection1.main
+.. autofunction:: brom_drake.productions.starters.grasp_selection1.top_down_grasp
+.. autofunction:: brom_drake.productions.starters.shelf_planning1.main
+.. autofunction:: brom_drake.productions.starters.shelf_planning1.make_planner
+
+Variables
+---------
+
+.. autodata:: brom_drake.productions.starters.grasp_selection1.GRIPPER_FINGER_PADS
+.. autodata:: brom_drake.productions.starters.grasp_selection1.PAD_DEPTH
+

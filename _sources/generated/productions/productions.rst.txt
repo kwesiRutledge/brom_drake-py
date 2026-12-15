@@ -12,6 +12,7 @@ Submodules
    motion_planning/motion_planning
    pick_and_place/pick_and_place
    roles/roles
+   starters/starters
    types/types
 
 Classes
@@ -49,8 +50,11 @@ Variables
 .. autodata:: brom_drake.productions.catalog._KINOVA_GEN3
 .. autodata:: brom_drake.productions.catalog._PLANNER_SIGNATURE
 .. autodata:: brom_drake.productions.catalog._REGISTRY
+.. autodata:: brom_drake.productions.catalog._STARTERS_DIR
+.. autodata:: brom_drake.productions.catalog.CATALOG_SCHEMA_VERSION
 .. autodata:: brom_drake.productions.catalog.DOCS_URL
 .. autodata:: brom_drake.productions.catalog.REPOSITORY_URL
+.. autodata:: brom_drake.productions.catalog.STARTERS_PACKAGE
 .. autodata:: brom_drake.productions.scenario_presets.DRAKE_YCB_OBJECT_URLS
 .. autodata:: brom_drake.productions.scenario_presets.TWO_PI
 .. autodata:: brom_drake.productions.scenario_presets.UPRIGHT_TOLERANCE
