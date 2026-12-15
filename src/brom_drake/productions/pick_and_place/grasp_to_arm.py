@@ -12,9 +12,10 @@ on a production's arm, so the same grasp works for every arm::
 """
 
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import List, Optional, Protocol
 
 import numpy as np
+from numpy.typing import ArrayLike
 from pydrake.math import RigidTransform
 
 # Internal Imports
@@ -23,6 +24,8 @@ from brom_drake.productions.grasping.grasp_selection_algorithm import (
     run_grasp_selection_algorithm,
 )
 from brom_drake.robots.gripper_geometry import GRIPPER_FINGER_PADS
+from brom_drake.robots.gripper_type import GripperType
+from brom_drake.stations.classical import ArmChoice, ArmSpec
 
 #: How far (m) back along the gripper's approach axis the automatic pre-grasp
 #: pose is, when the algorithm returns only the grasp pose.
@@ -30,6 +33,34 @@ DEFAULT_PRE_GRASP_DISTANCE = 0.10
 
 #: How far (m) the lift pose is above the grasp pose.
 DEFAULT_LIFT_HEIGHT = 0.15
+
+
+class GraspPlanningProduction(Protocol):
+    """Interface needed by ``plan_grasp_for_arm``.
+
+    ``ArmSwappableMixin`` supplies the arm fields and IK method after
+    ``setup_arm()``, while the production supplies the object pose and path,
+    start configuration, and gripper command.
+    """
+
+    arm_choice: ArmChoice
+    arm_spec: ArmSpec
+    gripper_type: GripperType
+    path_to_object: str
+    X_WorldObject: RigidTransform
+
+    @property
+    def grasp_gripper_command(self) -> ArrayLike: ...
+
+    @property
+    def start_configuration(self) -> np.ndarray: ...
+
+    def solve_pose_ik_problem(
+        self,
+        X_WorldTarget: RigidTransform,
+        frame_name: str = "end_effector",
+        q_seed: Optional[np.ndarray] = None,
+    ) -> np.ndarray: ...
 
 
 @dataclass
@@ -91,7 +122,7 @@ class GraspPlan:
 
 
 def plan_grasp_for_arm(
-    production,
+    production: GraspPlanningProduction,
     grasp_selection_algorithm: GraspSelectionAlgorithm,
     lift_height: float = DEFAULT_LIFT_HEIGHT,
     pre_grasp_distance: float = DEFAULT_PRE_GRASP_DISTANCE,
@@ -121,12 +152,10 @@ def plan_grasp_for_arm(
 
     *Parameters*
 
-    production:
-        A production that uses ``ArmSwappableMixin`` and has an object, such as
-        ``WarehouseLogistics1``. It must provide ``arm_choice``,
-        ``gripper_type``, ``path_to_object``, ``X_WorldObject``,
-        ``grasp_gripper_command``, ``start_configuration`` and
-        ``solve_pose_ik_problem(X, frame_name=..., q_seed=...)``.
+    production: GraspPlanningProduction
+        A production providing the ``GraspPlanningProduction`` interface,
+        such as ``WarehouseLogistics1``. ``ArmSwappableMixin`` provides the
+        arm-specific fields and IK method once ``setup_arm()`` has been called.
 
     grasp_selection_algorithm: GraspSelectionAlgorithm
         Takes the object's ObjectGeometry or ObjectDescription and returns the
@@ -243,7 +272,9 @@ def plan_grasp_for_arm(
     )
 
 
-def _wrist_turned_seeds(production, seed: np.ndarray) -> List[np.ndarray]:
+def _wrist_turned_seeds(
+    production: GraspPlanningProduction, seed: np.ndarray
+) -> List[np.ndarray]:
     """
     ``seed``, then ``seed`` with its last joint turned by +pi and by -pi
     (each only if it stays within the arm's joint limits).

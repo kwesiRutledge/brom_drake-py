@@ -8,6 +8,7 @@ arm, which reach the grasp and keep the arm clear of the scene.
 
 import unittest
 from types import SimpleNamespace
+from typing import get_type_hints
 
 import numpy as np
 from pydrake.all import Box, RigidTransform, RotationMatrix
@@ -15,6 +16,7 @@ from pydrake.all import Box, RigidTransform, RotationMatrix
 # Internal Imports
 from brom_drake.productions.grasping.object_description import ObjectGeometry
 from brom_drake.productions.pick_and_place import (
+    GraspPlanningProduction,
     WarehouseLogistics1,
     plan_grasp_for_arm,
 )
@@ -206,6 +208,11 @@ class PlanGraspForEveryArmTest(unittest.TestCase):
 
 
 class PlanGraspOptionsTest(unittest.TestCase):
+    def test_production_type_annotation1(self):
+        self.assertIs(
+            get_type_hints(plan_grasp_for_arm)["production"], GraspPlanningProduction
+        )
+
     def test_given_pre_grasp_poses_are_kept1(self):
         """
         When the algorithm returns several poses, no pre-grasp is added.
