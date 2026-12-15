@@ -6,16 +6,22 @@ The grasp plan and the placement plan give the key configurations
 joins them:
 
 - the two long moves (start to pre-grasp, and lift to pre-place with the
-  object in the gripper) are straight lines in joint space when those are
-  clear of the scene; otherwise they use the planning algorithm you pass in
-  (e.g., ``BidirectionalRRTConnectPlanner.plan``), then a shortcut pass;
+  object in the gripper) use the planning algorithm you pass in
+  (e.g., ``BidirectionalRRTConnectPlanner.plan``), and its path is kept as
+  it is, so the motion shows how well the planner did. To trade that for
+  shorter, more reliable motions, wrap the algorithm in
+  ``with_shortcuts`` (a straight line when it is clear, otherwise the
+  algorithm's path with a shortcut pass), or use
+  ``rrt_connect_with_shortcuts``;
 - the short moves near the object (grasp, lift, place, retreat) are straight
   lines in joint space;
 - the gripper closes and opens while the arm holds still.
 
 Each path is timed so that every joint starts and stops at rest at each
 waypoint (a smoothstep per segment), so the arm stays on the checked
-straight segments between waypoints.
+straight segments between waypoints. Before timing, waypoints on a straight
+line between their neighbours are merged (``merge_collinear_waypoints``), so
+the arm stops only where the path turns.
 """
 
 import time
@@ -26,6 +32,12 @@ import numpy as np
 from pydrake.all import PiecewisePolynomial, RigidTransform
 
 # Internal Imports
+from brom_drake.motion_planning.algorithms.rrt.bidirectional_connect import (
+    BidirectionalRRTConnectPlanner,
+    BidirectionalRRTConnectPlannerConfig,
+    BiRRTConnectSamplingProbabilities,
+)
+from brom_drake.motion_planning.paths import merge_collinear_waypoints
 from brom_drake.motion_planning.systems.open_loop_dispensers.pick_and_place_dispenser import (
     PhaseMotion,
 )
@@ -113,7 +125,8 @@ class PickAndPlaceMotionPlan:
         the start configuration).
 
     paths: Dict[PickAndPlaceScriptState, np.ndarray]
-        The waypoints (one per row) of each state's arm motion.
+        The waypoints (one per row) of each state's arm motion, as planned
+        (for the long moves, the planning algorithm's own path).
 
     planning_time: float
         How long (s) planning took.
@@ -122,16 +135,16 @@ class PickAndPlaceMotionPlan:
         For each long move, the smallest clearance from the scene along its
         path (checked every ``check_step`` radians).
 
-    used_planner: Dict[PickAndPlaceScriptState, bool]
-        For each long move, whether it needed the planning algorithm (False
-        if the straight line was clear).
+    timed_paths: Dict[PickAndPlaceScriptState, np.ndarray]
+        The waypoints the arm stops at: each path with its collinear
+        waypoints merged.
     """
 
     motions: Dict[PickAndPlaceScriptState, PhaseMotion]
     paths: Dict[PickAndPlaceScriptState, np.ndarray]
     planning_time: float
     path_clearance: Dict[PickAndPlaceScriptState, float] = field(default_factory=dict)
-    used_planner: Dict[PickAndPlaceScriptState, bool] = field(default_factory=dict)
+    timed_paths: Dict[PickAndPlaceScriptState, np.ndarray] = field(default_factory=dict)
 
     @property
     def durations(self) -> Dict[PickAndPlaceScriptState, float]:
@@ -157,9 +170,7 @@ def plan_pick_and_place_motions(
     speeds: Optional[MotionSpeeds] = None,
     collision_margin: float = 0.005,
     check_step: float = 0.02,
-    shortcut_iterations: int = 200,
-    seed: int = 0,
-    try_straight_line: bool = True,
+    merge_tolerance: float = 1e-8,
 ) -> PickAndPlaceMotionPlan:
     """
     *Description*
@@ -186,7 +197,8 @@ def plan_pick_and_place_motions(
     planning_algorithm: PlanningAlgorithm
         Plans the two long moves, e.g., ``BidirectionalRRTConnectPlanner.plan``.
         Its collision check returns True when a configuration is closer than
-        ``collision_margin`` to the scene.
+        ``collision_margin`` to the scene. Its path is used as it is; wrap it
+        in ``with_shortcuts`` for straight lines and a shortcut pass.
 
     speeds: MotionSpeeds, optional
         How fast to move, by default ``MotionSpeeds()``.
@@ -195,19 +207,15 @@ def plan_pick_and_place_motions(
         The smallest clearance (m) allowed along the long moves, by default 5 mm.
 
     check_step: float, optional
-        How finely (rad, the largest joint change) the shortcut pass checks
-        a segment, by default 0.02.
+        How finely (rad, the largest joint change) ``path_clearance`` is
+        checked along each long move, by default 0.02.
 
-    shortcut_iterations: int, optional
-        How many shortcuts to try per long move, by default 200.
-
-    seed: int, optional
-        The seed for the shortcut pass, by default 0.
-
-    try_straight_line: bool, optional
-        Whether to use a straight line for a long move when it is clear (checked
-        every ``check_step`` radians), by default True. If False, the planning
-        algorithm plans both long moves.
+    merge_tolerance: float, optional
+        The ``tolerance`` (rad) of ``merge_collinear_waypoints``, used on each
+        path before it is timed, by default 1e-8 (only waypoints on one line
+        up to rounding error are merged, so the path keeps its shape). A
+        larger value means fewer stops, but the timed path moves away from
+        the checked one, and ``path_clearance`` does not see the change.
 
     *Returns*
 
@@ -222,7 +230,6 @@ def plan_pick_and_place_motions(
     """
     t_begin = time.time()
     speeds = MotionSpeeds() if speeds is None else speeds
-    rng = np.random.default_rng(seed)
     grasp_command = float(np.asarray(grasp_plan.grasp_gripper_command).ravel()[0])
     X_GripperObject = grasp_plan.X_ObjectGripper_grasp.inverse()
     max_distance = collision_margin + 0.05
@@ -240,20 +247,12 @@ def plan_pick_and_place_motions(
             q, X_GripperObject=X_GripperObject, max_distance=max_distance
         )
 
-    used_planner = {}
-
     def plan_long_move(
-        state, name: str, q_start: np.ndarray, q_goal: np.ndarray, clearance_fn
+        name: str, q_start: np.ndarray, q_goal: np.ndarray, clearance_fn
     ) -> np.ndarray:
         def in_collision(q: np.ndarray) -> bool:
             return clearance_fn(q) < collision_margin
 
-        used_planner[state] = False
-        if try_straight_line and _segment_is_free(
-            q_start, q_goal, in_collision, check_step
-        ):
-            return np.vstack([q_start, q_goal])
-        used_planner[state] = True
         try:
             result = planning_algorithm(
                 np.array(q_start), np.array(q_goal), in_collision
@@ -261,19 +260,17 @@ def plan_pick_and_place_motions(
             path = planning_result_to_array(result)
         except RuntimeError as error:
             raise RuntimeError(f"The planner found no path for {name}.") from error
-        path = (
+        return (
             np.vstack([q_start, path[1:-1], q_goal])
             if len(path) >= 2
             else np.vstack([q_start, q_goal])
         )
-        return _shortcut(path, in_collision, check_step, shortcut_iterations, rng)
 
     q_start = np.asarray(production.start_configuration, dtype=float)
     q_approach = [np.asarray(q, dtype=float) for q in grasp_plan.q_approach]
     q_pre_grasp, q_grasp = q_approach[-2], q_approach[-1]
 
     to_first_approach = plan_long_move(
-        S.kPreGrasp,
         "the move to the pre-grasp configuration",
         q_start,
         q_approach[0],
@@ -288,7 +285,6 @@ def plan_pick_and_place_motions(
         S.kGrasp: np.vstack([q_pre_grasp, q_grasp]),
         S.kPostGrasp: np.vstack([q_grasp, grasp_plan.q_lift]),
         S.kPrePlace: plan_long_move(
-            S.kPrePlace,
             "the move to the pre-place configuration",
             grasp_plan.q_lift,
             placement_plan.q_pre_place,
@@ -315,8 +311,12 @@ def plan_pick_and_place_motions(
         S.kPostPlace: 0.0,
     }
 
+    timed_paths = {
+        state: merge_collinear_waypoints(path, merge_tolerance)
+        for state, path in paths.items()
+    }
     motions = {S.kSettling: PhaseMotion.hold(q_start, 0.0)}
-    for state, path in paths.items():
+    for state, path in timed_paths.items():
         motions[state] = PhaseMotion(
             q_trajectory=_timed_path(path, path_speeds[state], speeds.min_segment_time),
             gripper_trajectory=_constant(path_grippers[state]),
@@ -340,8 +340,130 @@ def plan_pick_and_place_motions(
         paths=paths,
         planning_time=time.time() - t_begin,
         path_clearance=path_clearance,
-        used_planner=used_planner,
+        timed_paths=timed_paths,
     )
+
+
+def with_shortcuts(
+    planning_algorithm: PlanningAlgorithm,
+    try_straight_line: bool = True,
+    shortcut_iterations: int = 200,
+    check_step: float = 0.02,
+    seed: int = 0,
+) -> PlanningAlgorithm:
+    """
+    *Description*
+
+    Wraps a planning algorithm so that it returns shorter paths: a straight
+    line in joint space when that line is clear, otherwise the algorithm's
+    path after a shortcut pass (runs of waypoints replaced by clear straight
+    segments).
+
+    This makes pick-and-place runs faster and more likely to succeed, but
+    the motion no longer shows how well the algorithm itself did, so
+    ``plan_pick_and_place_motions`` does not do it unless you ask::
+
+        planner = BidirectionalRRTConnectPlanner(arm, plant, scene_graph)
+        production.easy_cast_and_build(with_shortcuts(planner.plan), grasp_fn)
+
+    *Parameters*
+
+    planning_algorithm: PlanningAlgorithm
+        The algorithm to wrap, e.g., ``BidirectionalRRTConnectPlanner.plan``.
+
+    try_straight_line: bool, optional
+        Whether to return the straight line, without calling the algorithm,
+        when it is clear, by default True.
+
+    shortcut_iterations: int, optional
+        How many shortcuts to try on the algorithm's path, by default 200
+        (0 keeps its path as it is).
+
+    check_step: float, optional
+        How finely (rad, the largest joint change) a straight segment is
+        checked for collisions, by default 0.02.
+
+    seed: int, optional
+        The seed for the shortcut pass, by default 0.
+
+    *Returns*
+
+    planning_algorithm: PlanningAlgorithm
+        The wrapped algorithm. It returns the path as an array (one waypoint
+        per row) and has an attribute ``calls``, a list with one entry per
+        call: True if the wrapped algorithm was called, False if the
+        straight line was used.
+    """
+    rng = np.random.default_rng(seed)
+    calls = []
+
+    def plan(q_start, q_goal, in_collision):
+        q_start, q_goal = np.asarray(q_start), np.asarray(q_goal)
+        if try_straight_line and _segment_is_free(
+            q_start, q_goal, in_collision, check_step
+        ):
+            calls.append(False)
+            return np.vstack([q_start, q_goal])
+        calls.append(True)
+        path = planning_result_to_array(
+            planning_algorithm(q_start, q_goal, in_collision)
+        )
+        if shortcut_iterations > 0:
+            path = _shortcut(path, in_collision, check_step, shortcut_iterations, rng)
+        return path
+
+    plan.calls = calls
+    return plan
+
+
+def rrt_connect_with_shortcuts(
+    production,
+    sample_opposite_tree: float = 0.5,
+    random_seed: int = 23,
+    **shortcut_options,
+) -> PlanningAlgorithm:
+    """
+    *Description*
+
+    A planning algorithm made for getting pick-and-place runs to work, not
+    for measuring a planner: RRT-Connect, biased strongly toward connecting
+    its two trees (and so toward the goal), wrapped in ``with_shortcuts``.
+
+    *Parameters*
+
+    production:
+        A production with ``arm``, ``plant`` and ``scene_graph`` (e.g.,
+        ``WarehouseLogistics1``), its plant finalized.
+
+    sample_opposite_tree: float, optional
+        How often RRT-Connect steers toward the other tree instead of a
+        random configuration, by default 0.5 (RRT-Connect's own default is
+        0.1).
+
+    random_seed: int, optional
+        RRT-Connect's seed, by default 23.
+
+    shortcut_options:
+        Passed to ``with_shortcuts`` (``try_straight_line``,
+        ``shortcut_iterations``, ``check_step``, ``seed``).
+
+    *Returns*
+
+    planning_algorithm: PlanningAlgorithm
+        Pass it to ``easy_cast_and_build`` or ``plan_pick_and_place_motions``.
+    """
+    planner = BidirectionalRRTConnectPlanner(
+        production.arm,
+        production.plant,
+        production.scene_graph,
+        config=BidirectionalRRTConnectPlannerConfig(
+            probabilities=BiRRTConnectSamplingProbabilities(
+                sample_opposite_tree=sample_opposite_tree
+            ),
+            random_seed=random_seed,
+        ),
+    )
+    return with_shortcuts(planner.plan, **shortcut_options)
 
 
 # ----------------------------------------------------------------------

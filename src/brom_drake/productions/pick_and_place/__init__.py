@@ -10,6 +10,8 @@ from brom_drake.productions.pick_and_place.phase_motions import (
     MotionSpeeds,
     PickAndPlaceMotionPlan,
     plan_pick_and_place_motions,
+    rrt_connect_with_shortcuts,
+    with_shortcuts,
 )
 from brom_drake.productions.pick_and_place.placement_to_arm import (
     PlacementPlan,
@@ -36,4 +38,6 @@ __all__ = [
     "plan_grasp_for_arm",
     "plan_pick_and_place_motions",
     "plan_placement_for_arm",
+    "rrt_connect_with_shortcuts",
+    "with_shortcuts",
 ]

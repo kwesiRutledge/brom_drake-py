@@ -17,9 +17,13 @@ from brom_drake.motion_planning.algorithms.rrt.bidirectional_connect import (
     BidirectionalRRTConnectPlanner,
     BidirectionalRRTConnectPlannerConfig,
 )
+from brom_drake.motion_planning.systems.prototypical_planner import (
+    planning_result_to_array,
+)
 from brom_drake.productions.pick_and_place import (
     WarehouseLogistics1,
     plan_pick_and_place_motions,
+    with_shortcuts,
 )
 from brom_drake.productions.types.pick_and_place import PickAndPlaceScriptState
 from brom_drake.stations.classical import ArmChoice
@@ -45,13 +49,15 @@ def unused_planner(q_start, q_goal, in_collision):
 class PlanMotionsForEveryArmTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.runs = {}
+        cls.runs, cls.calls = {}, {}
         for arm in ArmChoice:
             production, grasp_plan, placement_plan = planned_production(arm)
+            planner = with_shortcuts(unused_planner)
             plan = plan_pick_and_place_motions(
-                production, grasp_plan, placement_plan, unused_planner
+                production, grasp_plan, placement_plan, planner
             )
             cls.runs[arm] = (production, grasp_plan, placement_plan, plan)
+            cls.calls[arm] = planner.calls
 
     def test_paths_join_the_key_configurations1(self):
         """
@@ -112,14 +118,14 @@ class PlanMotionsForEveryArmTest(unittest.TestCase):
 
     def test_long_moves_are_clear1(self):
         """
-        In the default scene both long moves are straight lines that keep the
+        With with_shortcuts, in the default scene both long moves are
+        straight lines (the wrapped planner is never called) that keep the
         arm (and the carried object) at least the margin from the scene.
         """
         for arm, (_, _, _, plan) in self.runs.items():
             with self.subTest(arm=arm):
-                self.assertEqual(
-                    plan.used_planner, {S.kPreGrasp: False, S.kPrePlace: False}
-                )
+                self.assertEqual(self.calls[arm], [False, False])
+                self.assertEqual(len(plan.paths[S.kPrePlace]), 2)
                 for state in (S.kPreGrasp, S.kPrePlace):
                     self.assertGreaterEqual(plan.path_clearance[state], MARGIN)
                 self.assertGreater(plan.path_length, 0.0)
@@ -134,26 +140,68 @@ class PlanMotionsWithAPlannerTest(unittest.TestCase):
 
     def test_planner_plans_the_long_moves1(self):
         """
-        Without the straight-line shortcut, RRT-Connect (fixed seed) plans
-        both long moves, and the shortcut pass keeps them clear.
+        By default, RRT-Connect (fixed seed) plans both long moves and its
+        paths are kept as they are (no straight lines, no shortcut pass);
+        they keep clear of the scene.
         """
         production = self.production
-        planner = BidirectionalRRTConnectPlanner(
+        planner = self.rrt_connect()
+        raw_paths = {}
+
+        def recording_planner(q_start, q_goal, in_collision):
+            result = planner.plan(q_start, q_goal, in_collision)
+            raw_paths[len(raw_paths)] = planning_result_to_array(result)
+            return result
+
+        plan = plan_pick_and_place_motions(
+            production, self.grasp_plan, self.placement_plan, recording_planner
+        )
+        self.assertEqual(len(raw_paths), 2)
+        for state in (S.kPreGrasp, S.kPrePlace):
+            self.assertGreaterEqual(plan.path_clearance[state], MARGIN)
+        # The carrying move's path is exactly the planner's path
+        np.testing.assert_allclose(plan.paths[S.kPrePlace][1:-1], raw_paths[1][1:-1])
+        self.assertEqual(len(plan.paths[S.kPrePlace]), len(raw_paths[1]))
+        # The arm stops only where the path turns: the timed path keeps the
+        # ends and a subset of the planner's waypoints, but far fewer of them
+        for state in (S.kPreGrasp, S.kPrePlace):
+            path, timed = plan.paths[state], plan.timed_paths[state]
+            np.testing.assert_array_equal(timed[[0, -1]], path[[0, -1]])
+            self.assertTrue(all(any((q == path).all(axis=1)) for q in timed))
+        self.assertLess(
+            len(plan.timed_paths[S.kPrePlace]), len(plan.paths[S.kPrePlace]) / 2
+        )
+
+    def test_shortcut_pass_is_optional1(self):
+        """
+        with_shortcuts(try_straight_line=False) still calls the planner, and
+        its shortcut pass gives paths no longer than the planner's own that
+        still keep clear of the scene.
+        """
+        raw = plan_pick_and_place_motions(
+            self.production,
+            self.grasp_plan,
+            self.placement_plan,
+            self.rrt_connect().plan,
+        )
+        planner = with_shortcuts(self.rrt_connect().plan, try_straight_line=False)
+        shortcut = plan_pick_and_place_motions(
+            self.production, self.grasp_plan, self.placement_plan, planner
+        )
+        self.assertEqual(planner.calls, [True, True])
+        for state in (S.kPreGrasp, S.kPrePlace):
+            self.assertLessEqual(len(shortcut.paths[state]), len(raw.paths[state]))
+            self.assertGreaterEqual(shortcut.path_clearance[state], MARGIN)
+        self.assertLessEqual(shortcut.path_length, raw.path_length)
+
+    def rrt_connect(self):
+        production = self.production
+        return BidirectionalRRTConnectPlanner(
             production.arm,
             production.plant,
             production.scene_graph,
             config=BidirectionalRRTConnectPlannerConfig(random_seed=23),
         )
-        plan = plan_pick_and_place_motions(
-            production,
-            self.grasp_plan,
-            self.placement_plan,
-            planner.plan,
-            try_straight_line=False,
-        )
-        self.assertEqual(plan.used_planner, {S.kPreGrasp: True, S.kPrePlace: True})
-        for state in (S.kPreGrasp, S.kPrePlace):
-            self.assertGreaterEqual(plan.path_clearance[state], MARGIN)
 
     def test_planner_failure_names_the_move1(self):
         """
@@ -171,7 +219,6 @@ class PlanMotionsWithAPlannerTest(unittest.TestCase):
                 self.grasp_plan,
                 self.placement_plan,
                 failing_planner,
-                try_straight_line=False,
             )
 
     def test_collision_check_sees_the_held_object1(self):
@@ -191,7 +238,6 @@ class PlanMotionsWithAPlannerTest(unittest.TestCase):
             self.grasp_plan,
             self.placement_plan,
             recording_planner,
-            try_straight_line=False,
         )
         free_check, held_check = checks[0], checks[1]
         q_grasp = self.grasp_plan.q_grasp

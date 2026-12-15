@@ -14,11 +14,10 @@ import numpy as np
 from pydrake.all import RigidTransform, Simulator
 
 # Internal Imports
-from brom_drake.motion_planning.algorithms.rrt.bidirectional_connect import (
-    BidirectionalRRTConnectPlanner,
-    BidirectionalRRTConnectPlannerConfig,
+from brom_drake.productions.pick_and_place import (
+    WarehouseLogistics1,
+    rrt_connect_with_shortcuts,
 )
-from brom_drake.productions.pick_and_place import WarehouseLogistics1
 from brom_drake.productions.types.pick_and_place import PickAndPlaceScriptState
 from brom_drake.stations.classical import ArmChoice
 
@@ -28,14 +27,13 @@ S = PickAndPlaceScriptState
 
 
 def build_and_run(production: WarehouseLogistics1):
-    planner = BidirectionalRRTConnectPlanner(
-        production.arm,
-        production.plant,
-        production.scene_graph,
-        config=BidirectionalRRTConnectPlannerConfig(random_seed=23),
-    )
+    # These tests check the script and the placement, not the planner, so
+    # they use straight lines and shortcuts. (With raw RRT-Connect paths,
+    # the carrying move has 100+ stop-and-go waypoints.)
     diagram, diagram_context = production.easy_cast_and_build(
-        planner.plan, top_down_grasp, with_watcher=False
+        rrt_connect_with_shortcuts(production),
+        top_down_grasp,
+        with_watcher=False,
     )
     simulator = Simulator(diagram, diagram_context)
     production.add_termination_monitor(simulator)

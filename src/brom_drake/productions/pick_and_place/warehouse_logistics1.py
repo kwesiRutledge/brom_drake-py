@@ -1069,7 +1069,8 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         3. Plans the arm's motion for each phase
            (:py:func:`~brom_drake.productions.pick_and_place.phase_motions.plan_pick_and_place_motions`):
            the planning algorithm for the moves to the pre-grasp and
-           pre-place configurations, straight lines near the object.
+           pre-place configurations (its paths used as they are), straight
+           lines near the object.
         4. Adds the script (``build_script()``), which decides when each
            phase starts, the conditions it checks, and a
            ``PickAndPlaceDispenser`` that plays the active phase's motion.
@@ -1084,7 +1085,10 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             Plans a collision-free path between two configurations, e.g.,
             ``BidirectionalRRTConnectPlanner(production.arm, production.plant,
             production.scene_graph).plan``. It is called after the plant is
-            finalized.
+            finalized. Its paths are used as they are, which shows how well
+            it plans; wrap it in
+            :py:func:`~brom_drake.productions.pick_and_place.phase_motions.with_shortcuts`
+            for straight lines when they are clear and a shortcut pass.
 
         grasp_selection_algorithm: GraspSelectionAlgorithm
             Takes the object's ObjectGeometry or ObjectDescription and returns
