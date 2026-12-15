@@ -57,7 +57,15 @@ class PickAndPlaceConditions(LeafSystem):
     *Parameters*
 
     arm_targets: Dict[str, np.ndarray]
-        The configurations to report on, by name (e.g., ``"pre_grasp"``).
+        Named joint configurations to compare with the measured
+        ``arm_positions`` input. All configurations must have the same
+        number of joints, in the same order as that input. Each name creates
+        a boolean output ``reached_<name>``, which is True when every joint
+        differs from its target by strictly less than ``joint_tolerance``.
+        For example, ``{"pre_grasp": np.array([0.1, 0.2, 0.3])}`` creates
+        ``reached_pre_grasp``; with the default tolerance it is True for
+        measured positions ``[0.1, 0.21, 0.3]``. The script can connect that
+        output to its ``reached_pre_grasp`` input to trigger a transition.
 
     object_body_index: BodyIndex
         The object's body in the plant.
