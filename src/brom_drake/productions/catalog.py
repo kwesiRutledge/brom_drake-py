@@ -28,6 +28,7 @@ To add your own production to the catalog, call :func:`register_production`.
 
 from dataclasses import dataclass, field
 from enum import Enum
+from importlib import resources as impresources
 from typing import Any, Dict, Iterable, List, Optional, Tuple, Type, Union
 
 from brom_drake.productions.debug.grasping.attempt_grasp.with_puppeteer_wrist.production import (
@@ -66,6 +67,17 @@ REPOSITORY_URL = "https://github.com/kwesiRutledge/brom_drake-py"
 
 #: Where the docs are published.
 DOCS_URL = "https://kwesirutledge.github.io/brom_drake-py"
+
+#: The version of the JSON that :meth:`ProductionInfo.to_dict` returns (its
+#: ``schema_version``). It goes up by one when a field is removed or renamed,
+#: or its meaning or type changes; adding a field does not change it.
+CATALOG_SCHEMA_VERSION = 1
+
+#: The package that holds the starter scripts (see :attr:`ProductionInfo.starter`).
+STARTERS_PACKAGE = "brom_drake.productions.starters"
+
+#: Where the starter scripts are in the repository.
+_STARTERS_DIR = "src/brom_drake/productions/starters"
 
 
 class ProductionTask(Enum):
@@ -169,6 +181,14 @@ class ProductionInfo:
     image: str, optional
         The path of an image or GIF of the production, relative to the
         repository root.
+
+    starter: str, optional
+        The file name of a starter script in
+        ``brom_drake.productions.starters`` (e.g., ``"shelf_planning1.py"``):
+        a short, headless script that runs as written with a built-in
+        algorithm, for a first run before the user plugs in their own.
+        Unlike :attr:`example`, it is installed with the package; read it
+        with :meth:`starter_text`.
     """
 
     production_class: Type[BaseProduction]
@@ -182,6 +202,7 @@ class ProductionInfo:
     example: Optional[str] = None
     docs_page: Optional[str] = None
     image: Optional[str] = None
+    starter: Optional[str] = None
 
     # ------------------------------------------------------------------
     # Facts read from the production class
@@ -255,6 +276,39 @@ class ProductionInfo:
             return None
         return f"{DOCS_URL}/{self.docs_page}.html"
 
+    @property
+    def starter_module(self) -> Optional[str]:
+        """
+        The starter's module (e.g.,
+        ``"brom_drake.productions.starters.shelf_planning1"``), which
+        ``python -m`` runs, or None.
+        """
+        if self.starter is None:
+            return None
+        return f"{STARTERS_PACKAGE}.{self.starter.removesuffix('.py')}"
+
+    @property
+    def starter_url(self) -> Optional[str]:
+        """A link to :attr:`starter` on GitHub, or None."""
+        if self.starter is None:
+            return None
+        return f"{REPOSITORY_URL}/blob/main/{_STARTERS_DIR}/{self.starter}"
+
+    def starter_text(self) -> Optional[str]:
+        """
+        *Description*
+
+        The text of the production's starter script, read from the installed
+        package, or None if it has no starter.
+        """
+        if self.starter is None:
+            return None
+        return (
+            impresources.files(STARTERS_PACKAGE)
+            .joinpath(self.starter)
+            .read_text(encoding="utf-8")
+        )
+
     # ------------------------------------------------------------------
     # Searching and export
     # ------------------------------------------------------------------
@@ -269,6 +323,8 @@ class ProductionInfo:
 
         The entry as JSON-serializable data, for the ``--json`` output of
         the ``brom productions`` command and for tools such as Saphira.
+        ``schema_version`` is :data:`CATALOG_SCHEMA_VERSION`, so readers can
+        tell when the shape of this data changes.
 
         *Parameters*
 
@@ -277,6 +333,7 @@ class ProductionInfo:
             Default is True.
         """
         out = {
+            "schema_version": CATALOG_SCHEMA_VERSION,
             "id": self.id.value,
             "name": self.name,
             "import_path": self.import_path,
@@ -294,6 +351,9 @@ class ProductionInfo:
             "docs_page": self.docs_page,
             "docs_url": self.docs_url,
             "image": self.image,
+            "starter": self.starter,
+            "starter_module": self.starter_module,
+            "starter_url": self.starter_url,
         }
         if include_scenario:
             out["scenario"] = self.scenario_schema()
@@ -412,6 +472,7 @@ for _info in (
         status=ProductionStatus.kExperimental,
         notes="The starting point for grasp selection productions; its API may change.",
         example=f"{_EXAMPLES}/grasping/grasp_selection1/suggested_use1/select_and_attempt.py",
+        starter="grasp_selection1.py",
     ),
     ProductionInfo(
         production_class=ChemLab1,
@@ -424,6 +485,7 @@ for _info in (
         arms=(ArmChoice.kUR10e,),
         hardware="UR10e with a Robotiq 2F-85 gripper.",
         example=f"{_EXAMPLES}/motion_planning/offline/chem_lab1/example.py",
+        starter="chem_lab1.py",
         docs_page="features/productions/kinematic_motion_planning",
         image="promo/productions/motion_planning/kinematic/Chem-Lab-Demo.gif",
     ),
@@ -438,6 +500,7 @@ for _info in (
         arms=(ArmChoice.kUR10e,),
         hardware="UR10e with a Robotiq 2F-85 gripper.",
         example=f"{_EXAMPLES}/motion_planning/offline/shelf/shelf1.py",
+        starter="shelf_planning1.py",
         docs_page="features/productions/kinematic_motion_planning",
         image="promo/recording_videos/shelf-grid.gif",
     ),
@@ -452,6 +515,7 @@ for _info in (
         arms=(ArmChoice.kUR10e,),
         hardware="UR10e with a Robotiq 2F-85 gripper.",
         example=f"{_EXAMPLES}/motion_planning/offline/chem_lab2/suggested_use1/example.py",
+        starter="chem_lab2.py",
     ),
     ProductionInfo(
         production_class=CornellTech1,
@@ -464,6 +528,7 @@ for _info in (
         arms=_KINOVA_GEN3,
         hardware="Kinova Gen3 (7 or 6 DoF, via arm_variant) with a Robotiq 2F-85 gripper.",
         example=f"{_EXAMPLES}/motion_planning/offline/cornell_tech1/suggested_use1/example.py",
+        starter="cornell_tech1.py",
     ),
     ProductionInfo(
         production_class=ChemLab3,
@@ -630,7 +695,7 @@ def describe_production(
 
     A plain-text description of one production: what it tests, what you
     plug in, its arms, status, constructor arguments, scenario fields, and
-    links to its example and docs. This is what
+    links to its example, starter and docs. This is what
     ``brom productions describe NAME`` prints.
     """
     info = get_production_info(production)
@@ -666,6 +731,8 @@ def describe_production(
             lines.append(f"  At most one of: {', '.join(group)}")
 
     lines += ["", "Example: " + (info.example_url or "(none yet)")]
+    if info.starter is not None:
+        lines.append(f"Starter: python -m {info.starter_module}  ({info.starter_url})")
     lines.append("Docs:    " + (info.docs_url or "(none yet)"))
     return "\n".join(lines)
 

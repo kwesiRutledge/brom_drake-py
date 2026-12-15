@@ -246,6 +246,18 @@ def _production_page(info: ProductionInfo, image: Optional[str]) -> str:
             "",
         ]
 
+    if info.starter is not None:
+        lines += [_heading("Starter script", "-")]
+        lines += [
+            "A short, headless script that runs as written with a built-in "
+            "algorithm. Copy it, then replace the function it marks with your own. "
+            f"Run it with ``python -m {info.starter_module}``.",
+            "",
+            f".. literalinclude:: /../../src/brom_drake/productions/starters/{info.starter}",
+            "   :language: python",
+            "",
+        ]
+
     return "\n".join(lines)
 
 

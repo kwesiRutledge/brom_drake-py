@@ -1,9 +1,14 @@
+import ast
+import importlib
 import json
 import unittest
+from importlib import resources as impresources
 from pathlib import Path
 
 import brom_drake.all
 from brom_drake.productions.catalog import (
+    CATALOG_SCHEMA_VERSION,
+    STARTERS_PACKAGE,
     ProductionInfo,
     ProductionStatus,
     ProductionTask,
@@ -100,6 +105,7 @@ class ProductionCatalogCompletenessTest(unittest.TestCase):
         for info in all_productions():
             with self.subTest(name=info.name):
                 data = json.loads(json.dumps(info.to_dict()))
+                self.assertEqual(data["schema_version"], CATALOG_SCHEMA_VERSION)
                 self.assertEqual(data["id"], info.id.value)
                 self.assertEqual(data["name"], info.name)
                 if info.scenario_class is None:
@@ -207,6 +213,116 @@ class ProductionCatalogFilterTest(unittest.TestCase):
         with self.assertRaises(ValueError) as cm:
             list_productions(task="flying")
         self.assertIn("kinematic_motion_planning", str(cm.exception))
+
+
+class ProductionCatalogJsonShapeTest(unittest.TestCase):
+    """
+    The keys of ``to_dict()`` for schema version 1. Removing or renaming a key
+    (or changing what one means) needs a new ``CATALOG_SCHEMA_VERSION``;
+    adding a key only needs this list updated.
+    """
+
+    SCHEMA_V1_KEYS = {
+        "schema_version",
+        "id",
+        "name",
+        "import_path",
+        "task",
+        "summary",
+        "user_provides",
+        "roles",
+        "arms",
+        "hardware",
+        "status",
+        "notes",
+        "accepted_arguments",
+        "example",
+        "example_url",
+        "docs_page",
+        "docs_url",
+        "image",
+        "starter",
+        "starter_module",
+        "starter_url",
+        "scenario",
+    }
+
+    def test_schema_version1(self):
+        self.assertEqual(CATALOG_SCHEMA_VERSION, 1)
+
+    def test_keys1(self):
+        for info in all_productions():
+            with self.subTest(name=info.name):
+                self.assertEqual(set(info.to_dict()), self.SCHEMA_V1_KEYS)
+                self.assertEqual(
+                    set(info.to_dict(include_scenario=False)),
+                    self.SCHEMA_V1_KEYS - {"scenario"},
+                )
+
+
+class ProductionCatalogStarterTest(unittest.TestCase):
+    """
+    Starter scripts: short, headless scripts that run as written. The
+    "Verify that all examples still run" workflow runs each one.
+    """
+
+    #: The productions a first run (such as Saphira's) can start from.
+    NEED_STARTERS = {
+        "ChemLab1",
+        "ShelfPlanning1",
+        "ChemLab2",
+        "CornellTech1",
+        "GraspSelection1",
+    }
+
+    def starters(self):
+        return [info for info in all_productions() if info.starter is not None]
+
+    def test_productions_that_need_a_starter_have_one1(self):
+        for name in self.NEED_STARTERS:
+            with self.subTest(name=name):
+                self.assertIsNotNone(get_production_info(name).starter)
+
+    def test_every_starter_file_belongs_to_one_entry1(self):
+        files = sorted(
+            f.name
+            for f in impresources.files(STARTERS_PACKAGE).iterdir()
+            if f.name.endswith(".py") and f.name != "__init__.py"
+        )
+        self.assertEqual(sorted(info.starter for info in self.starters()), files)
+
+    def test_starter_text_and_links1(self):
+        for info in self.starters():
+            with self.subTest(name=info.name):
+                text = info.starter_text()
+                self.assertIn(info.name, text)
+                self.assertTrue(info.starter_url.endswith(info.starter))
+                path = REPO_ROOT / info.starter_url.split("/blob/main/")[1]
+                self.assertEqual(path.read_text(encoding="utf-8"), text)
+
+    def test_starter_modules_import_and_have_main1(self):
+        for info in self.starters():
+            with self.subTest(name=info.name):
+                module = importlib.import_module(info.starter_module)
+                self.assertTrue(callable(module.main))
+
+    def test_starters_are_headless1(self):
+        """Each starter builds its production with meshcat_port_number=None."""
+        for info in self.starters():
+            with self.subTest(name=info.name):
+                tree = ast.parse(info.starter_text())
+                calls = [
+                    node
+                    for node in ast.walk(tree)
+                    if isinstance(node, ast.Call)
+                    and isinstance(node.func, ast.Name)
+                    and node.func.id == info.name
+                ]
+                self.assertEqual(len(calls), 1)
+                ports = [k for k in calls[0].keywords if k.arg == "meshcat_port_number"]
+                self.assertEqual(len(ports), 1)
+                self.assertIsInstance(ports[0].value, ast.Constant)
+                self.assertIsNone(ports[0].value.value)
 
 
 if __name__ == "__main__":
