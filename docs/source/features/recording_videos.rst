@@ -171,6 +171,20 @@ Things to know
   cameras, to speed it up.
 - **Meshes need normals.** Drake's renderer rejects OBJ files without vertex
   normals. ``drakeify_my_urdf`` writes normals when it converts meshes.
+- **Camera names must be unique.** Each name becomes a file name, so
+  ``add_cameras()`` raises a ``ValueError`` if a camera with the same name was
+  already added. Repeated calls to ``add_cameras()`` add to the earlier cameras
+  rather than replacing them.
+- **Call ``add_cameras()`` before building.** Once the production is built,
+  ``add_cameras()`` raises a ``RuntimeError``.
+- **The grid name can't be a camera name.** ``save_videos(grid=True)`` raises a
+  ``ValueError`` if ``grid_name`` (default ``"all_cameras"``) matches a camera.
+- **Empty videos are skipped.** A camera that captured no frames is left out of
+  the dictionary returned by ``save_videos()``.
+- **Nested SceneGraphs.** If a production keeps its ``SceneGraph`` inside a nested
+  diagram, that diagram must export the SceneGraph's query port as
+  ``"query_object"``. Otherwise cameras cannot be attached and building raises
+  ``NotImplementedError``.
 - **One video per run.** If you simulate the same built diagram twice, the
   second run's frames are added to the same file.
 
