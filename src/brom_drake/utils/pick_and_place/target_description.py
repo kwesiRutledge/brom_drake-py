@@ -1,10 +1,12 @@
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Optional
 from pydrake.geometry.optimization import HPolyhedron
 from pydrake.all import ModelInstanceIndex
 
 # Internal Imports
 from brom_drake.utils.pick_and_place.phase import PickAndPlacePhase
+from brom_drake.utils.pick_and_place.placement_region import PlacementRegion
 
 
 @dataclass
@@ -13,6 +15,9 @@ class PickAndPlaceTargetDescription:
     goal_region: HPolyhedron
     model_instance_index: ModelInstanceIndex = None
     _name: str = None
+    #: Where the object may end up, with the faces and yaws it may rest in.
+    #: ``goal_region`` holds the same positions.
+    placement_region: Optional[PlacementRegion] = None
 
     @property
     def name(self) -> str:

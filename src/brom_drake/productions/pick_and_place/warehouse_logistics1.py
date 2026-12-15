@@ -18,12 +18,21 @@ takes), turned into arm configurations by ``plan_grasp()``::
     grasp_plan = production.plan_grasp(top_down_grasp)
     grasp_plan.q_grasp, grasp_plan.q_lift
 
+Where the object goes comes from the placement region (by default a box on
+the middle shelf, where the object may rest on any face the grasp allows, at
+any yaw). ``plan_placement()`` chooses a place pose there and the arm
+configurations that reach it::
+
+    placement_plan = production.plan_placement()
+    placement_plan.X_WorldObject_place, placement_plan.q_place
+
 Planning and running the motions come in later versions; for now the arm
 holds its start configuration with the gripper open.
 """
 
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple, Union
+from typing import Dict, List, Optional, Sequence, Set, Tuple, Union
 
 import numpy as np
 from pydrake.all import (
@@ -58,6 +67,10 @@ from brom_drake.productions.pick_and_place.grasp_to_arm import (
     GraspPlan,
     plan_grasp_for_arm,
 )
+from brom_drake.productions.pick_and_place.placement_to_arm import (
+    PlacementPlan,
+    plan_placement_for_arm,
+)
 from brom_drake.productions.types.arm_swappable import ArmSwappableMixin
 from brom_drake.productions.types.base.base import BaseProduction
 from brom_drake.productions.types.pick_and_place.mp_and_grasping import (
@@ -69,6 +82,7 @@ from brom_drake.systems.video import CameraSpec
 from brom_drake.utils import AddGround
 from brom_drake.utils.model_files import resolve_model_path
 from brom_drake.utils.model_instances import summarize_model_instance_with_dict
+from brom_drake.utils.pick_and_place.placement_region import PlacementRegion
 from brom_drake.utils.pick_and_place.target_description import (
     PickAndPlaceTargetDescription,
 )
@@ -116,8 +130,9 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
     - **Object**: a free body resting in the tote (by default the YCB sugar
       box, standing on a long, narrow face).
     - **Shelf rack**: three shelves on the +y side of the pedestal.
-    - **Placement region**: a translucent box on the middle shelf, where the
-      object should end up. It has no collision geometry.
+    - **Placement region**: where the object should end up, drawn as a
+      translucent box (no collision geometry). By default, a box on the
+      middle shelf, where the object may rest on any stable face at any yaw.
 
     The defaults keep the tote and the placement region within the Kinova
     Gen3's 0.9 m reach of the pedestal top, so every arm can reach both.
@@ -143,8 +158,10 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         The pedestal's size (x, y) before it is turned by ``pedestal_yaw``.
 
     placement_region_center_xy, placement_region_size
-        The placement region's center (x, y) and size (x, y, z). It sits on
-        the middle shelf.
+        The default placement region's center (x, y) and size (x, y, z). It
+        sits on the middle shelf. Its height grows, if needed, to fit the
+        object's origin on its tallest stable face (plus the region's
+        ``drop_clearance``).
 
     X_PedestalHome
         The default start pose of the arm's ``end_effector`` frame, relative
@@ -196,6 +213,7 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         pedestal_position: Optional[Sequence[float]] = None,
         pedestal_yaw: float = 0.0,
         X_WorldObject: Optional[RigidTransform] = None,
+        placement_region: Optional[PlacementRegion] = None,
         grasp_gripper_command: Optional[Sequence[float]] = None,
         gripper_type: GripperType = GripperType.Robotiq_2f_85,
         time_step: float = 1e-3,
@@ -231,6 +249,11 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             The object's pose at the start. By default (None), the object is
             centered in the tote, resting on its floor (see
             ``DEFAULT_OBJECT_ORIENTATIONS`` for its orientation).
+
+        placement_region: PlacementRegion, optional
+            Where the object should end up. By default (None), a box on the
+            middle shelf (see ``default_placement_region()``), where the
+            object may rest on any stable face, at any yaw.
 
         grasp_gripper_command: Sequence[float], optional
             The gripper command that closes the gripper on the object, from 0
@@ -318,15 +341,27 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             dtype=float,
         )
         self.grasp_plan: Optional[GraspPlan] = None
+        self.placement_plan: Optional[PlacementPlan] = None
+
+        # Placement region
+        self.placement_region = (
+            self.default_placement_region()
+            if placement_region is None
+            else placement_region
+        )
         self.target = PickAndPlaceTargetDescription(
             file_path=Path(self.resolved_path_to_object),
-            goal_region=self.placement_region_box(),
+            goal_region=self.placement_region.positions,
+            placement_region=self.placement_region,
         )
 
         # Filled in by add_supporting_cast()
         self.fixture_model_indices: Dict[str, ModelInstanceIndex] = {}
         self.object_model_index: Optional[ModelInstanceIndex] = None
         self.object_body: Optional[RigidBody] = None
+
+        # A copy of the scene for collision checks, built when first needed
+        self._collision_scene: Optional[_CollisionScene] = None
 
     # ------------------------------------------------------------------
     # Poses
@@ -353,26 +388,44 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         return np.array([*self.conveyor_center_xy, self.tote_floor_height])
 
     @property
-    def placement_region_center(self) -> np.ndarray:
-        """The center of the placement region (it sits on the middle shelf)."""
-        middle_shelf = self.shelf_levels[len(self.shelf_levels) // 2]
-        return np.array(
-            [
-                *self.placement_region_center_xy,
-                middle_shelf + self.placement_region_size[2] / 2.0,
-            ]
+    def middle_shelf_height(self) -> float:
+        """The height of the top of the middle shelf."""
+        return self.shelf_levels[len(self.shelf_levels) // 2]
+
+    def default_placement_region(self) -> PlacementRegion:
+        """
+        *Description*
+
+        The default placement region: a box on the middle shelf, centered at
+        ``placement_region_center_xy``, ``placement_region_size`` in size. Its
+        height grows, if needed, to fit the object's origin on its tallest
+        stable face plus the drop clearance. Every face and yaw is allowed.
+        """
+        size = np.array(self.placement_region_size, dtype=float)
+        drop_clearance = PlacementRegion.drop_clearance
+        tallest = max(
+            face.rest_height
+            for face in PlacementRegion.stable_faces(self.object_geometry)
         )
+        size[2] = max(size[2], tallest + drop_clearance + 0.01)
+        center = np.array(
+            [*self.placement_region_center_xy, self.middle_shelf_height + size[2] / 2]
+        )
+        return PlacementRegion.box_on_shelf(center, size)
+
+    @property
+    def placement_region_center(self) -> np.ndarray:
+        """The center of the placement region."""
+        return self.placement_region.center()
 
     def placement_region_box(self) -> HPolyhedron:
         """
         *Description*
 
-        The placement region as an ``HPolyhedron`` (an axis-aligned box in the
-        world frame).
+        The positions of the placement region, as an ``HPolyhedron`` in the
+        world frame.
         """
-        half = np.array(self.placement_region_size) / 2.0
-        center = self.placement_region_center
-        return HPolyhedron.MakeBox(center - half, center + half)
+        return self.placement_region.positions
 
     def default_object_pose(self) -> RigidTransform:
         """
@@ -463,6 +516,7 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         boxes: List[Tuple[Tuple[float, float, float], RigidTransform]],
         color: Sequence[float],
         collision: bool = True,
+        plant: Optional[MultibodyPlant] = None,
     ) -> ModelInstanceIndex:
         """
         *Description*
@@ -487,13 +541,19 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         collision: bool, optional
             Whether the boxes have collision geometry, by default True.
 
+        plant: MultibodyPlant, optional
+            The plant to add the fixture to, by default the production's plant.
+            (The production also builds a copy of the scene, for collision
+            checks, in another plant.)
+
         *Returns*
 
         model_index: ModelInstanceIndex
             The fixture's model instance (also saved in
-            ``fixture_model_indices[name]``).
+            ``fixture_model_indices[name]``, if it is in the production's plant).
         """
-        plant: MultibodyPlant = self.plant
+        in_production = plant is None or plant is self.plant
+        plant = self.plant if plant is None else plant
         model_index = plant.AddModelInstance(name)
         body = plant.AddRigidBody(
             f"{name}_body",
@@ -516,10 +576,13 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
                     _FIXTURE_FRICTION,
                 )
 
-        self.fixture_model_indices[name] = model_index
+        if in_production:
+            self.fixture_model_indices[name] = model_index
         return model_index
 
-    def add_pedestal(self) -> ModelInstanceIndex:
+    def add_pedestal(
+        self, plant: Optional[MultibodyPlant] = None
+    ) -> ModelInstanceIndex:
         """
         *Description*
 
@@ -537,9 +600,12 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
                 )
             ],
             color=[0.35, 0.37, 0.40, 1.0],
+            plant=plant,
         )
 
-    def add_conveyor_and_tote(self) -> Tuple[ModelInstanceIndex, ModelInstanceIndex]:
+    def add_conveyor_and_tote(
+        self, plant: Optional[MultibodyPlant] = None
+    ) -> Tuple[ModelInstanceIndex, ModelInstanceIndex]:
         """
         *Description*
 
@@ -558,6 +624,7 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
                 )
             ],
             color=[0.15, 0.15, 0.17, 1.0],
+            plant=plant,
         )
 
         sx, sy, sz = self.tote_size
@@ -573,6 +640,7 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
                 ((sx - 2 * t, t, sz), RigidTransform([0.0, -(sy - t) / 2.0, sz / 2.0])),
             ],
             color=[0.10, 0.35, 0.75, 1.0],
+            plant=plant,
         )
         return conveyor, tote
 
@@ -600,7 +668,9 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         )
         return self.object_model_index
 
-    def add_shelf_rack(self) -> ModelInstanceIndex:
+    def add_shelf_rack(
+        self, plant: Optional[MultibodyPlant] = None
+    ) -> ModelInstanceIndex:
         """
         *Description*
 
@@ -635,20 +705,26 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             RigidTransform([*self.shelf_center_xy, 0.0]),
             boxes,
             color=[0.55, 0.40, 0.25, 1.0],
+            plant=plant,
         )
 
-    def add_placement_region_marker(self) -> ModelInstanceIndex:
+    def add_placement_region_marker(
+        self, plant: Optional[MultibodyPlant] = None
+    ) -> ModelInstanceIndex:
         """
         *Description*
 
-        Draws the placement region as a translucent green box (visual only).
+        Draws the placement region as a translucent green box (visual only):
+        the region's axis-aligned bounding box.
         """
+        lower, upper = self.placement_region.bounding_box()
         return self.add_fixture(
             "placement_region",
-            RigidTransform(self.placement_region_center),
-            [(tuple(self.placement_region_size), RigidTransform())],
+            RigidTransform((lower + upper) / 2.0),
+            [(tuple(upper - lower), RigidTransform())],
             color=[0.1, 0.8, 0.3, 0.25],
             collision=False,
+            plant=plant,
         )
 
     def add_arm_hold_sources(self):
@@ -737,6 +813,132 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         )
         return self.grasp_plan
 
+    def plan_placement(
+        self,
+        grasp_plan: Optional[GraspPlan] = None,
+        **kwargs,
+    ) -> PlacementPlan:
+        """
+        *Description*
+
+        Chooses where in the placement region to leave the object, and the
+        arm configurations (pre-place, place and retreat) that put it there
+        with the grasp from ``plan_grasp()`` (see
+        :py:func:`~brom_drake.productions.pick_and_place.placement_to_arm.plan_placement_for_arm`).
+        Saves the plan as ``placement_plan``.
+
+        *Parameters*
+
+        grasp_plan: GraspPlan, optional
+            The grasp, by default the one saved by ``plan_grasp()``.
+
+        **kwargs
+            Passed to ``plan_placement_for_arm`` (e.g., ``pre_place_height``,
+            ``min_clearance`` or ``n_positions``).
+
+        *Returns*
+
+        placement_plan: PlacementPlan
+            The place pose and the arm's configurations.
+
+        *Raises*
+
+        ValueError
+            If there is no grasp plan yet.
+
+        RuntimeError
+            If no place pose works (the message lists each face and why).
+        """
+        if grasp_plan is None:
+            grasp_plan = self.grasp_plan
+        if grasp_plan is None:
+            raise ValueError(
+                "Plan the grasp first (plan_grasp()), or pass a grasp_plan."
+            )
+        self.placement_plan = plan_placement_for_arm(self, grasp_plan, **kwargs)
+        return self.placement_plan
+
+    @property
+    def collision_scene(self) -> "_CollisionScene":
+        """
+        *Description*
+
+        A finalized copy of the station (no meshcat) with the scene's
+        fixtures and the object, for collision checks. It is built the first
+        time it is needed.
+        """
+        if self._collision_scene is None:
+            station = self.make_station(meshcat_port_number=None)
+            plant = station.plant
+            fixtures = [
+                self.add_pedestal(plant),
+                *self.add_conveyor_and_tote(plant),
+                self.add_shelf_rack(plant),
+            ]
+            object_index = Parser(plant=plant).AddModels(self.resolved_path_to_object)[
+                0
+            ]
+            station.Finalize()
+            self._collision_scene = _CollisionScene(
+                station=station,
+                context=station.CreateDefaultContext(),
+                fixtures=set(fixtures),
+                object_body=plant.get_body(plant.GetBodyIndices(object_index)[0]),
+            )
+        return self._collision_scene
+
+    def scene_clearance(
+        self, q_arm: np.ndarray, X_WorldObject: Optional[RigidTransform] = None
+    ) -> float:
+        """
+        *Description*
+
+        The smallest distance between the scene's fixtures (pedestal,
+        conveyor, tote and shelf rack) and the arm, its gripper (open) or the
+        object, with the arm at ``q_arm``. Contact between the gripper and the
+        object is not counted.
+
+        *Parameters*
+
+        q_arm: np.ndarray
+            The arm's joint positions.
+
+        X_WorldObject: RigidTransform, optional
+            The object's pose. By default (None), the object is left out.
+
+        *Returns*
+
+        clearance: float
+            The smallest distance (m); negative if something overlaps.
+        """
+        scene = self.collision_scene
+        station = scene.station
+        plant: MultibodyPlant = station.plant
+        plant_context = plant.GetMyMutableContextFromRoot(scene.context)
+        plant.SetPositions(plant_context, station.arm, np.asarray(q_arm, dtype=float))
+        if X_WorldObject is None:
+            X_WorldObject = RigidTransform([0.0, 0.0, -10.0])  # out of the way
+        plant.SetFreeBodyPose(plant_context, scene.object_body, X_WorldObject)
+
+        query_object = station.scene_graph.get_query_output_port().Eval(
+            station.scene_graph.GetMyContextFromRoot(scene.context)
+        )
+        inspector = query_object.inspector()
+        moving = {station.arm, scene.object_body.model_instance()}
+        if getattr(station, "gripper", None) is not None:
+            moving.add(station.gripper)
+
+        clearance = np.inf
+        for result in query_object.ComputeSignedDistancePairwiseClosestPoints(1.0):
+            A = plant.GetBodyFromFrameId(inspector.GetFrameId(result.id_A))
+            B = plant.GetBodyFromFrameId(inspector.GetFrameId(result.id_B))
+            a, b = A.model_instance(), B.model_instance()
+            if (a in moving and b in scene.fixtures) or (
+                b in moving and a in scene.fixtures
+            ):
+                clearance = min(clearance, result.distance)
+        return float(clearance)
+
     def easy_cast_and_build(self, *args, **kwargs) -> Tuple[Diagram, Context]:
         """
         *Description*
@@ -803,6 +1005,28 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         self._metadata["start_configuration"] = self.start_configuration.tolist()
         self._metadata["start_pose"] = self.start_pose.GetAsMatrix4().tolist()
         self._metadata["grasp_gripper_command"] = self.grasp_gripper_command.tolist()
+        lower, upper = self.placement_region.bounding_box()
+        self._metadata["placement_region"] = {
+            "bounding_box": [lower.tolist(), upper.tolist()],
+            "allowed_faces": (
+                None
+                if self.placement_region.allowed_faces is None
+                else list(self.placement_region.allowed_faces)
+            ),
+            "yaw_range": list(self.placement_region.yaw_range),
+        }
+        if self.placement_plan is not None:
+            plan = self.placement_plan
+            self._metadata["placement_plan"] = {
+                "X_WorldObject_place": plan.X_WorldObject_place.GetAsMatrix4().tolist(),
+                "face": plan.face.index,
+                "face_normal_in_object": plan.face.normal_Object.tolist(),
+                "yaw": plan.yaw,
+                "q_pre_place": plan.q_pre_place.tolist(),
+                "q_place": plan.q_place.tolist(),
+                "q_retreat": plan.q_retreat.tolist(),
+                "clearance": plan.clearance,
+            }
         if self.grasp_plan is not None:
             self._metadata["grasp_plan"] = {
                 "X_ObjectGripper_trajectory": [
@@ -817,3 +1041,13 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             model_instance=self.robot_model_index,
         )
         return BaseProduction._record_metadata(self)
+
+
+@dataclass
+class _CollisionScene:
+    """A finalized copy of the station and scene, for collision checks."""
+
+    station: Diagram
+    context: Context
+    fixtures: Set[ModelInstanceIndex]
+    object_body: RigidBody
