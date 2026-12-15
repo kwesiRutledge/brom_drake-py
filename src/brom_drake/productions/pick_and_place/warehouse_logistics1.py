@@ -26,8 +26,21 @@ configurations that reach it::
     placement_plan = production.plan_placement()
     placement_plan.X_WorldObject_place, placement_plan.q_place
 
-Planning and running the motions come in later versions; for now the arm
-holds its start configuration with the gripper open.
+``easy_cast_and_build()`` does all of this, plans the arm's motion for each
+phase, and adds a script that starts each phase when the previous one is
+done. ``run_until_finished()`` runs it and checks the placement::
+
+    planner = BidirectionalRRTConnectPlanner(
+        production.arm, production.plant, production.scene_graph
+    )
+    diagram, diagram_context = production.easy_cast_and_build(
+        planner.plan, top_down_grasp, with_watcher=False
+    )
+    simulator = Simulator(diagram, diagram_context)
+    production.run_until_finished(simulator)  # placement_success
+
+``add_cast_and_build()`` builds the scene alone, with the arm holding its
+start configuration and the gripper open.
 """
 
 from dataclasses import dataclass
@@ -51,6 +64,7 @@ from pydrake.all import (
     RigidTransform,
     RollPitchYaw,
     RotationMatrix,
+    Simulator,
     SpatialInertia,
 )
 
@@ -71,11 +85,33 @@ from brom_drake.productions.pick_and_place.placement_to_arm import (
     PlacementPlan,
     plan_placement_for_arm,
 )
+from brom_drake.motion_planning.systems.open_loop_dispensers.pick_and_place_dispenser import (
+    PickAndPlaceDispenser,
+)
+from brom_drake.productions.pick_and_place.phase_motions import (
+    MotionSpeeds,
+    PickAndPlaceMotionPlan,
+    PlanningAlgorithm,
+    plan_pick_and_place_motions,
+)
+from brom_drake.productions.pick_and_place.warehouse_logistics1_script import (
+    WarehouseLogistics1Script,
+)
 from brom_drake.productions.types.arm_swappable import ArmSwappableMixin
+from brom_drake.productions.types.pick_and_place.conditions import (
+    PickAndPlaceConditions,
+)
+from brom_drake.productions.types.pick_and_place.script import (
+    PickAndPlaceScriptState,
+)
+from brom_drake.watchers.diagram_watcher.diagram_watcher_options import (
+    DiagramWatcherOptions,
+)
 from brom_drake.productions.types.base.base import BaseProduction
 from brom_drake.productions.types.pick_and_place.mp_and_grasping import (
     MotionPlanningAndGraspingProduction,
 )
+from brom_drake.robots.gripper_geometry import GRIPPER_FINGER_PADS
 from brom_drake.robots.gripper_type import GripperType
 from brom_drake.stations.classical import ArmChoice
 from brom_drake.systems.video import CameraSpec
@@ -343,6 +379,15 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         self.grasp_plan: Optional[GraspPlan] = None
         self.placement_plan: Optional[PlacementPlan] = None
 
+        # Filled in by easy_cast_and_build() and run_until_finished()
+        self.motion_plan: Optional[PickAndPlaceMotionPlan] = None
+        self.script: Optional[WarehouseLogistics1Script] = None
+        self.script_fsm = None
+        self.conditions: Optional[PickAndPlaceConditions] = None
+        self.dispenser: Optional[PickAndPlaceDispenser] = None
+        self.placement_success: Optional[bool] = None
+        self.X_WorldObject_final: Optional[RigidTransform] = None
+
         # The object and its placement region (stored only in the target)
         self.target = PickAndPlaceTargetDescription(
             file_path=Path(self.resolved_path_to_object),
@@ -486,13 +531,21 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
     # Scene
     # ------------------------------------------------------------------
 
-    def add_supporting_cast(self):
+    def add_supporting_cast(self, hold_arm: bool = True):
         """
         *Description*
 
         Adds the scene (floor, pedestal, conveyor and tote, object, shelf rack
         and placement region) to the plant, adds and finalizes the station,
-        and holds the arm at its start configuration with the gripper open.
+        and (if ``hold_arm``) holds the arm at its start configuration with
+        the gripper open.
+
+        *Parameters*
+
+        hold_arm: bool, optional
+            Whether to connect sources that hold the arm still, by default
+            True. ``easy_cast_and_build()`` connects the pick-and-place
+            systems instead.
         """
         AddGround(self.plant, z_ground=0.0)
         self.add_pedestal()
@@ -505,7 +558,8 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         self.station.Finalize()
 
         self.add_robot_source_system()
-        self.add_arm_hold_sources()
+        if hold_arm:
+            self.add_arm_hold_sources()
 
         self.initial_condition_manager.add_initial_configuration(
             model_instance_index=self.arm,
@@ -882,24 +936,35 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
                 0
             ]
             station.Finalize()
+            gripper_base = None
+            if self.gripper_type in GRIPPER_FINGER_PADS:
+                gripper_base = plant.GetBodyByName(
+                    GRIPPER_FINGER_PADS[self.gripper_type].base_link, station.gripper
+                )
             self._collision_scene = _CollisionScene(
                 station=station,
                 context=station.CreateDefaultContext(),
                 fixtures=set(fixtures),
                 object_body=plant.get_body(plant.GetBodyIndices(object_index)[0]),
+                gripper_base=gripper_base,
             )
         return self._collision_scene
 
     def scene_clearance(
-        self, q_arm: np.ndarray, X_WorldObject: Optional[RigidTransform] = None
+        self,
+        q_arm: np.ndarray,
+        X_WorldObject: Optional[RigidTransform] = None,
+        X_GripperObject: Optional[RigidTransform] = None,
+        object_is_obstacle: bool = False,
+        max_distance: float = 1.0,
     ) -> float:
         """
         *Description*
 
         The smallest distance between the scene's fixtures (pedestal,
         conveyor, tote and shelf rack) and the arm, its gripper (open) or the
-        object, with the arm at ``q_arm``. Contact between the gripper and the
-        object is not counted.
+        object, with the arm at ``q_arm``. Contact between the gripper and a
+        held object is not counted.
 
         *Parameters*
 
@@ -907,7 +972,22 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             The arm's joint positions.
 
         X_WorldObject: RigidTransform, optional
-            The object's pose. By default (None), the object is left out.
+            The object's pose. By default (None), the object is left out,
+            unless ``X_GripperObject`` is given.
+
+        X_GripperObject: RigidTransform, optional
+            The object's pose relative to the gripper's base, if the gripper
+            holds it: the object then moves with the gripper. Overrides
+            ``X_WorldObject``.
+
+        object_is_obstacle: bool, optional
+            If True, the object (at ``X_WorldObject``) is an obstacle like the
+            fixtures, so the arm and gripper must also keep clear of it. By
+            default False: the object is checked against the fixtures only.
+
+        max_distance: float, optional
+            Distances above this are not computed (the result is then at
+            most ``max_distance``), by default 1 m. A smaller value is faster.
 
         *Returns*
 
@@ -919,6 +999,12 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         plant: MultibodyPlant = station.plant
         plant_context = plant.GetMyMutableContextFromRoot(scene.context)
         plant.SetPositions(plant_context, station.arm, np.asarray(q_arm, dtype=float))
+        if X_GripperObject is not None:
+            X_WorldGripper = plant.EvalBodyPoseInWorld(
+                plant_context, scene.gripper_base
+            )
+            X_WorldObject = X_WorldGripper @ X_GripperObject
+            object_is_obstacle = False
         if X_WorldObject is None:
             X_WorldObject = RigidTransform([0.0, 0.0, -10.0])  # out of the way
         plant.SetFreeBodyPose(plant_context, scene.object_body, X_WorldObject)
@@ -927,39 +1013,316 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             station.scene_graph.GetMyContextFromRoot(scene.context)
         )
         inspector = query_object.inspector()
-        moving = {station.arm, scene.object_body.model_instance()}
+        object_instance = scene.object_body.model_instance()
+        robot = {station.arm}
         if getattr(station, "gripper", None) is not None:
-            moving.add(station.gripper)
+            robot.add(station.gripper)
+        obstacles = set(scene.fixtures)
+        if object_is_obstacle:
+            obstacles.add(object_instance)
+            moving = robot
+        else:
+            moving = robot | {object_instance}
 
-        clearance = np.inf
-        for result in query_object.ComputeSignedDistancePairwiseClosestPoints(1.0):
+        clearance = max_distance
+        for result in query_object.ComputeSignedDistancePairwiseClosestPoints(
+            max_distance
+        ):
             A = plant.GetBodyFromFrameId(inspector.GetFrameId(result.id_A))
             B = plant.GetBodyFromFrameId(inspector.GetFrameId(result.id_B))
             a, b = A.model_instance(), B.model_instance()
-            if (a in moving and b in scene.fixtures) or (
-                b in moving and a in scene.fixtures
-            ):
+            if (a in moving and b in obstacles) or (b in moving and a in obstacles):
                 clearance = min(clearance, result.distance)
         return float(clearance)
 
-    def easy_cast_and_build(self, *args, **kwargs) -> Tuple[Diagram, Context]:
+    def easy_cast_and_build(
+        self,
+        planning_algorithm: PlanningAlgorithm,
+        grasp_selection_algorithm: GraspSelectionAlgorithm,
+        with_watcher: bool = True,
+        watcher_options: Optional[DiagramWatcherOptions] = None,
+        speeds: Optional[MotionSpeeds] = None,
+        collision_margin: float = 0.005,
+    ) -> Tuple[Diagram, Context]:
         """
         *Description*
 
-        Not available yet: planning the pick-and-place motions is still to be
-        added. Use ``add_cast_and_build()`` to build the scene, with the arm
-        holding its start configuration.
+        Plans the whole pick-and-place task and builds the production:
+
+        1. Plans the grasp (``plan_grasp()``) and the placement
+           (``plan_placement()``).
+        2. Adds the scene and the station.
+        3. Plans the arm's motion for each phase
+           (:py:func:`~brom_drake.productions.pick_and_place.phase_motions.plan_pick_and_place_motions`):
+           the planning algorithm for the moves to the pre-grasp and
+           pre-place configurations, straight lines near the object.
+        4. Adds the script (``build_script()``), which decides when each
+           phase starts, the conditions it checks, and a
+           ``PickAndPlaceDispenser`` that plays the active phase's motion.
+
+        Run it with ``run_until_finished()``, which also checks the
+        placement (``placement_success``).
+
+        *Parameters*
+
+        planning_algorithm: PlanningAlgorithm
+            Plans a collision-free path between two configurations, e.g.,
+            ``BidirectionalRRTConnectPlanner(production.arm, production.plant,
+            production.scene_graph).plan``. It is called after the plant is
+            finalized.
+
+        grasp_selection_algorithm: GraspSelectionAlgorithm
+            Takes the object's ObjectGeometry or ObjectDescription and returns
+            the gripper base's pose(s) relative to the object, grasp last.
+
+        with_watcher: bool, optional
+            Whether to add a DiagramWatcher, by default True.
+
+        watcher_options: DiagramWatcherOptions, optional
+            The watcher's options.
+
+        speeds: MotionSpeeds, optional
+            How fast the arm and gripper move, by default ``MotionSpeeds()``.
+
+        collision_margin: float, optional
+            The smallest clearance (m) from the scene along the planned
+            moves, by default 5 mm.
+
+        *Returns*
+
+        diagram: Diagram
+            The production's diagram.
+
+        diagram_context: Context
+            Its context.
 
         *Raises*
 
-        NotImplementedError
-            Always.
+        RuntimeError
+            If the arm cannot reach the grasp, no place pose works, or the
+            planning algorithm finds no path.
         """
-        raise NotImplementedError(
-            "WarehouseLogistics1 cannot plan the pick-and-place task yet. "
-            "Use add_cast_and_build() to build the scene with the arm holding "
-            "its start configuration."
+        self.plan_grasp(grasp_selection_algorithm)
+        self.plan_placement()
+
+        self.add_supporting_cast(hold_arm=False)
+
+        self.motion_plan = plan_pick_and_place_motions(
+            self,
+            self.grasp_plan,
+            self.placement_plan,
+            planning_algorithm,
+            speeds=speeds,
+            collision_margin=collision_margin,
         )
+        self.script = self.build_script()
+        self.add_pick_and_place_systems()
+
+        return self.build_production(
+            with_watcher=with_watcher, watcher_options=watcher_options
+        )
+
+    def build_script(self) -> WarehouseLogistics1Script:
+        """
+        *Description*
+
+        The production's script, with each state's timeout set from its
+        planned motion (see ``motion_plan``).
+        """
+        if self.motion_plan is None:
+            raise ValueError("Plan the motions first (easy_cast_and_build()).")
+        return WarehouseLogistics1Script(durations=self.motion_plan.durations)
+
+    def add_pick_and_place_systems(self):
+        """
+        *Description*
+
+        Adds the script's FSM, the conditions it checks
+        (``PickAndPlaceConditions``) and the ``PickAndPlaceDispenser``, and
+        connects them to the station.
+        """
+        builder = self.builder
+        station = self.station
+        plant: MultibodyPlant = self.plant
+        script: WarehouseLogistics1Script = self.script
+        pads = GRIPPER_FINGER_PADS[self.gripper_type]
+
+        self.script_fsm = builder.AddSystem(script.to_networkx_fsm())
+        self.script_fsm.set_name("pick_and_place_script")
+
+        self.conditions = builder.AddSystem(
+            PickAndPlaceConditions(
+                arm_targets={
+                    "pre_grasp": self.grasp_plan.q_approach[-2],
+                    "grasp": self.grasp_plan.q_grasp,
+                    "lift": self.grasp_plan.q_lift,
+                    "pre_place": self.placement_plan.q_pre_place,
+                    "place": self.placement_plan.q_place,
+                    "retreat": self.placement_plan.q_retreat,
+                },
+                object_body_index=self.object_body.index(),
+                gripper_base_body_index=plant.GetBodyByName(
+                    pads.base_link, station.gripper
+                ).index(),
+                X_GripperObject_grasp=self.grasp_plan.X_ObjectGripper_grasp.inverse(),
+                n_gripper_positions=plant.num_positions(station.gripper),
+                joint_tolerance=script.joint_tolerance,
+                rest_speed=script.rest_speed,
+                rest_duration=script.rest_duration,
+                gripper_still_speed=script.gripper_still_speed,
+                slip_limit=script.slip_limit,
+            )
+        )
+        self.conditions.set_name("pick_and_place_conditions")
+        builder.Connect(
+            station.GetOutputPort(f"{station.arm_port_prefix}_arm_position_measured"),
+            self.conditions.GetInputPort("arm_positions"),
+        )
+        for name in ("gripper_state", "body_poses", "body_spatial_velocities"):
+            builder.Connect(
+                station.GetOutputPort(name), self.conditions.GetInputPort(name)
+            )
+        for name in script.condition_ports:
+            builder.Connect(
+                self.conditions.GetOutputPort(name),
+                self.script_fsm.GetInputPort(name),
+            )
+
+        self.dispenser = builder.AddSystem(
+            PickAndPlaceDispenser(
+                {
+                    int(state): motion
+                    for state, motion in self.motion_plan.motions.items()
+                },
+                initial_state=int(PickAndPlaceScriptState.kSettling),
+            )
+        )
+        self.dispenser.set_name("pick_and_place_dispenser")
+        builder.Connect(
+            self.script_fsm.GetOutputPort("fsm_state"),
+            self.dispenser.GetInputPort("fsm_state"),
+        )
+        builder.Connect(
+            self.dispenser.GetOutputPort("desired_joint_positions"),
+            station.GetInputPort("desired_joint_positions"),
+        )
+        gripper_target_type_source = builder.AddSystem(
+            ConstantValueSource(AbstractValue.Make(GripperTarget.kPosition))
+        )
+        builder.Connect(
+            gripper_target_type_source.get_output_port(),
+            station.GetInputPort("gripper_target_type"),
+        )
+        builder.Connect(
+            self.dispenser.GetOutputPort("gripper_target"),
+            station.GetInputPort("gripper_target"),
+        )
+
+    # ------------------------------------------------------------------
+    # Running the task
+    # ------------------------------------------------------------------
+
+    def script_state(self, diagram_context: Context) -> PickAndPlaceScriptState:
+        """
+        *Description*
+
+        The script's state (as last read by the dispenser).
+        """
+        context = self.dispenser.GetMyContextFromRoot(diagram_context)
+        return PickAndPlaceScriptState(
+            int(context.get_discrete_state(self.dispenser.state_index).GetAtIndex(0))
+        )
+
+    @property
+    def failed_state(self) -> Optional[PickAndPlaceScriptState]:
+        """The state that timed out, if the script failed (else None)."""
+        log = self.dispenser.state_log
+        if len(log) >= 2 and log[-1][1] == PickAndPlaceScriptState.kFailed:
+            return PickAndPlaceScriptState(log[-2][1])
+        return None
+
+    def run_until_finished(
+        self,
+        simulator: Simulator,
+        timeout: Optional[float] = None,
+        step: float = 0.1,
+        max_rest_wait: float = 3.0,
+    ) -> bool:
+        """
+        *Description*
+
+        Advances the simulation until the script ends (``kDone`` or
+        ``kFailed``) and, after ``kDone``, until the object is at rest (or
+        ``max_rest_wait`` seconds have passed). Then checks the placement:
+        ``placement_success`` is True if the script reached ``kDone`` and the
+        object is at rest inside the placement region
+        (``PlacementRegion.placed``). The result and the object's final pose
+        are also recorded in the production's metadata.
+
+        *Parameters*
+
+        simulator: Simulator
+            A simulator of the production's diagram.
+
+        timeout: float, optional
+            The latest simulation time to stop at. By default, the sum of the
+            script's timeouts.
+
+        step: float, optional
+            How far (s) to advance between checks, by default 0.1.
+
+        max_rest_wait: float, optional
+            How long (s) to wait for the object to come to rest after
+            ``kDone``, by default 3.
+
+        *Returns*
+
+        placement_success: bool
+        """
+        context = simulator.get_mutable_context()
+        if timeout is None:
+            timeout = sum(
+                self.script.timeout(state)
+                for state in PickAndPlaceScriptState
+                if state
+                not in (PickAndPlaceScriptState.kDone, PickAndPlaceScriptState.kFailed)
+            )
+        terminal = (PickAndPlaceScriptState.kDone, PickAndPlaceScriptState.kFailed)
+        while (
+            context.get_time() < timeout and self.script_state(context) not in terminal
+        ):
+            simulator.AdvanceTo(context.get_time() + step)
+
+        region = self.placement_region
+        history = self.conditions.speed_history
+        if self.script_state(context) == PickAndPlaceScriptState.kDone:
+            t_done = context.get_time()
+            while context.get_time() < t_done + max_rest_wait and not region.at_rest(
+                history
+            ):
+                simulator.AdvanceTo(context.get_time() + step)
+
+        plant_context = self.plant.GetMyContextFromRoot(context)
+        X_WorldObject_final = self.plant.EvalBodyPoseInWorld(
+            plant_context, self.object_body
+        )
+        state = self.script_state(context)
+        self.placement_success = bool(
+            state == PickAndPlaceScriptState.kDone
+            and region.placed(X_WorldObject_final, history)
+        )
+        self.X_WorldObject_final = X_WorldObject_final
+        self._metadata["placement_success"] = self.placement_success
+        self._metadata["final_script_state"] = state.name
+        self._metadata["X_WorldObject_final"] = (
+            X_WorldObject_final.GetAsMatrix4().tolist()
+        )
+        self._metadata["script_state_log"] = [
+            (t, PickAndPlaceScriptState(s).name) for t, s in self.dispenser.state_log
+        ]
+        if self.failed_state is not None:
+            self._metadata["failed_state"] = self.failed_state.name
+        return self.placement_success
 
     def default_cameras(self) -> List[CameraSpec]:
         """
@@ -1054,3 +1417,4 @@ class _CollisionScene:
     context: Context
     fixtures: Set[ModelInstanceIndex]
     object_body: RigidBody
+    gripper_base: Optional[RigidBody] = None

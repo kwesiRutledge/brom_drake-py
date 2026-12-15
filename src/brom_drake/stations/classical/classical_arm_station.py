@@ -688,6 +688,17 @@ class ClassicalArmStation(Diagram):
             "query_object",
         )
 
+        # Export the poses and velocities of every body (used, e.g., by
+        # pick-and-place productions to watch the object)
+        self.builder.ExportOutput(
+            self.plant.get_body_poses_output_port(),
+            "body_poses",
+        )
+        self.builder.ExportOutput(
+            self.plant.get_body_spatial_velocities_output_port(),
+            "body_spatial_velocities",
+        )
+
         # Connect Meshcat, if desired
         if self.use_meshcat():
             self.ConnectToMeshcatVisualizer(port=self.meshcat_port_number)

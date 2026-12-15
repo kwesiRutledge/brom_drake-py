@@ -596,6 +596,24 @@ class MotionPlanningAndGraspingProduction(BaseProduction):
         # Save the performer
         self.performers.append(system)
 
+    def build_script(self):
+        """
+        *Description*
+
+        The production's script: a
+        :py:class:`~brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript`
+        that decides when each pick-and-place phase starts. Each production
+        builds its own, with its own conditions and tolerances.
+
+        *Raises*
+
+        NotImplementedError
+            Unless a subclass overrides it.
+        """
+        raise NotImplementedError(
+            f"{type(self).__name__} does not build a pick-and-place script."
+        )
+
     @property
     def goal_configuration(self) -> np.ndarray:
         """

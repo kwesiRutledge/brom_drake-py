@@ -390,7 +390,9 @@ class NetworkXFSM(LeafSystem):
                     # Update the output value
                     self.last_output_value[port_name_ii] = update_map_ii[s_t]
 
-                output.SetFrom(self.last_output_value[port_name_ii])
+                output.SetFromVector(
+                    np.asarray(self.last_output_value[port_name_ii], dtype=float)
+                )
 
             self.output_functions[port_name_ii] = dummy_output_function_ii
 

@@ -288,14 +288,14 @@ class WarehouseLogistics1ConstructionTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, message):
                     WarehouseLogistics1(meshcat_port_number=None, **kwargs)
 
-    def test_planning_not_available_yet1(self):
+    def test_script_needs_a_motion_plan1(self):
         """
-        This test verifies that easy_cast_and_build says that planning is not
-        available yet, instead of failing somewhere inside the base class.
+        This test verifies that build_script says the motions must be planned
+        first (by easy_cast_and_build), since its timeouts come from them.
         """
         production = WarehouseLogistics1(meshcat_port_number=None)
-        with self.assertRaisesRegex(NotImplementedError, "add_cast_and_build"):
-            production.easy_cast_and_build(lambda q0, q1, f: None)
+        with self.assertRaisesRegex(ValueError, "easy_cast_and_build"):
+            production.build_script()
 
     def test_id_and_cameras1(self):
         """

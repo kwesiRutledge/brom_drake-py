@@ -1,0 +1,150 @@
+"""
+Description
+-----------
+Full runs of WarehouseLogistics1: with a top-down grasp of the sugar box,
+every arm's script ends in kDone with the box at rest in the placement
+region (placement_success). An obstacle the plan does not know about, which
+blocks the arm on its way to the pre-grasp configuration, makes the script
+fail in kPreGrasp.
+"""
+
+import unittest
+
+import numpy as np
+from pydrake.all import RigidTransform, Simulator
+
+# Internal Imports
+from brom_drake.motion_planning.algorithms.rrt.bidirectional_connect import (
+    BidirectionalRRTConnectPlanner,
+    BidirectionalRRTConnectPlannerConfig,
+)
+from brom_drake.productions.pick_and_place import WarehouseLogistics1
+from brom_drake.productions.types.pick_and_place import PickAndPlaceScriptState
+from brom_drake.stations.classical import ArmChoice
+
+from grasp_to_arm_test import top_down_grasp
+
+S = PickAndPlaceScriptState
+
+
+def build_and_run(production: WarehouseLogistics1):
+    planner = BidirectionalRRTConnectPlanner(
+        production.arm,
+        production.plant,
+        production.scene_graph,
+        config=BidirectionalRRTConnectPlannerConfig(random_seed=23),
+    )
+    diagram, diagram_context = production.easy_cast_and_build(
+        planner.plan, top_down_grasp, with_watcher=False
+    )
+    simulator = Simulator(diagram, diagram_context)
+    success = production.run_until_finished(simulator)
+    return success, diagram_context
+
+
+class BlockedWarehouseLogistics1(WarehouseLogistics1):
+    """
+    Adds a plate over the tote to the simulated scene only (not to the copy
+    the plans are checked in), where the gripper must pass to reach the
+    pre-grasp configuration.
+    """
+
+    def add_placement_region_marker(self, plant=None):
+        index = super().add_placement_region_marker(plant)
+        if plant is None or plant is self.plant:
+            self.add_fixture(
+                "blocker",
+                RigidTransform([*self.conveyor_center_xy, 1.0]),
+                [((0.4, 0.3, 0.02), RigidTransform())],
+                color=[0.8, 0.1, 0.1, 1.0],
+            )
+        return index
+
+
+class WarehouseLogistics1RunTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.runs = {}
+        for arm in ArmChoice:
+            production = WarehouseLogistics1(arm=arm, meshcat_port_number=None)
+            success, context = build_and_run(production)
+            cls.runs[arm] = (production, success, context)
+
+    def test_every_arm_places_the_box1(self):
+        """
+        Every arm's script ends in kDone, and the box comes to rest inside
+        the placement region.
+        """
+        for arm, (production, success, context) in self.runs.items():
+            with self.subTest(arm=arm):
+                self.assertTrue(success)
+                self.assertEqual(production.script_state(context), S.kDone)
+                self.assertIsNone(production.failed_state)
+                self.assertTrue(
+                    production.placement_region.contains(production.X_WorldObject_final)
+                )
+                # It was set down upright, as planned
+                self.assertTrue(
+                    production.X_WorldObject_final.rotation().IsNearlyEqualTo(
+                        production.placement_plan.X_WorldObject_place.rotation(), 0.05
+                    )
+                )
+
+    def test_every_state_is_visited_in_order1(self):
+        """
+        The script visits every state once, in order, and each state lasts
+        less than its timeout.
+        """
+        for arm, (production, _, _) in self.runs.items():
+            with self.subTest(arm=arm):
+                log = production.dispenser.state_log
+                self.assertEqual([s for _, s in log], [s for s in S if s != S.kFailed])
+                for (t0, state), (t1, _) in zip(log[:-1], log[1:]):
+                    self.assertLess(t1 - t0, production.script.timeout(S(state)))
+
+    def test_metadata_records_the_result1(self):
+        """
+        The metadata records the result and the states the script visited.
+        """
+        for arm, (production, _, _) in self.runs.items():
+            with self.subTest(arm=arm):
+                metadata = production._metadata
+                self.assertTrue(metadata["placement_success"])
+                self.assertEqual(metadata["final_script_state"], "kDone")
+                self.assertEqual(metadata["script_state_log"][-1][1], "kDone")
+                self.assertNotIn("failed_state", metadata)
+
+    def test_script_graph1(self):
+        """
+        The script's FSM has a condition edge out of each state from
+        kSettling to kPostPlace, and a timeout edge out of each of them.
+        """
+        production, _, _ = self.runs[ArmChoice.kUR10e]
+        graph = production.script.to_networkx_graph()
+        priorities = sorted(d["priority"] for _, _, d in graph.edges(data=True))
+        self.assertEqual(priorities, [0] * 9 + [1] * 9)
+
+
+class WarehouseLogistics1BlockedRunTest(unittest.TestCase):
+    def test_blocked_arm_fails_in_pre_grasp1(self):
+        """
+        When the arm cannot reach the pre-grasp configuration, the script
+        times out in kPreGrasp, ends in kFailed, and the placement fails.
+        """
+        production = BlockedWarehouseLogistics1(
+            arm=ArmChoice.kUR10e, meshcat_port_number=None
+        )
+        success, context = build_and_run(production)
+        self.assertFalse(success)
+        self.assertEqual(production.script_state(context), S.kFailed)
+        self.assertEqual(production.failed_state, S.kPreGrasp)
+        self.assertEqual(production._metadata["failed_state"], "kPreGrasp")
+        t_pre_grasp = production.dispenser.state_log[1][0]
+        t_failed = production.dispenser.state_log[-1][0]
+        self.assertAlmostEqual(
+            t_failed - t_pre_grasp, production.script.timeout(S.kPreGrasp), delta=0.01
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
