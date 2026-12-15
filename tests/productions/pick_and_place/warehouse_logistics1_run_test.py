@@ -38,7 +38,9 @@ def build_and_run(production: WarehouseLogistics1):
         planner.plan, top_down_grasp, with_watcher=False
     )
     simulator = Simulator(diagram, diagram_context)
-    success = production.run_until_finished(simulator)
+    production.add_termination_monitor(simulator)
+    simulator.AdvanceTo(production.time_limit)
+    success = production.evaluate_placement(diagram_context)
     return success, diagram_context
 
 
@@ -90,6 +92,21 @@ class WarehouseLogistics1RunTest(unittest.TestCase):
                     )
                 )
 
+    def test_simulation_stops_when_the_run_is_over1(self):
+        """
+        The termination monitor stops the simulation once the box is at rest
+        after kDone: well before the time limit, and within max_rest_wait of
+        kDone.
+        """
+        for arm, (production, _, context) in self.runs.items():
+            with self.subTest(arm=arm):
+                t_done = production.dispenser.state_log[-1][0]
+                t_end = context.get_time()
+                self.assertTrue(production.is_finished(context))
+                self.assertLess(t_end, production.time_limit)
+                self.assertGreaterEqual(t_end, t_done)
+                self.assertLessEqual(t_end, t_done + production.max_rest_wait + 0.01)
+
     def test_every_state_is_visited_in_order1(self):
         """
         The script visits every state once, in order, and each state lasts
@@ -138,6 +155,9 @@ class WarehouseLogistics1BlockedRunTest(unittest.TestCase):
         self.assertFalse(success)
         self.assertEqual(production.script_state(context), S.kFailed)
         self.assertEqual(production.failed_state, S.kPreGrasp)
+        # The monitor stopped the simulation when the script failed
+        t_failed = production.dispenser.state_log[-1][0]
+        self.assertLess(context.get_time() - t_failed, 0.01)
         self.assertEqual(production._metadata["failed_state"], "kPreGrasp")
         t_pre_grasp = production.dispenser.state_log[1][0]
         t_failed = production.dispenser.state_log[-1][0]

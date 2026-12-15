@@ -28,7 +28,8 @@ configurations that reach it::
 
 ``easy_cast_and_build()`` does all of this, plans the arm's motion for each
 phase, and adds a script that starts each phase when the previous one is
-done. ``run_until_finished()`` runs it and checks the placement::
+done. Give the simulator the production's termination monitor, so it stops
+when the script ends, then check the placement::
 
     planner = BidirectionalRRTConnectPlanner(
         production.arm, production.plant, production.scene_graph
@@ -37,7 +38,9 @@ done. ``run_until_finished()`` runs it and checks the placement::
         planner.plan, top_down_grasp, with_watcher=False
     )
     simulator = Simulator(diagram, diagram_context)
-    production.run_until_finished(simulator)  # placement_success
+    production.add_termination_monitor(simulator)
+    simulator.AdvanceTo(production.time_limit)
+    production.evaluate_placement(diagram_context)  # placement_success
 
 ``add_cast_and_build()`` builds the scene alone, with the arm holding its
 start configuration and the gripper open.
@@ -56,6 +59,7 @@ from pydrake.all import (
     Context,
     CoulombFriction,
     Diagram,
+    EventStatus,
     HPolyhedron,
     ModelInstanceIndex,
     MultibodyPlant,
@@ -146,6 +150,12 @@ DEFAULT_OBJECT_ORIENTATIONS: Dict[str, RotationMatrix] = {
 }
 
 _FIXTURE_FRICTION = CoulombFriction(static_friction=0.7, dynamic_friction=0.5)
+
+#: The script states a run ends in
+TERMINAL_SCRIPT_STATES = (
+    PickAndPlaceScriptState.kDone,
+    PickAndPlaceScriptState.kFailed,
+)
 
 
 class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction):
@@ -379,7 +389,7 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         self.grasp_plan: Optional[GraspPlan] = None
         self.placement_plan: Optional[PlacementPlan] = None
 
-        # Filled in by easy_cast_and_build() and run_until_finished()
+        # Filled in by easy_cast_and_build() and evaluate_placement()
         self.motion_plan: Optional[PickAndPlaceMotionPlan] = None
         self.script: Optional[WarehouseLogistics1Script] = None
         self.script_fsm = None
@@ -387,6 +397,10 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         self.dispenser: Optional[PickAndPlaceDispenser] = None
         self.placement_success: Optional[bool] = None
         self.X_WorldObject_final: Optional[RigidTransform] = None
+
+        # How long (s) is_finished() waits for the object to come to rest
+        # after kDone
+        self.max_rest_wait = 3.0
 
         # The object and its placement region (stored only in the target)
         self.target = PickAndPlaceTargetDescription(
@@ -1060,8 +1074,9 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
            phase starts, the conditions it checks, and a
            ``PickAndPlaceDispenser`` that plays the active phase's motion.
 
-        Run it with ``run_until_finished()``, which also checks the
-        placement (``placement_success``).
+        Run it with :py:meth:`add_termination_monitor` and
+        ``simulator.AdvanceTo(production.time_limit)``, then check the
+        placement with :py:meth:`evaluate_placement`.
 
         *Parameters*
 
@@ -1241,77 +1256,111 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             return PickAndPlaceScriptState(log[-2][1])
         return None
 
-    def run_until_finished(
-        self,
-        simulator: Simulator,
-        timeout: Optional[float] = None,
-        step: float = 0.1,
-        max_rest_wait: float = 3.0,
-    ) -> bool:
+    @property
+    def time_limit(self) -> float:
         """
         *Description*
 
-        Advances the simulation until the script ends (``kDone`` or
-        ``kFailed``) and, after ``kDone``, until the object is at rest (or
-        ``max_rest_wait`` seconds have passed). Then checks the placement:
-        ``placement_success`` is True if the script reached ``kDone`` and the
-        object is at rest inside the placement region
-        (``PlacementRegion.placed``). The result and the object's final pose
-        are also recorded in the production's metadata.
+        The latest simulation time a run of the script can need: the sum of
+        the timeouts of every state that can time out, plus
+        ``max_rest_wait``. Advance the simulator to this time after
+        :py:meth:`add_termination_monitor`, and the simulation stops as soon
+        as the script ends.
+        """
+        return (
+            sum(
+                self.script.timeout(state)
+                for state in PickAndPlaceScriptState
+                if state not in TERMINAL_SCRIPT_STATES
+            )
+            + self.max_rest_wait
+        )
+
+    def is_finished(self, diagram_context: Context) -> bool:
+        """
+        *Description*
+
+        True when a run is over: the script failed (``kFailed``), or it
+        reached ``kDone`` and the object is at rest (or ``max_rest_wait``
+        seconds have passed since ``kDone``).
+        """
+        state = self.script_state(diagram_context)
+        if state == PickAndPlaceScriptState.kFailed:
+            return True
+        if state != PickAndPlaceScriptState.kDone:
+            return False
+        t_done = self.dispenser.state_log[-1][0]
+        return (
+            self.placement_region.at_rest(self.conditions.speed_history)
+            or diagram_context.get_time() >= t_done + self.max_rest_wait
+        )
+
+    def add_termination_monitor(self, simulator: Simulator) -> None:
+        """
+        *Description*
+
+        Gives the simulator a monitor that ends the simulation when the run
+        is over (:py:meth:`is_finished`), so ``simulator.AdvanceTo()``
+        returns early. This replaces any monitor the simulator already had.
+
+        *Usage*
+
+        ::
+
+            simulator = Simulator(diagram, diagram_context)
+            production.add_termination_monitor(simulator)
+            simulator.AdvanceTo(production.time_limit)
+            production.evaluate_placement(diagram_context)
 
         *Parameters*
 
         simulator: Simulator
             A simulator of the production's diagram.
+        """
+        diagram = simulator.get_system()
 
-        timeout: float, optional
-            The latest simulation time to stop at. By default, the sum of the
-            script's timeouts.
+        def monitor(diagram_context: Context) -> EventStatus:
+            if self.is_finished(diagram_context):
+                state = self.script_state(diagram_context)
+                return EventStatus.ReachedTermination(
+                    diagram, f"The pick-and-place script ended in {state.name}."
+                )
+            return EventStatus.Succeeded()
 
-        step: float, optional
-            How far (s) to advance between checks, by default 0.1.
+        simulator.set_monitor(monitor)
 
-        max_rest_wait: float, optional
-            How long (s) to wait for the object to come to rest after
-            ``kDone``, by default 3.
+    def evaluate_placement(self, diagram_context: Context) -> bool:
+        """
+        *Description*
+
+        Checks the placement at the context's time. ``placement_success`` is
+        True if the script reached ``kDone`` and the object is at rest
+        inside the placement region (``PlacementRegion.placed``). Also sets
+        ``X_WorldObject_final``, and records the result, the object's final
+        pose and the states the script visited in the production's metadata.
+
+        *Parameters*
+
+        diagram_context: Context
+            The context of the production's diagram, after the simulation.
 
         *Returns*
 
         placement_success: bool
         """
-        context = simulator.get_mutable_context()
-        if timeout is None:
-            timeout = sum(
-                self.script.timeout(state)
-                for state in PickAndPlaceScriptState
-                if state
-                not in (PickAndPlaceScriptState.kDone, PickAndPlaceScriptState.kFailed)
-            )
-        terminal = (PickAndPlaceScriptState.kDone, PickAndPlaceScriptState.kFailed)
-        while (
-            context.get_time() < timeout and self.script_state(context) not in terminal
-        ):
-            simulator.AdvanceTo(context.get_time() + step)
-
-        region = self.placement_region
-        history = self.conditions.speed_history
-        if self.script_state(context) == PickAndPlaceScriptState.kDone:
-            t_done = context.get_time()
-            while context.get_time() < t_done + max_rest_wait and not region.at_rest(
-                history
-            ):
-                simulator.AdvanceTo(context.get_time() + step)
-
-        plant_context = self.plant.GetMyContextFromRoot(context)
+        plant_context = self.plant.GetMyContextFromRoot(diagram_context)
         X_WorldObject_final = self.plant.EvalBodyPoseInWorld(
             plant_context, self.object_body
         )
-        state = self.script_state(context)
+        state = self.script_state(diagram_context)
         self.placement_success = bool(
             state == PickAndPlaceScriptState.kDone
-            and region.placed(X_WorldObject_final, history)
+            and self.placement_region.placed(
+                X_WorldObject_final, self.conditions.speed_history
+            )
         )
         self.X_WorldObject_final = X_WorldObject_final
+
         self._metadata["placement_success"] = self.placement_success
         self._metadata["final_script_state"] = state.name
         self._metadata["X_WorldObject_final"] = (
@@ -1322,6 +1371,8 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         ]
         if self.failed_state is not None:
             self._metadata["failed_state"] = self.failed_state.name
+        else:
+            self._metadata.pop("failed_state", None)
         return self.placement_success
 
     def default_cameras(self) -> List[CameraSpec]:
