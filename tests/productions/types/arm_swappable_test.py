@@ -191,6 +191,45 @@ class KinematicsTest(unittest.TestCase):
                 self.assert_round_trip(production, X_WorldTarget, "end_effector", q=q)
                 self.assertLess(np.max(np.abs(q - q_reference)), 0.2)
 
+    def test_answer_turned_toward_seed1(self):
+        """
+        This test verifies that a seeded answer is turned by whole turns
+        toward the seed, within the joint limits. The UR10e's joints allow
+        +/- 2 pi, so a solver answer can be a full turn from the seed with the
+        same pose; the Gen3's +/- pi limits leave no room for a turn.
+        """
+        ur10e = ArmProduction(ArmChoice.kUR10e)
+        lower = -2.0 * np.pi * np.ones(6)
+        upper = +2.0 * np.pi * np.ones(6)
+        q_seed = np.array([-1.89, -1.7, 2.2, -2.0, -1.57, -1.89])
+        q_answer = q_seed + np.array([2.0 * np.pi, 0.1, 0.0, 0.0, -2.0 * np.pi, 0.0])
+        q = ur10e._turned_toward(q_answer, q_seed, lower, upper)
+        np.testing.assert_allclose(q, q_seed + [0.0, 0.1, 0.0, 0.0, 0.0, 0.0])
+        # Same pose
+        self.assertTrue(
+            ur10e.solve_forward_kinematics_problem_for_arm(q).IsNearlyEqualTo(
+                ur10e.solve_forward_kinematics_problem_for_arm(q_answer), 1e-9
+            )
+        )
+
+        # A turn that would leave the limits is not made
+        gen3 = ArmProduction(ArmChoice.kKinovaGen3_6dof)
+        limits = np.array(ARM_SPECS[ArmChoice.kKinovaGen3_6dof].joint_limits)
+        q_answer = np.array([3.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+        q_seed = np.array([-3.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+        np.testing.assert_array_equal(
+            gen3._turned_toward(q_answer, q_seed, -limits, limits), q_answer
+        )
+
+        # Through solve_pose_ik_problem: a seed one turn away gives an answer
+        # within half a turn of it, on every joint
+        q_reference = reference_configuration(ArmChoice.kUR10e)
+        X = ur10e.solve_forward_kinematics_problem_for_arm(q_reference)
+        q_far_seed = q_reference.copy()
+        q_far_seed[0] += 2.0 * np.pi if q_far_seed[0] < 0 else -2.0 * np.pi
+        q = ur10e.solve_pose_ik_problem(X, q_seed=q_far_seed)
+        self.assertLessEqual(np.max(np.abs(q - q_far_seed)), np.pi)
+
     def test_unreachable_pose_raises1(self):
         """
         This test verifies that a pose out of the arm's reach raises a

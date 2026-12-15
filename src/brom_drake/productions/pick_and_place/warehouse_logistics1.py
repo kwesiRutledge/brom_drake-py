@@ -12,8 +12,14 @@ coordinates when the arm changes::
     production = WarehouseLogistics1(arm=ArmChoice.kKinovaGen3_7dof)  # or "ur10e"
     diagram, diagram_context = production.add_cast_and_build(with_watcher=False)
 
-Planning and running the pick-and-place task come in later versions; for now
-the arm holds its start configuration with the gripper open.
+The grasp comes from a grasp selection algorithm (the same kind GraspSelection1
+takes), turned into arm configurations by ``plan_grasp()``::
+
+    grasp_plan = production.plan_grasp(top_down_grasp)
+    grasp_plan.q_grasp, grasp_plan.q_lift
+
+Planning and running the motions come in later versions; for now the arm
+holds its start configuration with the gripper open.
 """
 
 from pathlib import Path
@@ -42,7 +48,16 @@ from pydrake.all import (
 # Internal Imports
 from brom_drake.control import GripperTarget
 from brom_drake.productions.grasping.object_description import ObjectGeometry
+from brom_drake.productions.grasping.grasp_selection_algorithm import (
+    GraspSelectionAlgorithm,
+)
 from brom_drake.productions.ids import ProductionID
+from brom_drake.productions.pick_and_place.grasp_to_arm import (
+    DEFAULT_LIFT_HEIGHT,
+    DEFAULT_PRE_GRASP_DISTANCE,
+    GraspPlan,
+    plan_grasp_for_arm,
+)
 from brom_drake.productions.types.arm_swappable import ArmSwappableMixin
 from brom_drake.productions.types.base.base import BaseProduction
 from brom_drake.productions.types.pick_and_place.mp_and_grasping import (
@@ -181,6 +196,7 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         pedestal_position: Optional[Sequence[float]] = None,
         pedestal_yaw: float = 0.0,
         X_WorldObject: Optional[RigidTransform] = None,
+        grasp_gripper_command: Optional[Sequence[float]] = None,
         gripper_type: GripperType = GripperType.Robotiq_2f_85,
         time_step: float = 1e-3,
         meshcat_port_number: Optional[int] = 7001,
@@ -215,6 +231,11 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             The object's pose at the start. By default (None), the object is
             centered in the tote, resting on its floor (see
             ``DEFAULT_OBJECT_ORIENTATIONS`` for its orientation).
+
+        grasp_gripper_command: Sequence[float], optional
+            The gripper command that closes the gripper on the object, from 0
+            (open) to 1 (closed). By default (None), ``[0.7]``, as in
+            GraspSelection1.
 
         gripper_type: GripperType, optional
             The gripper on the arm, by default the Robotiq 2F-85.
@@ -292,6 +313,11 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             if X_WorldObject is None
             else RigidTransform(X_WorldObject)
         )
+        self.grasp_gripper_command = np.array(
+            [0.7] if grasp_gripper_command is None else grasp_gripper_command,
+            dtype=float,
+        )
+        self.grasp_plan: Optional[GraspPlan] = None
         self.target = PickAndPlaceTargetDescription(
             file_path=Path(self.resolved_path_to_object),
             goal_region=self.placement_region_box(),
@@ -663,6 +689,54 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
     # Production interface
     # ------------------------------------------------------------------
 
+    def plan_grasp(
+        self,
+        grasp_selection_algorithm: GraspSelectionAlgorithm,
+        lift_height: float = DEFAULT_LIFT_HEIGHT,
+        pre_grasp_distance: float = DEFAULT_PRE_GRASP_DISTANCE,
+    ) -> GraspPlan:
+        """
+        *Description*
+
+        Turns the grasp selection algorithm's grasp into arm configurations
+        for this production's arm (see
+        :py:func:`~brom_drake.productions.pick_and_place.grasp_to_arm.plan_grasp_for_arm`),
+        starting from the start configuration, and saves the plan as
+        ``grasp_plan``.
+
+        *Parameters*
+
+        grasp_selection_algorithm: GraspSelectionAlgorithm
+            Takes the object's ObjectGeometry or ObjectDescription and returns
+            the gripper base's pose(s) relative to the object, grasp last.
+
+        lift_height: float, optional
+            How far above the grasp the lift pose is, by default 0.15 m.
+
+        pre_grasp_distance: float, optional
+            How far back along the gripper's approach axis the automatic
+            pre-grasp pose is, if the algorithm returns only the grasp pose,
+            by default 0.10 m.
+
+        *Returns*
+
+        grasp_plan: GraspPlan
+            The grasp and the arm's configurations for it.
+
+        *Raises*
+
+        RuntimeError
+            If the arm cannot reach one of the poses (the message names the
+            arm, the pose and its position).
+        """
+        self.grasp_plan = plan_grasp_for_arm(
+            self,
+            grasp_selection_algorithm,
+            lift_height=lift_height,
+            pre_grasp_distance=pre_grasp_distance,
+        )
+        return self.grasp_plan
+
     def easy_cast_and_build(self, *args, **kwargs) -> Tuple[Diagram, Context]:
         """
         *Description*
@@ -728,6 +802,16 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         self._metadata["X_WorldObject"] = self.X_WorldObject.GetAsMatrix4().tolist()
         self._metadata["start_configuration"] = self.start_configuration.tolist()
         self._metadata["start_pose"] = self.start_pose.GetAsMatrix4().tolist()
+        self._metadata["grasp_gripper_command"] = self.grasp_gripper_command.tolist()
+        if self.grasp_plan is not None:
+            self._metadata["grasp_plan"] = {
+                "X_ObjectGripper_trajectory": [
+                    X.GetAsMatrix4().tolist()
+                    for X in self.grasp_plan.X_ObjectGripper_trajectory
+                ],
+                "q_approach": [q.tolist() for q in self.grasp_plan.q_approach],
+                "q_lift": self.grasp_plan.q_lift.tolist(),
+            }
         self._metadata["robot_model"] = summarize_model_instance_with_dict(
             plant=self.plant,
             model_instance=self.robot_model_index,

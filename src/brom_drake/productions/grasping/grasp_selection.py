@@ -1,5 +1,4 @@
 from importlib import resources as impresources
-import inspect
 from typing import Callable, List, Optional, Tuple, Union
 from brom_drake.watchers.diagram_watcher.diagram_watcher_options import (
     DiagramWatcherOptions,
@@ -98,11 +97,12 @@ from .object_description import ObjectDescription, ObjectGeometry, lowest_z_of_s
 from .phases import GraspSelection1Phase
 from .script import Script as GraspSelection1Script
 
-GraspSelectionOutput = Union[List[RigidTransform], RigidTransform]
-GraspSelectionAlgorithm = Union[
-    Callable[[ObjectGeometry], GraspSelectionOutput],
-    Callable[[ObjectDescription], GraspSelectionOutput],
-]
+from .grasp_selection_algorithm import (  # noqa: F401 (re-exported)
+    GraspSelectionAlgorithm,
+    GraspSelectionOutput,
+    check_grasp_selection_output,
+    create_input_for_grasp_selection_algorithm,
+)
 
 
 class GraspSelection1(BasicGraspingDebuggingProduction):
@@ -1100,31 +1100,13 @@ class GraspSelection1(BasicGraspingDebuggingProduction):
         X_ObjectGripper_trajectory: List[RigidTransform]
             The trajectory of the Gripper Frame that will be used in the production.
         """
-        # Setup
-        algorithm_input = self.create_input_for_grasp_selection_algorithm(
-            grasp_selection_algorithm
-        )
-        algorithm_output = grasp_selection_algorithm(algorithm_input)
-
-        # Convert the output into a list of poses
-        if isinstance(algorithm_output, RigidTransform):
-            X_ObjectGripper_trajectory = [algorithm_output]
-        else:
-            X_ObjectGripper_trajectory = list(algorithm_output)
-
-        # Check the output
-        if len(X_ObjectGripper_trajectory) == 0:
-            raise ValueError(
-                "The grasp selection algorithm returned an empty trajectory! "
-                + "It should return at least one RigidTransform."
-            )
-
-        for ii, X_i in enumerate(X_ObjectGripper_trajectory):
-            if not isinstance(X_i, RigidTransform):
-                raise TypeError(
-                    f"Element {ii} of the grasp selection algorithm's output has type {type(X_i)}; "
-                    + "expected RigidTransform."
+        X_ObjectGripper_trajectory = check_grasp_selection_output(
+            grasp_selection_algorithm(
+                self.create_input_for_grasp_selection_algorithm(
+                    grasp_selection_algorithm
                 )
+            )
+        )
 
         # Save the trajectory and the algorithm in the production
         self.X_ObjectGripper_trajectory = X_ObjectGripper_trajectory
@@ -1154,32 +1136,9 @@ class GraspSelection1(BasicGraspingDebuggingProduction):
             The geometry of this production's object if the algorithm's first parameter is
             hinted as ObjectGeometry. Otherwise, the description of this production's object.
         """
-        # Find the type that the algorithm asks for
-        parameters = list(
-            inspect.signature(
-                grasp_selection_algorithm, eval_str=True
-            ).parameters.values()
+        return create_input_for_grasp_selection_algorithm(
+            grasp_selection_algorithm, self.path_to_object
         )
-        requested_type = (
-            parameters[0].annotation if len(parameters) > 0 else inspect.Parameter.empty
-        )
-
-        if requested_type not in (
-            ObjectGeometry,
-            ObjectDescription,
-            inspect.Parameter.empty,
-        ):
-            raise TypeError(
-                "The first parameter of the grasp selection algorithm must be hinted as "
-                + f"ObjectGeometry or ObjectDescription (or have no hint); received {requested_type}."
-            )
-
-        # Create the input
-        description = ObjectDescription.from_model_file(self.path_to_object)
-        if requested_type is ObjectGeometry:
-            return description.geometry
-
-        return description
 
     def easy_cast_and_build(
         self,
