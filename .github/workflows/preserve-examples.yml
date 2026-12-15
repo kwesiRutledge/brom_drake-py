@@ -28,6 +28,12 @@ jobs:
               raise FileNotFoundError("examples directory not found")
 
             examples = sorted(str(p) for p in examples_root.rglob("*.py"))
+
+            # The catalog's starter scripts (shipped in the package) run headless too.
+            starters_root = Path("src/brom_drake/productions/starters")
+            examples += sorted(
+              str(p) for p in starters_root.glob("*.py") if p.name != "__init__.py"
+            )
             matrix = {"example_location": examples}
             matrix_json = json.dumps(matrix)
 
