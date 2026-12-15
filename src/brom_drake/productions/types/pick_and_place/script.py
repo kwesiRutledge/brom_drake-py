@@ -139,6 +139,12 @@ _STATE_PHASES = {
 }
 
 
+#: The priorities of a PickAndPlaceScript's edges (lower numbers are taken first)
+FAILURE_PRIORITY = 0
+CONDITION_PRIORITY = 1
+TIMEOUT_PRIORITY = 2
+
+
 @dataclass
 class ScriptEdge:
     """
@@ -177,11 +183,19 @@ class PickAndPlaceScript:
     Each state starts when its edge's conditions hold; those conditions are
     computed outside the FSM (by ``PickAndPlaceConditions``) and arrive as
     boolean inputs. Every non-terminal state also has a timeout edge to
-    ``kFailed`` (priority 1), so if both hold in the same step, the condition
-    edge (priority 0) wins.
+    ``kFailed``. While the object is carried (``kPostGrasp``, ``kPrePlace``
+    and ``kPlace``), a failure edge also leads to ``kFailed`` as soon as the
+    object is no longer in the gripper (see ``failure_edges()``).
+
+    If several edges hold in the same step, the FSM takes the one with the
+    lowest priority: failure edges (``FAILURE_PRIORITY``, 0) before the
+    condition edges (``CONDITION_PRIORITY``, 1), and those before the
+    timeouts (``TIMEOUT_PRIORITY``, 2). Two states can be joined by several
+    edges (a timeout and a failure edge both lead to ``kFailed``), so the
+    graph is an ``nx.MultiDiGraph``.
 
     Subclasses (one per production) choose the conditions by overriding
-    ``edges()``.
+    ``edges()`` and ``failure_edges()``.
 
     *Attributes*
 
@@ -238,6 +252,22 @@ class PickAndPlaceScript:
             ScriptEdge(S.kPostPlace, S.kDone, ["reached_retreat"]),
         ]
 
+    def failure_edges(self) -> List[ScriptEdge]:
+        """
+        *Description*
+
+        The edges to ``kFailed`` that fire on a condition rather than a
+        timeout. By default the run fails if the object leaves the gripper
+        while it is carried: the ``object_dropped`` port of
+        ``PickAndPlaceConditions``, checked in ``kPostGrasp``, ``kPrePlace``
+        and ``kPlace``.
+        """
+        S = PickAndPlaceScriptState
+        return [
+            ScriptEdge(state, S.kFailed, ["object_dropped"])
+            for state in (S.kPostGrasp, S.kPrePlace, S.kPlace)
+        ]
+
     def timeout(self, state: PickAndPlaceScriptState) -> float:
         """The time (s) after which ``state`` fails."""
         if state == PickAndPlaceScriptState.kSettling:
@@ -255,27 +285,30 @@ class PickAndPlaceScript:
     def condition_ports(self) -> List[str]:
         """Every condition port the edges use, in order."""
         names = []
-        for edge in self.edges():
+        for edge in self.edges() + self.failure_edges():
             for name in edge.condition_ports:
                 if name not in names:
                     names.append(name)
         return names
 
-    def to_networkx_graph(self) -> nx.DiGraph:
+    def to_networkx_graph(self) -> nx.MultiDiGraph:
         """
         *Description*
 
         The script as a graph for NetworkXFSM. Each node outputs ``phase``
-        (the ``PickAndPlacePhase`` value, or 0 outside the phases).
+        (the ``PickAndPlacePhase`` value, or 0 outside the phases). Each edge
+        has a ``priority`` (see the class description).
         """
-        graph = nx.DiGraph()
+        graph = nx.MultiDiGraph()
         for state in PickAndPlaceScriptState:
             graph.add_node(
                 state.value,
                 outputs=[FSMOutputDefinition("phase", np.array([state.phase_output]))],
             )
 
-        for edge in self.edges():
+        edges = [(edge, CONDITION_PRIORITY) for edge in self.edges()]
+        edges += [(edge, FAILURE_PRIORITY) for edge in self.failure_edges()]
+        for edge, priority in edges:
             conditions = [
                 FSMTransitionCondition(
                     input_port_name=name,
@@ -289,7 +322,10 @@ class PickAndPlaceScript:
                     FSMTransitionCondition.ForAfterThisManySeconds(float(edge.wait))
                 )
             graph.add_edge(
-                edge.src.value, edge.dst.value, conditions=conditions, priority=0
+                edge.src.value,
+                edge.dst.value,
+                conditions=conditions,
+                priority=priority,
             )
 
         for state in PickAndPlaceScriptState:
@@ -306,7 +342,7 @@ class PickAndPlaceScript:
                         float(self.timeout(state))
                     )
                 ],
-                priority=1,
+                priority=TIMEOUT_PRIORITY,
             )
         return graph
 

@@ -5,13 +5,14 @@ Full runs of WarehouseLogistics1: with a top-down grasp of the sugar box,
 every arm's script ends in kDone with the box at rest in the placement
 region (placement_success). An obstacle the plan does not know about, which
 blocks the arm on its way to the pre-grasp configuration, makes the script
-fail in kPreGrasp.
+fail in kPreGrasp. Opening the gripper partway through the carry drops the
+box, and makes the script fail in kPrePlace.
 """
 
 import unittest
 
 import numpy as np
-from pydrake.all import RigidTransform, Simulator
+from pydrake.all import PiecewisePolynomial, RigidTransform, Simulator
 
 # Internal Imports
 from brom_drake.productions.pick_and_place import (
@@ -59,6 +60,25 @@ class BlockedWarehouseLogistics1(WarehouseLogistics1):
                 color=[0.8, 0.1, 0.1, 1.0],
             )
         return index
+
+
+class DroppingWarehouseLogistics1(WarehouseLogistics1):
+    """
+    Opens the gripper partway through the carrying move (kPrePlace), so that
+    the box falls out while the arm goes on to the shelf.
+    """
+
+    #: When (s after kPrePlace starts) the gripper starts to open
+    t_open = 1.0
+
+    def add_pick_and_place_systems(self):
+        motion = self.motion_plan.motions[S.kPrePlace]
+        closed = float(motion.gripper_at(0.0)[0])
+        assert self.t_open + 0.3 < motion.duration
+        motion.gripper_trajectory = PiecewisePolynomial.FirstOrderHold(
+            [0.0, self.t_open, self.t_open + 0.3], np.array([[closed, closed, 0.0]])
+        )
+        super().add_pick_and_place_systems()
 
 
 class WarehouseLogistics1RunTest(unittest.TestCase):
@@ -137,7 +157,8 @@ class WarehouseLogistics1RunTest(unittest.TestCase):
         production, _, _ = self.runs[ArmChoice.kUR10e]
         graph = production.script.to_networkx_graph()
         priorities = sorted(d["priority"] for _, _, d in graph.edges(data=True))
-        self.assertEqual(priorities, [0] * 9 + [1] * 9)
+        # 3 drop edges (priority 0), 9 condition edges (1), 9 timeouts (2)
+        self.assertEqual(priorities, [0] * 3 + [1] * 9 + [2] * 9)
 
 
 class WarehouseLogistics1BlockedRunTest(unittest.TestCase):
@@ -161,6 +182,43 @@ class WarehouseLogistics1BlockedRunTest(unittest.TestCase):
         t_failed = production.dispenser.state_log[-1][0]
         self.assertAlmostEqual(
             t_failed - t_pre_grasp, production.script.timeout(S.kPreGrasp), delta=0.01
+        )
+
+
+class WarehouseLogistics1DroppedRunTest(unittest.TestCase):
+    def test_dropped_box_fails_in_pre_place1(self):
+        """
+        When the box falls out of the gripper during the carry, the script
+        goes to kFailed from kPrePlace as soon as the box has left the
+        gripper (long before kPrePlace's timeout), and the placement fails.
+        """
+        production = DroppingWarehouseLogistics1(
+            arm=ArmChoice.kUR10e, meshcat_port_number=None
+        )
+        success, context = build_and_run(production)
+        self.assertFalse(success)
+        self.assertEqual(production.script_state(context), S.kFailed)
+        self.assertEqual(production.failed_state, S.kPrePlace)
+        self.assertEqual(production._metadata["failed_state"], "kPrePlace")
+
+        # It failed because of the drop: after the gripper opened, and before
+        # the carry would have ended (let alone timed out)
+        log = production.dispenser.state_log
+        self.assertEqual(
+            [s for _, s in log],
+            [s for s in S if s <= S.kPrePlace] + [S.kFailed],
+        )
+        t_pre_place, t_failed = log[-2][0], log[-1][0]
+        self.assertGreater(t_failed - t_pre_place, production.t_open)
+        self.assertLess(
+            t_failed - t_pre_place,
+            production.motion_plan.motions[S.kPrePlace].duration,
+        )
+        # The monitor stopped the simulation when the script failed
+        self.assertLess(context.get_time() - t_failed, 0.01)
+        # The box is not on the shelf
+        self.assertFalse(
+            production.placement_region.contains(production.X_WorldObject_final)
         )
 
 

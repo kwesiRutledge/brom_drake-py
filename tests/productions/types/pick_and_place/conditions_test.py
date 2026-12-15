@@ -3,7 +3,7 @@ Description
 -----------
 Tests for PickAndPlaceConditions, with fixed inputs: when the object counts
 as settled, when the arm has reached a target, when the gripper is still,
-and when the object is held.
+when the object is held, and when it has been dropped.
 """
 
 import unittest
@@ -13,6 +13,7 @@ from pydrake.all import (
     AbstractValue,
     BodyIndex,
     RigidTransform,
+    RollPitchYaw,
     Simulator,
     SpatialVelocity,
 )
@@ -68,7 +69,7 @@ class PickAndPlaceConditionsTest(unittest.TestCase):
     def test_ports1(self):
         """
         There is one reached_<name> output per arm target, plus the other
-        three conditions.
+        four conditions.
         """
         system = make_conditions()
         names = [
@@ -83,6 +84,7 @@ class PickAndPlaceConditionsTest(unittest.TestCase):
                 "reached_lift",
                 "gripper_still",
                 "object_held",
+                "object_dropped",
             ],
         )
 
@@ -139,6 +141,30 @@ class PickAndPlaceConditionsTest(unittest.TestCase):
         slipped = X_GripperObject_grasp @ RigidTransform([0.0, 0.0, 0.03])
         fix_inputs(system, context, X_GripperObject=slipped)
         self.assertFalse(output(system, context, "object_held"))
+
+    def test_object_dropped1(self):
+        """
+        The object counts as dropped once it is more than drop_distance from
+        where the grasp put it, or turned by more than drop_angle, relative
+        to the gripper; a small slip or tilt does not count.
+        """
+        system = make_conditions(drop_distance=0.05, drop_angle=np.deg2rad(15.0))
+        context = system.CreateDefaultContext()
+        cases = [
+            (RigidTransform(), False),
+            (RigidTransform([0.0, 0.03, 0.0]), False),
+            (RigidTransform([0.0, 0.06, 0.0]), True),
+            (RigidTransform(RollPitchYaw(np.deg2rad(10.0), 0.0, 0.0), [0, 0, 0]), False),
+            (RigidTransform(RollPitchYaw(0.0, np.deg2rad(-30.0), 0.0), [0, 0, 0]), True),
+        ]
+        for X_GraspObject, expected in cases:
+            with self.subTest(X_GraspObject=X_GraspObject):
+                fix_inputs(
+                    system,
+                    context,
+                    X_GripperObject=X_GripperObject_grasp @ X_GraspObject,
+                )
+                self.assertEqual(output(system, context, "object_dropped"), expected)
 
 
 if __name__ == "__main__":

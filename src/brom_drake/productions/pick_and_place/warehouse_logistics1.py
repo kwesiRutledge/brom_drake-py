@@ -1226,6 +1226,8 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
                 rest_duration=script.rest_duration,
                 gripper_still_speed=script.gripper_still_speed,
                 slip_limit=script.slip_limit,
+                drop_distance=script.drop_distance,
+                drop_angle=script.drop_angle,
             )
         )
         self.conditions.set_name("pick_and_place_conditions")
@@ -1290,7 +1292,10 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
 
     @property
     def failed_state(self) -> Optional[PickAndPlaceScriptState]:
-        """The state that timed out, if the script failed (else None)."""
+        """
+        The state the script failed in (it timed out, or the object left the
+        gripper while being carried), if it failed (else None).
+        """
         log = self.dispenser.state_log
         if len(log) >= 2 and log[-1][1] == PickAndPlaceScriptState.kFailed:
             return PickAndPlaceScriptState(log[-2][1])

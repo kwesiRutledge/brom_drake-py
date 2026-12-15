@@ -1,8 +1,8 @@
 """
 Description
 -----------
-Tests for PickAndPlaceScript: its graph (condition edges, timeout edges and
-their priorities), its timeouts, and the FSM it builds, run with constant
+Tests for PickAndPlaceScript: its graph (condition edges, drop edges,
+timeout edges and their priorities), its timeouts, and the FSM it builds, run with constant
 conditions.
 """
 
@@ -61,12 +61,12 @@ class PickAndPlaceScriptTest(unittest.TestCase):
 
     def test_condition_edges_form_a_chain1(self):
         """
-        The condition edges (priority 0) lead from kSettling through every
+        The condition edges (priority 1) lead from kSettling through every
         phase to kDone, one edge out of each state, and the gripper states
         wait for the gripper to move before checking that it is still.
         """
         condition_edges = [
-            (u, v, d) for u, v, d in self.graph.edges(data=True) if d["priority"] == 0
+            (u, v, d) for u, v, d in self.graph.edges(data=True) if d["priority"] == 1
         ]
         self.assertEqual(len(condition_edges), 9)
         chain = [S.kSettling]
@@ -76,14 +76,14 @@ class PickAndPlaceScriptTest(unittest.TestCase):
             chain.append(S(out[0]))
         self.assertEqual(chain, [s for s in S if s != S.kFailed])
 
-        closing = self.graph.edges[S.kGraspClosing, S.kPostGrasp]["conditions"]
+        closing = self.graph.edges[S.kGraspClosing, S.kPostGrasp, 0]["conditions"]
         waits = [c.condition_value for c in closing if c.input_port_name is None]
         self.assertEqual(waits, [0.6 + self.script.gripper_settle_time])
 
     def test_every_state_times_out1(self):
         """
         Every non-terminal state has a timeout edge to kFailed with priority
-        1, after twice its planned duration (plus any wait), and at least
+        2, after twice its planned duration (plus any wait), and at least
         min_timeout. kDone and kFailed have no edges out.
         """
         for state in S:
@@ -91,9 +91,13 @@ class PickAndPlaceScriptTest(unittest.TestCase):
             if state in (S.kDone, S.kFailed):
                 self.assertEqual(out, [])
                 continue
-            timeouts = [(v, d) for _, v, d in out if v == S.kFailed]
+            timeouts = [
+                (v, d)
+                for _, v, d in out
+                if v == S.kFailed and d["conditions"][0].input_port_name is None
+            ]
             self.assertEqual(len(timeouts), 1, state)
-            self.assertEqual(timeouts[0][1]["priority"], 1)
+            self.assertEqual(timeouts[0][1]["priority"], 2)
             seconds = timeouts[0][1]["conditions"][0].condition_value
             self.assertAlmostEqual(seconds, self.script.timeout(state))
 
@@ -101,6 +105,26 @@ class PickAndPlaceScriptTest(unittest.TestCase):
         self.assertAlmostEqual(self.script.timeout(S.kSettling), 5.0)
         self.assertAlmostEqual(self.script.timeout(S.kGraspClosing), 2 * 0.6 + 1.1)
         self.assertAlmostEqual(self.script.timeout(S.kPlace), 2.0)  # min_timeout
+
+    def test_drop_edges1(self):
+        """
+        While the object is carried (kPostGrasp, kPrePlace, kPlace), an edge
+        with priority 0 leads to kFailed when object_dropped holds; no other
+        state has one.
+        """
+        drops = [
+            (u, v, d)
+            for u, v, d in self.graph.edges(data=True)
+            if any(c.input_port_name == "object_dropped" for c in d["conditions"])
+        ]
+        self.assertEqual(
+            sorted(S(u) for u, _, _ in drops), [S.kPostGrasp, S.kPrePlace, S.kPlace]
+        )
+        for _, v, d in drops:
+            self.assertEqual(v, S.kFailed)
+            self.assertEqual(d["priority"], 0)
+            self.assertEqual(len(d["conditions"]), 1)
+        self.assertIn("object_dropped", self.script.condition_ports)
 
     def test_phase_outputs1(self):
         """
@@ -139,7 +163,9 @@ class PickAndPlaceScriptTest(unittest.TestCase):
         (the first check already leaves kSettling), waits in the gripper
         states, and ends in kDone.
         """
-        states = run_fsm(self.script, {}, np.arange(0.0, 6.0, 0.25))
+        states = run_fsm(
+            self.script, {"object_dropped": False}, np.arange(0.0, 6.0, 0.25)
+        )
         self.assertEqual(states[-1], S.kDone)
         self.assertNotIn(S.kFailed, states)
         # Each state appears in order
@@ -152,10 +178,15 @@ class PickAndPlaceScriptTest(unittest.TestCase):
         timeout; if the arm never reaches the pre-grasp configuration, it
         fails in kPreGrasp.
         """
-        states = run_fsm(self.script, {"object_settled": False}, [0.0, 4.9, 5.1])
+        held = {"object_dropped": False}
+        states = run_fsm(
+            self.script, {**held, "object_settled": False}, [0.0, 4.9, 5.1]
+        )
         self.assertEqual(states, [S.kSettling, S.kSettling, S.kFailed])
 
-        states = run_fsm(self.script, {"reached_pre_grasp": False}, [0.0, 5.9, 6.1])
+        states = run_fsm(
+            self.script, {**held, "reached_pre_grasp": False}, [0.0, 5.9, 6.1]
+        )
         self.assertEqual(states, [S.kPreGrasp, S.kPreGrasp, S.kFailed])
 
     def test_condition_beats_timeout1(self):
@@ -163,8 +194,22 @@ class PickAndPlaceScriptTest(unittest.TestCase):
         When a state's condition and its timeout hold in the same step, the
         condition edge wins (edge priority).
         """
-        states = run_fsm(self.script, {}, [0.0, 10.0])  # kPreGrasp times out at 6 s
+        # kPreGrasp times out at 6 s
+        states = run_fsm(self.script, {"object_dropped": False}, [0.0, 10.0])
         self.assertEqual(states, [S.kPreGrasp, S.kGrasp])
+
+    def test_drop_fails_the_carry1(self):
+        """
+        If the object leaves the gripper while it is carried, the FSM goes
+        to kFailed at once, even though the state's own condition holds too
+        (the drop edge wins).
+        """
+        times = np.arange(0.0, 6.0, 0.25)
+        states = run_fsm(self.script, {"object_dropped": True}, times)
+        seen = [s for i, s in enumerate(states) if i == 0 or s != states[i - 1]]
+        self.assertEqual(
+            seen, [S.kPreGrasp, S.kGrasp, S.kGraspClosing, S.kPostGrasp, S.kFailed]
+        )
 
 
 if __name__ == "__main__":

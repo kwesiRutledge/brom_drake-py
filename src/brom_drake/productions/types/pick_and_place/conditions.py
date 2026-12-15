@@ -6,7 +6,7 @@ NetworkXFSM can only compare its inputs with a value (or wait), so
 :py:class:`PickAndPlaceConditions` turns the arm's joint positions, the
 gripper's state and the object's pose and velocity into boolean outputs
 (``object_settled``, ``reached_<target>``, ``gripper_still``,
-``object_held``) that a :py:class:`~brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript`
+``object_held``, ``object_dropped``) that a :py:class:`~brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript`
 connects to its FSM.
 """
 
@@ -37,6 +37,7 @@ class PickAndPlaceConditions(LeafSystem):
         gripper_state ------------>|  PickAndPlace    |---> reached_<target> (one per target)
         body_poses --------------->|  Conditions      |---> gripper_still
         body_spatial_velocities -->|                  |---> object_held
+                                   |                  |---> object_dropped
                                    |------------------|
 
     All outputs are ``AbstractValue[bool]``. ``body_poses`` and
@@ -50,6 +51,9 @@ class PickAndPlaceConditions(LeafSystem):
       ``gripper_still_speed``.
     - ``object_held``: the object is within ``slip_limit`` of where the grasp
       put it, relative to the gripper's base.
+    - ``object_dropped``: the object has moved more than ``drop_distance``
+      or turned more than ``drop_angle`` from where the grasp put it,
+      relative to the gripper's base (it slipped out, or is about to).
 
     The object's speed is sampled every ``period`` seconds; the samples are
     kept in ``speed_history`` as (time, speed) pairs.
@@ -95,6 +99,12 @@ class PickAndPlaceConditions(LeafSystem):
     slip_limit: float, optional
         By default 0.02 m.
 
+    drop_distance: float, optional
+        By default 0.05 m.
+
+    drop_angle: float, optional
+        By default 15 degrees (in rad).
+
     period: float, optional
         How often the object's speed is sampled, by default 0.01 s.
     """
@@ -111,6 +121,8 @@ class PickAndPlaceConditions(LeafSystem):
         rest_duration: float = 0.5,
         gripper_still_speed: float = 0.05,
         slip_limit: float = 0.02,
+        drop_distance: float = 0.05,
+        drop_angle: float = np.deg2rad(15.0),
         period: float = 0.01,
     ):
         LeafSystem.__init__(self)
@@ -130,6 +142,8 @@ class PickAndPlaceConditions(LeafSystem):
         self.rest_duration = rest_duration
         self.gripper_still_speed = gripper_still_speed
         self.slip_limit = slip_limit
+        self.drop_distance = drop_distance
+        self.drop_angle = drop_angle
         self.speed_history: List[Tuple[float, float]] = []
 
         # Inputs
@@ -159,6 +173,7 @@ class PickAndPlaceConditions(LeafSystem):
             )
         self._declare_bool_output("gripper_still", self.CalcGripperStill)
         self._declare_bool_output("object_held", self.CalcObjectHeld)
+        self._declare_bool_output("object_dropped", self.CalcObjectDropped)
 
     def _declare_bool_output(self, name: str, calc):
         self.DeclareAbstractOutputPort(name, lambda: AbstractValue.Make(False), calc)
@@ -180,6 +195,18 @@ class PickAndPlaceConditions(LeafSystem):
         X_WorldGripper = poses[int(self.gripper_base_body_index)]
         X_WorldObject = poses[int(self.object_body_index)]
         return X_WorldGripper.inverse() @ X_WorldObject
+
+    def grasp_error(self, context: Context) -> Tuple[float, float]:
+        """
+        How far (m) the object is from where the grasp put it, relative to
+        the gripper's base, and how far it has turned (rad).
+        """
+        X = self.X_GripperObject(context)
+        X_grasp = self.X_GripperObject_grasp
+        distance = np.linalg.norm(X.translation() - X_grasp.translation())
+        R_error = X_grasp.rotation().inverse() @ X.rotation()
+        angle = abs(R_error.ToAngleAxis().angle())
+        return float(distance), float(angle)
 
     def X_WorldObject(self, context: Context) -> RigidTransform:
         """The object's pose."""
@@ -222,8 +249,11 @@ class PickAndPlaceConditions(LeafSystem):
         output.set_value(bool(np.max(np.abs(velocities)) < self.gripper_still_speed))
 
     def CalcObjectHeld(self, context: Context, output: AbstractValue):
-        X = self.X_GripperObject(context)
-        slip = np.linalg.norm(
-            X.translation() - self.X_GripperObject_grasp.translation()
-        )
+        slip, _ = self.grasp_error(context)
         output.set_value(bool(slip < self.slip_limit))
+
+    def CalcObjectDropped(self, context: Context, output: AbstractValue):
+        distance, angle = self.grasp_error(context)
+        output.set_value(
+            bool(distance > self.drop_distance or angle > self.drop_angle)
+        )
