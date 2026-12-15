@@ -343,16 +343,14 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         self.grasp_plan: Optional[GraspPlan] = None
         self.placement_plan: Optional[PlacementPlan] = None
 
-        # Placement region
-        self.placement_region = (
-            self.default_placement_region()
-            if placement_region is None
-            else placement_region
-        )
+        # The object and its placement region (stored only in the target)
         self.target = PickAndPlaceTargetDescription(
             file_path=Path(self.resolved_path_to_object),
-            goal_region=self.placement_region.positions,
-            placement_region=self.placement_region,
+            placement_region=(
+                self.default_placement_region()
+                if placement_region is None
+                else placement_region
+            ),
         )
 
         # Filled in by add_supporting_cast()
@@ -412,6 +410,11 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             [*self.placement_region_center_xy, self.middle_shelf_height + size[2] / 2]
         )
         return PlacementRegion.box_on_shelf(center, size)
+
+    @property
+    def placement_region(self) -> PlacementRegion:
+        """Where the object should end up (the target's ``placement_region``)."""
+        return self.target.placement_region
 
     @property
     def placement_region_center(self) -> np.ndarray:

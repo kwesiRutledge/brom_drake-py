@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
-from pydrake.geometry.optimization import HPolyhedron
+
 from pydrake.all import ModelInstanceIndex
+from pydrake.geometry.optimization import HPolyhedron
 
 # Internal Imports
 from brom_drake.utils.pick_and_place.phase import PickAndPlacePhase
@@ -11,13 +11,38 @@ from brom_drake.utils.pick_and_place.placement_region import PlacementRegion
 
 @dataclass
 class PickAndPlaceTargetDescription:
+    """
+    *Description*
+
+    An object to pick up, and where it should be placed.
+
+    *Attributes*
+
     file_path: Path
-    goal_region: HPolyhedron
+        The object's model file.
+
+    placement_region: PlacementRegion
+        Where the object may end up: positions for its origin, plus the faces
+        and yaws it may rest in. It is the only place the goal is stored;
+        ``goal_region`` reads its positions. If you only have positions, use
+        ``PlacementRegion.from_positions(goal_region)``.
+
+    model_instance_index: ModelInstanceIndex, optional
+        The object's model instance, once it is added to a plant.
+
+    _name: str, optional
+        A name for the object. By default, the file name without extension.
+    """
+
+    file_path: Path
+    placement_region: PlacementRegion
     model_instance_index: ModelInstanceIndex = None
     _name: str = None
-    #: Where the object may end up, with the faces and yaws it may rest in.
-    #: ``goal_region`` holds the same positions.
-    placement_region: Optional[PlacementRegion] = None
+
+    @property
+    def goal_region(self) -> HPolyhedron:
+        """The positions the object's origin may end at (``placement_region.positions``)."""
+        return self.placement_region.positions
 
     @property
     def name(self) -> str:

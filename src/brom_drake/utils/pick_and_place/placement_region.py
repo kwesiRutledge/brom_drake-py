@@ -238,6 +238,37 @@ class PlacementRegion:
             **kwargs,
         )
 
+    @classmethod
+    def from_positions(
+        cls,
+        positions: HPolyhedron,
+        support_height: Optional[float] = None,
+        **kwargs,
+    ) -> "PlacementRegion":
+        """
+        *Description*
+
+        A region from positions alone (e.g., an existing goal ``HPolyhedron``),
+        with every face and yaw allowed unless ``kwargs`` say otherwise.
+
+        *Parameters*
+
+        positions: HPolyhedron
+            Where the object's origin may be, in the world frame.
+
+        support_height: float, optional
+            The height of the surface the object rests on. By default (None),
+            the bottom of ``positions`` (the lowest z of its bounding box).
+
+        **kwargs
+            Any other field of ``PlacementRegion``.
+        """
+        region = cls(positions=positions, support_height=0.0, **kwargs)
+        if support_height is None:
+            support_height = float(region.bounding_box()[0][2])
+        region.support_height = float(support_height)
+        return region
+
     @property
     def box(self) -> Optional[Tuple[np.ndarray, np.ndarray]]:
         """The (lower, upper) corners, if the region was made by ``box_on_shelf``."""
