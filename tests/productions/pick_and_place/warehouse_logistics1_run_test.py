@@ -9,6 +9,7 @@ fail in kPreGrasp. Opening the gripper partway through the carry drops the
 box, and makes the script fail in kPrePlace.
 """
 
+import json
 import unittest
 
 import numpy as np
@@ -148,6 +149,24 @@ class WarehouseLogistics1RunTest(unittest.TestCase):
                 self.assertEqual(metadata["final_script_state"], "kDone")
                 self.assertEqual(metadata["script_state_log"][-1][1], "kDone")
                 self.assertNotIn("failed_state", metadata)
+
+    def test_metadata_file_records_the_plan_and_the_result1(self):
+        """
+        The metadata file, saved again by evaluate_placement, records the
+        motion plan's planning time and the run's result.
+        """
+        for arm, (production, _, _) in self.runs.items():
+            with self.subTest(arm=arm):
+                saved = json.loads(production.metadata_path.read_text())
+                motion_plan = saved["motion_plan"]
+                self.assertAlmostEqual(
+                    motion_plan["planning_time"],
+                    production.motion_plan.planning_time,
+                )
+                self.assertGreater(motion_plan["planning_time"], 0.0)
+                self.assertIn("kPrePlace", motion_plan["durations"])
+                self.assertTrue(saved["placement_success"])
+                self.assertEqual(saved["script_state_log"][-1][1], "kDone")
 
     def test_script_graph1(self):
         """

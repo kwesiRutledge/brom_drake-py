@@ -1382,7 +1382,9 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         True if the script reached ``kDone`` and the object is at rest
         inside the placement region (``PlacementRegion.placed``). Also sets
         ``X_WorldObject_final``, and records the result, the object's final
-        pose and the states the script visited in the production's metadata.
+        pose and the states the script visited in the production's metadata,
+        which it saves (``save_metadata()``) to the file written when the
+        production was built.
 
         *Parameters*
 
@@ -1418,6 +1420,8 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             self._metadata["failed_state"] = self.failed_state.name
         else:
             self._metadata.pop("failed_state", None)
+        if self.metadata_path is not None:
+            self.save_metadata()
         return self.placement_success
 
     def default_cameras(self) -> List[CameraSpec]:
@@ -1497,6 +1501,21 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
                 ],
                 "q_approach": [q.tolist() for q in self.grasp_plan.q_approach],
                 "q_lift": self.grasp_plan.q_lift.tolist(),
+            }
+        if self.motion_plan is not None:
+            motion_plan = self.motion_plan
+            self._metadata["motion_plan"] = {
+                "planning_time": float(motion_plan.planning_time),
+                "path_length": motion_plan.path_length,
+                "durations": {
+                    state.name: float(duration)
+                    for state, duration in motion_plan.durations.items()
+                },
+                "path_clearance": {
+                    state.name: float(clearance)
+                    for state, clearance in motion_plan.path_clearance.items()
+                },
+                "carry_tilt": float(motion_plan.carry_tilt),
             }
         self._metadata["robot_model"] = summarize_model_instance_with_dict(
             plant=self.plant,

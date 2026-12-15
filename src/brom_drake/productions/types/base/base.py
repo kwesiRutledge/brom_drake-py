@@ -117,8 +117,10 @@ class BaseProduction:
         # Create an initial condition manager
         self.initial_condition_manager = InitialConditionManager()
 
-        # Create metadata dictionary
+        # Create metadata dictionary, and the file it is saved to (set when
+        # the production is built)
         self._metadata = {}
+        self.metadata_path: Optional[Path] = None
 
         # Configurations solved from poses (see configuration_for_pose)
         # (pose, seed or None, configuration) for each name
@@ -479,16 +481,53 @@ class BaseProduction:
 
         # Add more metadata as needed
 
-        # Save the metadata to a json
+        # Save the metadata to a new json file
         record_time_str = record_time_dt.strftime("%Y-%m-%d_%H-%M-%S")
-        log_file_path = (
+        self.metadata_path = (
             self._brom_dir
             / "productions"
             / f"build_metadata_{record_time_str}_{uuid.uuid4().hex}.json"
         )
-        log_file_path.parent.mkdir(parents=True, exist_ok=True)
-        with open(log_file_path, "x") as f:
+        self.metadata_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(self.metadata_path, "x") as f:
             json.dump(self._metadata, f, indent=4)
+
+    def save_metadata(self, path: Optional[Union[str, Path]] = None) -> Path:
+        """
+        *Description*
+
+        Writes the production's metadata, as it is now, to a json file. The
+        metadata is first written when the production is built; call this
+        after a run to save what the run added (e.g., its result).
+
+        *Parameters*
+
+        path: str or Path, optional
+            Where to write the metadata. By default, the file written when
+            the production was built (``metadata_path``), which is
+            overwritten.
+
+        *Returns*
+
+        path: Path
+            The file written.
+
+        *Raises*
+
+        ValueError
+            If no path is given and the production has not been built.
+        """
+        if path is None:
+            if self.metadata_path is None:
+                raise ValueError(
+                    "Build the production first, or give a path to save the metadata to."
+                )
+            path = self.metadata_path
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "w") as f:
+            json.dump(self._metadata, f, indent=4)
+        return path
 
     def add_supporting_cast(self):
         """
