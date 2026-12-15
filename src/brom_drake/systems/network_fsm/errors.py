@@ -1,4 +1,4 @@
-from typing import List, Set, Tuple
+from typing import Any, List, Set, Tuple
 
 
 class EdgeContainsNoLabelsError(ValueError):
@@ -29,6 +29,23 @@ class EdgeContainsNoConditionsError(ValueError):
     def __init__(self, edge: Tuple[int, int]):
         self.edge = edge
         self.message = f"Edge {edge} contains 0 conditions; need at least one!\n"
+        super().__init__(self.message)
+
+
+class EdgePriorityNotAnIntegerError(ValueError):
+    """
+    Description
+    -----------
+    Raised when an edge in the FSM graph has a "priority" that is not an integer.
+    """
+
+    def __init__(self, edge: Tuple[int, int], priority: Any):
+        self.edge = edge
+        self.priority = priority
+        self.message = (
+            f"Edge {edge} has priority {priority!r} ({type(priority).__name__}); "
+            "an edge's priority must be an integer (lower numbers are checked first).\n"
+        )
         super().__init__(self.message)
 
 
