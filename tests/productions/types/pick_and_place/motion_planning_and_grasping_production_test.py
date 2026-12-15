@@ -5,6 +5,7 @@ import unittest
 
 # Internal Imports
 from brom_drake.utils.pick_and_place.phase import PickAndPlacePhase
+from brom_drake.utils.pick_and_place.placement_region import PlacementRegion
 from brom_drake.utils.pick_and_place.target_description import (
     PickAndPlaceTargetDescription,
 )
@@ -32,13 +33,13 @@ class MotionPlanningAndGraspingProductionTest(unittest.TestCase):
         # Create the Script
         my_target0 = PickAndPlaceTargetDescription(
             file_path=Path("./outputs/mid.urdf"),
-            goal_region=box0,
+            placement_region=PlacementRegion.from_positions(box0),
             model_instance_index=0,
         )
 
         my_target1 = PickAndPlaceTargetDescription(
             file_path=Path("./outputs/webster.urdf"),
-            goal_region=box1,
+            placement_region=PlacementRegion.from_positions(box1),
             model_instance_index=1,
         )
 

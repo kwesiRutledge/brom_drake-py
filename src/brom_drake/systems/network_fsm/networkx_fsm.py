@@ -19,10 +19,14 @@ from brom_drake.systems.network_fsm.fsm_transition_condition import (
     FSMTransitionCondition,
     FSMTransitionConditionType,
 )
-from brom_drake.systems.network_fsm.fsm_edge_definition import FSMEdgeDefinition
+from brom_drake.systems.network_fsm.fsm_edge_definition import (
+    DEFAULT_EDGE_PRIORITY,
+    FSMEdgeDefinition,
+)
 from brom_drake.systems.network_fsm.errors import (
     EdgeContainsNoConditionsError,
     EdgeContainsNoLabelsError,
+    EdgePriorityNotAnIntegerError,
     MultipleConnectedComponentsError,
     NumberOfStartNodesError,
     OutputPortNotInitializedError,
@@ -102,6 +106,11 @@ class NetworkXFSM(LeafSystem):
         Checks the current values of all relevant inputs
         and advances the state if necessary according to the
         conditions established in the FSM graph.
+
+        If several edges out of the current state are satisfied in the same
+        step, the FSM takes the one with the lowest ``priority`` (an optional
+        edge attribute, 0 by default). If more than one edge has that
+        priority, it raises a ValueError.
         """
         # Setup
         s_t = context.get_discrete_state(self.current_state_index).GetAtIndex(0)
@@ -150,19 +159,37 @@ class NetworkXFSM(LeafSystem):
             )
 
         # Check the number of conditions that are satisfied
-        num_edges_that_are_triggered = sum(edge_conditions_satisfied)
-        if (num_edges_that_are_triggered >= 1) and debug_flag:
+        satisfied_edges = [
+            edge_definition
+            for edge_definition, satisfied in zip(
+                s_t_edge_definitions, edge_conditions_satisfied
+            )
+            if satisfied
+        ]
+        if (len(satisfied_edges) >= 1) and debug_flag:
             self.log(
-                f"Number of conditions satisfied: {num_edges_that_are_triggered} at time {context.get_time()}",
+                f"Number of conditions satisfied: {len(satisfied_edges)} at time {context.get_time()}",
                 level=logging.DEBUG,
             )
 
-        if num_edges_that_are_triggered == 0:
+        if len(satisfied_edges) == 0:
             # If no conditions are satisfied, then stay in the same state
             next_state = s_t
-        elif num_edges_that_are_triggered == 1:
-            # If exactly one condition is satisfied, then transition to the next state
-            next_state = s_t_edge_definitions[edge_conditions_satisfied.index(True)].dst
+        else:
+            # Take the satisfied edge with the best (lowest) priority
+            best_priority = min(edge.priority for edge in satisfied_edges)
+            winners = [
+                edge for edge in satisfied_edges if edge.priority == best_priority
+            ]
+            if len(winners) > 1:
+                raise ValueError(
+                    f"More than one condition is satisfied for state {s_t} in the FSM graph: "
+                    f"the edges to states {[edge.dst for edge in winners]} all hold at time "
+                    f"{context.get_time()}, with the same priority ({best_priority}). "
+                    "Make their conditions mutually exclusive, or give the edges "
+                    'different "priority" values (lower numbers are taken first).'
+                )
+            next_state = winners[0].dst
 
             # And update the following variables:
             # - transition time
@@ -171,13 +198,6 @@ class NetworkXFSM(LeafSystem):
             context.SetDiscreteState(
                 group_index=self.previous_state_index, xd=np.array([s_t])
             )
-        else:
-            # If more than one condition is satisfied, then raise an error
-            raise ValueError(
-                f"More than one condition is satisfied for state {s_t} in the FSM graph."
-            )
-            # TODO(kwesi): make this error more verbose to explain to people how to create
-            #              mutually exclusive conditions for transition.
 
         if debug_flag:
             print(
@@ -249,7 +269,7 @@ class NetworkXFSM(LeafSystem):
 
             edge_data = fsm_graph.edges[edge_ii]
 
-            # Get the conditions for each edge
+            # Get the conditions (and the optional priority) for each edge
             ii_th_conditions = edge_data["conditions"]
 
             # Create the FSMEdgeDefinition object
@@ -257,6 +277,7 @@ class NetworkXFSM(LeafSystem):
                 conditions=ii_th_conditions,
                 src=src_ii,
                 dst=dst_ii,
+                priority=int(edge_data.get("priority", DEFAULT_EDGE_PRIORITY)),
             )
 
             # Add the edge definition to the list
@@ -784,6 +805,13 @@ class NetworkXFSM(LeafSystem):
             conditions = digraph.edges[edge]["conditions"]
             if len(conditions) == 0:
                 return EdgeContainsNoConditionsError(edge)
+
+            # The optional priority must be an integer (not a bool or a float)
+            priority = digraph.edges[edge].get("priority", DEFAULT_EDGE_PRIORITY)
+            if isinstance(priority, (bool, np.bool_)) or not isinstance(
+                priority, (int, np.integer)
+            ):
+                return EdgePriorityNotAnIntegerError(edge, priority)
 
         # Check that the set of output ports (defined by the labels of the initial node)
         # contains ALL the output ports defined in the FSM
