@@ -76,6 +76,8 @@ class MotionPlanningProduction(Protocol):
         max_distance: float = 1.0,
     ) -> float: ...
 
+    def gripper_pose(self, q_arm: np.ndarray) -> RigidTransform: ...
+
 
 @dataclass
 class MotionSpeeds:
@@ -138,6 +140,11 @@ class PickAndPlaceMotionPlan:
     timed_paths: Dict[PickAndPlaceScriptState, np.ndarray]
         The waypoints the arm stops at: each path with its collinear
         waypoints merged.
+
+    carry_tilt: float
+        The largest angle (rad) the held object tilts during the carrying
+        move (``kPrePlace``), from its orientation at the lift (checked every
+        ``check_step`` radians).
     """
 
     motions: Dict[PickAndPlaceScriptState, PhaseMotion]
@@ -145,6 +152,7 @@ class PickAndPlaceMotionPlan:
     planning_time: float
     path_clearance: Dict[PickAndPlaceScriptState, float] = field(default_factory=dict)
     timed_paths: Dict[PickAndPlaceScriptState, np.ndarray] = field(default_factory=dict)
+    carry_tilt: float = 0.0
 
     @property
     def durations(self) -> Dict[PickAndPlaceScriptState, float]:
@@ -171,6 +179,8 @@ def plan_pick_and_place_motions(
     collision_margin: float = 0.005,
     check_step: float = 0.02,
     merge_tolerance: float = 1e-8,
+    max_object_tilt: Optional[float] = np.deg2rad(5.0),
+    carry_planning_algorithm: Optional[PlanningAlgorithm] = None,
 ) -> PickAndPlaceMotionPlan:
     """
     *Description*
@@ -181,7 +191,9 @@ def plan_pick_and_place_motions(
     For the move to the pre-grasp configuration, the object (at rest at the
     production's ``X_WorldObject``) is an obstacle. For the move to the
     pre-place configuration, the object moves with the gripper, held as the
-    grasp holds it, and must keep clear of the scene.
+    grasp holds it, and must keep clear of the scene and stay within
+    ``max_object_tilt`` of its orientation at the lift (a box held by
+    friction slips out of a gripper that tilts it).
 
     *Parameters*
 
@@ -197,8 +209,10 @@ def plan_pick_and_place_motions(
     planning_algorithm: PlanningAlgorithm
         Plans the two long moves, e.g., ``BidirectionalRRTConnectPlanner.plan``.
         Its collision check returns True when a configuration is closer than
-        ``collision_margin`` to the scene. Its path is used as it is; wrap it
-        in ``with_shortcuts`` for straight lines and a shortcut pass.
+        ``collision_margin`` to the scene (and, for the carrying move, when
+        the object tilts more than ``max_object_tilt``). Its path is used as
+        it is; wrap it in ``with_shortcuts`` for straight lines and a
+        shortcut pass.
 
     speeds: MotionSpeeds, optional
         How fast to move, by default ``MotionSpeeds()``.
@@ -217,6 +231,21 @@ def plan_pick_and_place_motions(
         larger value means fewer stops, but the timed path moves away from
         the checked one, and ``path_clearance`` does not see the change.
 
+    max_object_tilt: float, optional
+        The largest angle (rad) the held object may tilt during the carrying
+        move, by default 5 degrees; None for no limit. The tilt is the
+        angle between the world's vertical as seen from the gripper (and so
+        from the held object) and the same direction at the lift: turning
+        about the vertical is not tilting, whichever way the object lies.
+        (With a top-down grasp of the sugar box, RRT-Connect carries that
+        tilted it 10 to 15 degrees let it slip out of the gripper.)
+
+    carry_planning_algorithm: PlanningAlgorithm, optional
+        Plans the carrying move (lift to pre-place configuration) instead of
+        ``planning_algorithm``, e.g., a planner suited to keeping the object
+        upright. By default (None), ``planning_algorithm`` plans both long
+        moves.
+
     *Returns*
 
     plan: PickAndPlaceMotionPlan
@@ -227,6 +256,10 @@ def plan_pick_and_place_motions(
     RuntimeError
         If the planning algorithm finds no path for a move (the message
         names the move).
+
+    ValueError
+        If the pre-place configuration itself tilts the object more than
+        ``max_object_tilt`` (no carrying move could then reach it).
     """
     t_begin = time.time()
     speeds = MotionSpeeds() if speeds is None else speeds
@@ -247,16 +280,40 @@ def plan_pick_and_place_motions(
             q, X_GripperObject=X_GripperObject, max_distance=max_distance
         )
 
-    def plan_long_move(
-        name: str, q_start: np.ndarray, q_goal: np.ndarray, clearance_fn
-    ) -> np.ndarray:
-        def in_collision(q: np.ndarray) -> bool:
-            return clearance_fn(q) < collision_margin
+    up_at_lift = _vertical_in_gripper(production, grasp_plan.q_lift)
 
-        try:
-            result = planning_algorithm(
-                np.array(q_start), np.array(q_goal), in_collision
+    def carry_tilt(q: np.ndarray) -> float:
+        up = _vertical_in_gripper(production, q)
+        return float(np.arccos(np.clip(up @ up_at_lift, -1.0, 1.0)))
+
+    if max_object_tilt is not None:
+        goal_tilt = carry_tilt(placement_plan.q_pre_place)
+        if goal_tilt > max_object_tilt:
+            raise ValueError(
+                f"The pre-place configuration tilts the object "
+                f"{np.degrees(goal_tilt):.1f} degrees from its orientation at "
+                f"the lift, more than max_object_tilt "
+                f"({np.degrees(max_object_tilt):.1f} degrees). Raise "
+                f"max_object_tilt, or pass None for no limit."
             )
+
+    def held_is_invalid(q: np.ndarray) -> bool:
+        if held_clearance(q) < collision_margin:
+            return True
+        return max_object_tilt is not None and carry_tilt(q) > max_object_tilt
+
+    def free_is_invalid(q: np.ndarray) -> bool:
+        return free_clearance(q) < collision_margin
+
+    def plan_long_move(
+        name: str,
+        q_start: np.ndarray,
+        q_goal: np.ndarray,
+        in_collision: Callable[[np.ndarray], bool],
+        algorithm: PlanningAlgorithm,
+    ) -> np.ndarray:
+        try:
+            result = algorithm(np.array(q_start), np.array(q_goal), in_collision)
             path = planning_result_to_array(result)
         except RuntimeError as error:
             raise RuntimeError(f"The planner found no path for {name}.") from error
@@ -274,7 +331,8 @@ def plan_pick_and_place_motions(
         "the move to the pre-grasp configuration",
         q_start,
         q_approach[0],
-        free_clearance,
+        free_is_invalid,
+        planning_algorithm,
     )
     paths = {
         S.kPreGrasp: (
@@ -288,7 +346,8 @@ def plan_pick_and_place_motions(
             "the move to the pre-place configuration",
             grasp_plan.q_lift,
             placement_plan.q_pre_place,
-            held_clearance,
+            held_is_invalid,
+            carry_planning_algorithm or planning_algorithm,
         ),
         S.kPlace: np.vstack([placement_plan.q_pre_place, placement_plan.q_place]),
         S.kPostPlace: np.vstack([placement_plan.q_place, placement_plan.q_retreat]),
@@ -341,6 +400,11 @@ def plan_pick_and_place_motions(
         planning_time=time.time() - t_begin,
         path_clearance=path_clearance,
         timed_paths=timed_paths,
+        carry_tilt=max(
+            carry_tilt(q)
+            for a, b in zip(paths[S.kPrePlace][:-1], paths[S.kPrePlace][1:])
+            for q in _segment_points(a, b, check_step)
+        ),
     )
 
 
@@ -469,6 +533,13 @@ def rrt_connect_with_shortcuts(
 # ----------------------------------------------------------------------
 # Helpers
 # ----------------------------------------------------------------------
+
+
+def _vertical_in_gripper(
+    production: MotionPlanningProduction, q_arm: np.ndarray
+) -> np.ndarray:
+    """The world's +z axis in the gripper's frame, with the arm at ``q_arm``."""
+    return production.gripper_pose(q_arm).rotation().matrix()[2, :]
 
 
 def _segment_points(a: np.ndarray, b: np.ndarray, step: float) -> np.ndarray:

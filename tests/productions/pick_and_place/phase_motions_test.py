@@ -7,6 +7,7 @@ joins the right key configurations, stops at its ends, and keeps the arm
 is used when asked, and its failures name the move.
 """
 
+import dataclasses
 import unittest
 
 import networkx as nx
@@ -16,6 +17,7 @@ import numpy as np
 from brom_drake.motion_planning.algorithms.rrt.bidirectional_connect import (
     BidirectionalRRTConnectPlanner,
     BidirectionalRRTConnectPlannerConfig,
+    BiRRTConnectSamplingProbabilities,
 )
 from brom_drake.motion_planning.systems.prototypical_planner import (
     planning_result_to_array,
@@ -23,6 +25,7 @@ from brom_drake.motion_planning.systems.prototypical_planner import (
 from brom_drake.productions.pick_and_place import (
     WarehouseLogistics1,
     plan_pick_and_place_motions,
+    rrt_connect_with_shortcuts,
     with_shortcuts,
 )
 from brom_drake.productions.types.pick_and_place import PickAndPlaceScriptState
@@ -52,7 +55,7 @@ class PlanMotionsForEveryArmTest(unittest.TestCase):
         cls.runs, cls.calls = {}, {}
         for arm in ArmChoice:
             production, grasp_plan, placement_plan = planned_production(arm)
-            planner = with_shortcuts(unused_planner)
+            planner = rrt_connect_with_shortcuts(production)
             plan = plan_pick_and_place_motions(
                 production, grasp_plan, placement_plan, planner
             )
@@ -118,16 +121,18 @@ class PlanMotionsForEveryArmTest(unittest.TestCase):
 
     def test_long_moves_are_clear1(self):
         """
-        With with_shortcuts, in the default scene both long moves are
-        straight lines (the wrapped planner is never called) that keep the
-        arm (and the carried object) at least the margin from the scene.
+        With rrt_connect_with_shortcuts, both long moves keep the arm (and
+        the carried object) at least the margin from the scene, and the
+        carry keeps the object within the tilt limit. In the default scene
+        both long moves are straight lines for every arm (RRT-Connect is
+        never called).
         """
         for arm, (_, _, _, plan) in self.runs.items():
             with self.subTest(arm=arm):
                 self.assertEqual(self.calls[arm], [False, False])
-                self.assertEqual(len(plan.paths[S.kPrePlace]), 2)
                 for state in (S.kPreGrasp, S.kPrePlace):
                     self.assertGreaterEqual(plan.path_clearance[state], MARGIN)
+                self.assertLessEqual(plan.carry_tilt, np.deg2rad(5.0) + 1e-9)
                 self.assertGreater(plan.path_length, 0.0)
 
 
@@ -140,28 +145,36 @@ class PlanMotionsWithAPlannerTest(unittest.TestCase):
 
     def test_planner_plans_the_long_moves1(self):
         """
-        By default, RRT-Connect (fixed seed) plans both long moves and its
-        paths are kept as they are (no straight lines, no shortcut pass);
-        they keep clear of the scene.
+        RRT-Connect (fixed seed) plans the move to the pre-grasp
+        configuration and a goal-biased RRT-Connect, given as the carry
+        planner, plans the carrying move. Their paths are kept as they are
+        (no straight lines, no shortcut pass), keep clear of the scene, and
+        keep the object within the tilt limit.
         """
-        production = self.production
-        planner = self.rrt_connect()
         raw_paths = {}
 
-        def recording_planner(q_start, q_goal, in_collision):
-            result = planner.plan(q_start, q_goal, in_collision)
-            raw_paths[len(raw_paths)] = planning_result_to_array(result)
-            return result
+        def recording(name, planner):
+            def plan(q_start, q_goal, in_collision):
+                result = planner.plan(q_start, q_goal, in_collision)
+                raw_paths[name] = planning_result_to_array(result)
+                return result
+
+            return plan
 
         plan = plan_pick_and_place_motions(
-            production, self.grasp_plan, self.placement_plan, recording_planner
+            self.production,
+            self.grasp_plan,
+            self.placement_plan,
+            recording("free", self.rrt_connect()),
+            carry_planning_algorithm=recording("carry", self.rrt_connect(0.5)),
         )
-        self.assertEqual(len(raw_paths), 2)
+        self.assertEqual(set(raw_paths), {"free", "carry"})
         for state in (S.kPreGrasp, S.kPrePlace):
             self.assertGreaterEqual(plan.path_clearance[state], MARGIN)
-        # The carrying move's path is exactly the planner's path
-        np.testing.assert_allclose(plan.paths[S.kPrePlace][1:-1], raw_paths[1][1:-1])
-        self.assertEqual(len(plan.paths[S.kPrePlace]), len(raw_paths[1]))
+        self.assertLessEqual(plan.carry_tilt, np.deg2rad(5.0) + 1e-9)
+        # The paths are exactly the planners' paths
+        for state, name in ((S.kPreGrasp, "free"), (S.kPrePlace, "carry")):
+            np.testing.assert_allclose(plan.paths[state], raw_paths[name], atol=1e-12)
         # The arm stops only where the path turns: the timed path keeps the
         # ends and a subset of the planner's waypoints, but far fewer of them
         for state in (S.kPreGrasp, S.kPrePlace):
@@ -169,7 +182,7 @@ class PlanMotionsWithAPlannerTest(unittest.TestCase):
             np.testing.assert_array_equal(timed[[0, -1]], path[[0, -1]])
             self.assertTrue(all(any((q == path).all(axis=1)) for q in timed))
         self.assertLess(
-            len(plan.timed_paths[S.kPrePlace]), len(plan.paths[S.kPrePlace]) / 2
+            len(plan.timed_paths[S.kPreGrasp]), len(plan.paths[S.kPreGrasp]) / 2
         )
 
     def test_shortcut_pass_is_optional1(self):
@@ -182,9 +195,9 @@ class PlanMotionsWithAPlannerTest(unittest.TestCase):
             self.production,
             self.grasp_plan,
             self.placement_plan,
-            self.rrt_connect().plan,
+            self.rrt_connect(0.5).plan,
         )
-        planner = with_shortcuts(self.rrt_connect().plan, try_straight_line=False)
+        planner = with_shortcuts(self.rrt_connect(0.5).plan, try_straight_line=False)
         shortcut = plan_pick_and_place_motions(
             self.production, self.grasp_plan, self.placement_plan, planner
         )
@@ -194,13 +207,22 @@ class PlanMotionsWithAPlannerTest(unittest.TestCase):
             self.assertGreaterEqual(shortcut.path_clearance[state], MARGIN)
         self.assertLessEqual(shortcut.path_length, raw.path_length)
 
-    def rrt_connect(self):
+    def rrt_connect(self, sample_opposite_tree: float = 0.1):
+        """
+        RRT-Connect with a fixed seed, steering toward the other tree with
+        probability sample_opposite_tree (its default is 0.1).
+        """
         production = self.production
         return BidirectionalRRTConnectPlanner(
             production.arm,
             production.plant,
             production.scene_graph,
-            config=BidirectionalRRTConnectPlannerConfig(random_seed=23),
+            config=BidirectionalRRTConnectPlannerConfig(
+                random_seed=23,
+                probabilities=BiRRTConnectSamplingProbabilities(
+                    sample_opposite_tree=sample_opposite_tree
+                ),
+            ),
         )
 
     def test_planner_failure_names_the_move1(self):
@@ -246,6 +268,74 @@ class PlanMotionsWithAPlannerTest(unittest.TestCase):
         self.assertTrue(held_check(q_grasp))
         self.assertFalse(free_check(q_grasp))
         self.assertFalse(held_check(self.grasp_plan.q_lift))
+
+    def test_carry_check_limits_the_tilt1(self):
+        """
+        The carrying move's check rejects a configuration that tilts the held
+        object 30 degrees (rolling the last wrist joint of the lift
+        configuration only turns it about the vertical, so it is accepted),
+        unless max_object_tilt is None.
+        """
+        checks = {}
+
+        def recording_planner(q_start, q_goal, in_collision):
+            checks[len(checks)] = in_collision
+            return np.vstack([q_start, q_goal])
+
+        for limit in (np.deg2rad(5.0), None):
+            plan_pick_and_place_motions(
+                self.production,
+                self.grasp_plan,
+                self.placement_plan,
+                recording_planner,
+                max_object_tilt=limit,
+            )
+        held_check, unlimited_check = checks[1], checks[3]
+        q_lift = np.array(self.grasp_plan.q_lift)
+        q_turned, q_tilted = q_lift.copy(), q_lift.copy()
+        q_turned[-1] += 0.5
+        q_tilted[-2] += np.deg2rad(30.0)
+        self.assertFalse(held_check(q_turned))
+        self.assertTrue(held_check(q_tilted))
+        self.assertFalse(unlimited_check(q_tilted))
+
+    def test_carry_planner_plans_only_the_carry1(self):
+        """
+        A carry planning algorithm plans the carrying move only; the main
+        planning algorithm still plans the move to the pre-grasp
+        configuration.
+        """
+        calls = []
+
+        def planner(name):
+            def plan(q_start, q_goal, in_collision):
+                calls.append((name, q_goal))
+                return np.vstack([q_start, q_goal])
+
+            return plan
+
+        plan_pick_and_place_motions(
+            self.production,
+            self.grasp_plan,
+            self.placement_plan,
+            planner("main"),
+            carry_planning_algorithm=planner("carry"),
+        )
+        self.assertEqual([name for name, _ in calls], ["main", "carry"])
+        np.testing.assert_array_equal(calls[1][1], self.placement_plan.q_pre_place)
+
+    def test_tilted_pre_place_raises1(self):
+        """
+        A pre-place configuration that itself tilts the object beyond the
+        limit raises a ValueError before any planning.
+        """
+        q_tilted = np.array(self.grasp_plan.q_lift)
+        q_tilted[-2] += np.deg2rad(30.0)
+        placement = dataclasses.replace(self.placement_plan, q_pre_place=q_tilted)
+        with self.assertRaisesRegex(ValueError, "max_object_tilt"):
+            plan_pick_and_place_motions(
+                self.production, self.grasp_plan, placement, unused_planner
+            )
 
 
 if __name__ == "__main__":

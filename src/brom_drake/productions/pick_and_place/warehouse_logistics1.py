@@ -964,6 +964,29 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             )
         return self._collision_scene
 
+    def gripper_pose(self, q_arm: np.ndarray) -> RigidTransform:
+        """
+        *Description*
+
+        The pose of the gripper's base in the world, with the arm at
+        ``q_arm`` (computed in the copy of the scene used for collision
+        checks).
+
+        *Raises*
+
+        ValueError
+            If the production has no gripper.
+        """
+        scene = self.collision_scene
+        if scene.gripper_base is None:
+            raise ValueError("This production has no gripper.")
+        plant: MultibodyPlant = scene.station.plant
+        plant_context = plant.GetMyMutableContextFromRoot(scene.context)
+        plant.SetPositions(
+            plant_context, scene.station.arm, np.asarray(q_arm, dtype=float)
+        )
+        return plant.EvalBodyPoseInWorld(plant_context, scene.gripper_base)
+
     def scene_clearance(
         self,
         q_arm: np.ndarray,
@@ -1057,6 +1080,8 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         watcher_options: Optional[DiagramWatcherOptions] = None,
         speeds: Optional[MotionSpeeds] = None,
         collision_margin: float = 0.005,
+        carry_planning_algorithm: Optional[PlanningAlgorithm] = None,
+        max_object_tilt: Optional[float] = np.deg2rad(5.0),
     ) -> Tuple[Diagram, Context]:
         """
         *Description*
@@ -1107,6 +1132,15 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             The smallest clearance (m) from the scene along the planned
             moves, by default 5 mm.
 
+        carry_planning_algorithm: PlanningAlgorithm, optional
+            Plans the carrying move (lift to pre-place configuration). By
+            default (None), ``planning_algorithm`` plans it too.
+
+        max_object_tilt: float, optional
+            The largest angle (rad) the held object may tilt from its
+            orientation at the lift during the carrying move, by default 5
+            degrees; None for no limit.
+
         *Returns*
 
         diagram: Diagram
@@ -1133,6 +1167,8 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             planning_algorithm,
             speeds=speeds,
             collision_margin=collision_margin,
+            max_object_tilt=max_object_tilt,
+            carry_planning_algorithm=carry_planning_algorithm,
         )
         self.script = self.build_script()
         self.add_pick_and_place_systems()
