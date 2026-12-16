@@ -1,30 +1,22 @@
-# Comparing the Arms of WarehouseLogistics1
+# suggested_use1
 
-Runs the same pick and place with each arm that `WarehouseLogistics1` supports (UR10e, Kinova Gen3 7-DoF and Kinova Gen3 6-DoF). Every run uses the same scene, sugar box, top-down grasp and planner (RRT-Connect with seed 23). Only the arm on the pedestal changes.
+This example runs the `WarehouseLogistics1` production with one arm. The arm grasps a sugar box in the tote, carries it to the shelf and places it inside the placement region.
 
-- **One process per arm.** The runs share no Drake state, and a crash in one run doesn't stop the others.
-- **A summary table** (`summary.md`) with one row per arm. Its columns are: whether the box was placed, the state the script ended in, the placement face and yaw, planning time, joint-space path length, carry tilt, carry clearance, and simulated and wall times.
-- **A grid video** (`compare_cell.mp4`) with the three `cell` camera videos side by side. Each tile is labelled with the arm and whether it placed the box.
-
-Outputs go to `brom/compare_arms/` next to `example.py`:
-
-```
-<arm>/{cell,tote,shelf}.mp4   One video per arm and camera
-<arm>/summary.json            That arm's results
-summary.json, summary.md      Every arm's results and the table
-compare_cell.mp4              The 1x3 grid video
-```
-
-## Usage
+- **Choose the arm** with `--arm`: `ur10e` (the default), `kinova_gen3_7dof` or `kinova_gen3_6dof`. The scene, box, grasp and planner seed stay the same, so every arm does the same task.
+- **The grasp** is a grasp selection algorithm, the same kind `GraspSelection1` takes. Here it is one top-down gripper pose relative to the box.
+- **The run** stops when the production's script ends: in `kDone` with the box at rest, or in `kFailed`. Then `evaluate_placement()` checks whether the box rests inside the region.
 
 ```bash
-python example.py                  # Run every arm, then compare them (several minutes with video)
-python example.py --arm ur10e      # Run one arm only
-python example.py --no-video       # Skip the cameras (much faster)
-python example.py --shortcuts      # Shortcut the long moves (rrt_connect_with_shortcuts)
-python example.py --combine-only   # Rebuild the table and grid from saved runs
+python example.py                          # UR10e, with videos
+python example.py --arm kinova_gen3_7dof   # Another arm
+python example.py --no-video               # Skip the cameras (much faster)
 ```
+
+Outputs:
+
+- The default camera videos (`cell`, `tote` and `shelf`) are saved to `brom/suggested_use1/<arm>/`.
+- The production's metadata file holds the result, the place pose it chose, the states the script visited, and the motion plan's planning time, path length and clearances. The example prints its path.
 
 ## Requirements
 
-Recording videos needs `brom-drake[video]`, and the EGL libraries on Linux. See the [single camera example](../../../recording_videos/single_camera1/readme.md) for how to install them. With `--no-video`, nothing extra is needed.
+Recording videos needs `brom-drake[video]` (and the EGL libraries on Linux). See the [single camera example](../../../recording_videos/single_camera1/readme.md) for the install steps. With `--no-video`, nothing extra is needed.
