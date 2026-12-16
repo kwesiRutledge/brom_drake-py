@@ -254,6 +254,4 @@ class PickAndPlaceConditions(LeafSystem):
 
     def CalcObjectDropped(self, context: Context, output: AbstractValue):
         distance, angle = self.grasp_error(context)
-        output.set_value(
-            bool(distance > self.drop_distance or angle > self.drop_angle)
-        )
+        output.set_value(bool(distance > self.drop_distance or angle > self.drop_angle))

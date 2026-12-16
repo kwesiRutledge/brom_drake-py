@@ -154,8 +154,14 @@ class PickAndPlaceConditionsTest(unittest.TestCase):
             (RigidTransform(), False),
             (RigidTransform([0.0, 0.03, 0.0]), False),
             (RigidTransform([0.0, 0.06, 0.0]), True),
-            (RigidTransform(RollPitchYaw(np.deg2rad(10.0), 0.0, 0.0), [0, 0, 0]), False),
-            (RigidTransform(RollPitchYaw(0.0, np.deg2rad(-30.0), 0.0), [0, 0, 0]), True),
+            (
+                RigidTransform(RollPitchYaw(np.deg2rad(10.0), 0.0, 0.0), [0, 0, 0]),
+                False,
+            ),
+            (
+                RigidTransform(RollPitchYaw(0.0, np.deg2rad(-30.0), 0.0), [0, 0, 0]),
+                True,
+            ),
         ]
         for X_GraspObject, expected in cases:
             with self.subTest(X_GraspObject=X_GraspObject):
