@@ -591,5 +591,101 @@ class ScenarioSchemaTest(unittest.TestCase):
         )
 
 
+@dataclass
+class ArmScenario(Scenario):
+    """A joint vector whose length must match the chosen arm's joint count."""
+
+    n_joints: float = param(FloatParam(1.0, 10.0), default=6.0)
+    start_configuration: list = param(VectorParam(None, -JOINT_LIMIT, JOINT_LIMIT))
+
+    # Every call of check_fields_together, for the tests to read
+    calls = []
+
+    @classmethod
+    def check_fields_together(cls, values, problems):
+        cls.calls.append(dict(values))
+        q = values["start_configuration"]
+        if q is not None and len(q) != int(values["n_joints"]):
+            problems.append(
+                f"start_configuration has {len(q)} joints; the arm has "
+                f"{int(values['n_joints'])}."
+            )
+
+
+class CheckFieldsTogetherTest(unittest.TestCase):
+    def setUp(self):
+        ArmScenario.calls.clear()
+
+    def test_base_class_checks_nothing1(self):
+        """
+        Description
+        -----------
+        The base class's hook adds no problems, so existing scenarios
+        validate as before.
+        """
+        problems = []
+        Scenario.check_fields_together({"anything": 1}, problems)
+        self.assertEqual(problems, [])
+        self.assertEqual(
+            ExampleScenario.validate({"table_height": 0.2}), {"table_height": 0.2}
+        )
+
+    def test_hook_sees_defaults_of_fields_not_given1(self):
+        """
+        Description
+        -----------
+        The hook gets every field: the overrides, and the defaults (in the
+        wire format) of the fields that were not given.
+        """
+        ArmScenario.validate({"start_configuration": [0.0] * 6})
+        self.assertEqual(
+            ArmScenario.calls,
+            [{"n_joints": 6.0, "start_configuration": [0.0] * 6}],
+        )
+        self.assertEqual(
+            ArmScenario.values_with_defaults({}),
+            {"n_joints": 6.0, "start_configuration": None},
+        )
+
+    def test_problems_are_reported_with_the_others1(self):
+        """
+        Description
+        -----------
+        A problem the hook finds makes validate raise a ScenarioError with
+        that message.
+        """
+        with self.assertRaises(ScenarioError) as raised:
+            ArmScenario.validate({"n_joints": 7.0, "start_configuration": [0.0] * 6})
+        self.assertEqual(
+            raised.exception.problems,
+            ["start_configuration has 6 joints; the arm has 7."],
+        )
+
+    def test_hook_runs_only_on_valid_fields1(self):
+        """
+        Description
+        -----------
+        When a field fails its own check, the hook does not run (its values
+        might not be well formed), and only the field's problem is reported.
+        """
+        with self.assertRaises(ScenarioError) as raised:
+            ArmScenario.validate({"n_joints": 20.0, "start_configuration": [0.0]})
+        self.assertEqual(len(raised.exception.problems), 1)
+        self.assertIn("n_joints", raised.exception.problems[0])
+        self.assertEqual(ArmScenario.calls, [])
+
+    def test_hook_does_not_change_the_overrides1(self):
+        """
+        Description
+        -----------
+        validate still returns only the keys that were given, even though
+        the hook saw the defaults too.
+        """
+        self.assertEqual(
+            ArmScenario.validate({"n_joints": 2.0, "start_configuration": [0.1, 0.2]}),
+            {"n_joints": 2.0, "start_configuration": [0.1, 0.2]},
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

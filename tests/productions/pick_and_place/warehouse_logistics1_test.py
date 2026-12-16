@@ -17,6 +17,7 @@ from pydrake.all import (
 )
 
 # Internal Imports
+from brom_drake.productions.pick_and_place.warehouse_logistics1 import SUGAR_BOX_URL
 from brom_drake.productions.all import WarehouseLogistics1
 from brom_drake.productions.ids import ProductionID
 from brom_drake.stations.classical import ARM_SPECS, ArmChoice
@@ -39,7 +40,9 @@ class WarehouseLogistics1SceneTest(unittest.TestCase):
     def setUpClass(cls):
         cls.runs = {}
         for arm in ArmChoice:
-            production = WarehouseLogistics1(arm=arm, meshcat_port_number=None)
+            production = WarehouseLogistics1(
+                path_to_object=SUGAR_BOX_URL, arm=arm, meshcat_port_number=None
+            )
             diagram, diagram_context = production.add_cast_and_build(with_watcher=False)
             plant = production.plant
             plant_context = plant.GetMyContextFromRoot(diagram_context)
@@ -203,7 +206,9 @@ class WarehouseLogistics1ConstructionTest(unittest.TestCase):
         This test verifies that the arm can be given by its value.
         """
         production = WarehouseLogistics1(
-            arm="kinova_gen3_6dof", meshcat_port_number=None
+            path_to_object=SUGAR_BOX_URL,
+            arm="kinova_gen3_6dof",
+            meshcat_port_number=None,
         )
         self.assertEqual(production.arm_choice, ArmChoice.kKinovaGen3_6dof)
 
@@ -214,6 +219,7 @@ class WarehouseLogistics1ConstructionTest(unittest.TestCase):
         """
         position, yaw = [0.1, 0.05, 0.6], 0.5
         production = WarehouseLogistics1(
+            path_to_object=SUGAR_BOX_URL,
             arm=ArmChoice.kKinovaGen3_7dof,
             pedestal_position=position,
             pedestal_yaw=yaw,
@@ -234,7 +240,9 @@ class WarehouseLogistics1ConstructionTest(unittest.TestCase):
         standing on a long, narrow face (its 39 mm thickness across world y),
         with its lowest point just above the tote's floor.
         """
-        production = WarehouseLogistics1(meshcat_port_number=None)
+        production = WarehouseLogistics1(
+            path_to_object=SUGAR_BOX_URL, meshcat_port_number=None
+        )
         X = production.X_WorldObject
         np.testing.assert_allclose(
             X.translation()[:2], WarehouseLogistics1.conveyor_center_xy
@@ -253,7 +261,9 @@ class WarehouseLogistics1ConstructionTest(unittest.TestCase):
         """
         X_WorldObject = RigidTransform([0.05, -0.5, 0.9])
         production = WarehouseLogistics1(
-            X_WorldObject=X_WorldObject, meshcat_port_number=None
+            path_to_object=SUGAR_BOX_URL,
+            X_WorldObject=X_WorldObject,
+            meshcat_port_number=None,
         )
         self.assertTrue(production.X_WorldObject.IsExactlyEqualTo(X_WorldObject))
 
@@ -262,7 +272,9 @@ class WarehouseLogistics1ConstructionTest(unittest.TestCase):
         This test verifies that the placement region sits on the middle shelf
         and contains its center.
         """
-        production = WarehouseLogistics1(meshcat_port_number=None)
+        production = WarehouseLogistics1(
+            path_to_object=SUGAR_BOX_URL, meshcat_port_number=None
+        )
         region = production.placement_region_box()
         center = production.placement_region_center
         self.assertTrue(region.PointInSet(center))
@@ -286,14 +298,18 @@ class WarehouseLogistics1ConstructionTest(unittest.TestCase):
         for kwargs, message in cases:
             with self.subTest(kwargs=kwargs):
                 with self.assertRaisesRegex(ValueError, message):
-                    WarehouseLogistics1(meshcat_port_number=None, **kwargs)
+                    WarehouseLogistics1(
+                        path_to_object=SUGAR_BOX_URL, meshcat_port_number=None, **kwargs
+                    )
 
     def test_script_needs_a_motion_plan1(self):
         """
         This test verifies that build_script says the motions must be planned
         first (by easy_cast_and_build), since its timeouts come from them.
         """
-        production = WarehouseLogistics1(meshcat_port_number=None)
+        production = WarehouseLogistics1(
+            path_to_object=SUGAR_BOX_URL, meshcat_port_number=None
+        )
         with self.assertRaisesRegex(ValueError, "easy_cast_and_build"):
             production.build_script()
 
@@ -301,7 +317,9 @@ class WarehouseLogistics1ConstructionTest(unittest.TestCase):
         """
         This test verifies the production's ID and its default cameras.
         """
-        production = WarehouseLogistics1(meshcat_port_number=None)
+        production = WarehouseLogistics1(
+            path_to_object=SUGAR_BOX_URL, meshcat_port_number=None
+        )
         self.assertEqual(production.id, ProductionID.kWarehouseLogistics1)
         self.assertEqual(
             [camera.name for camera in production.default_cameras()],

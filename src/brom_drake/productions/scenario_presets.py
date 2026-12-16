@@ -127,3 +127,16 @@ DRAKE_YCB_OBJECT_URLS = {
 }
 
 DRAKE_YCB_OBJECTS = ChoiceParam(DRAKE_YCB_OBJECT_URLS)
+
+# ---------------------------------------------------------------------------
+# Arms (WarehouseLogistics1)
+# ---------------------------------------------------------------------------
+
+# The values of brom_drake.stations.classical.ArmChoice, as plain strings so the
+# schema can be read without building a station (ArmChoice's module imports
+# the station classes). A production's constructor turns the ID into an
+# ArmChoice. tests/productions/pick_and_place/warehouse_logistics1_scenario_test.py
+# checks that these match ArmChoice.
+ARM_CHOICE_IDS = ("ur10e", "kinova_gen3_7dof", "kinova_gen3_6dof")
+
+ARM_CHOICES = ChoiceParam({arm: arm for arm in ARM_CHOICE_IDS})

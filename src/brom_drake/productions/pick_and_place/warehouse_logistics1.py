@@ -7,9 +7,12 @@ so the conveyor, tote, object, shelf rack and placement region keep the same
 coordinates when the arm changes::
 
     from brom_drake.productions.all import WarehouseLogistics1
+    from brom_drake.productions.pick_and_place.warehouse_logistics1 import SUGAR_BOX_URL
     from brom_drake.stations.classical import ArmChoice
 
-    production = WarehouseLogistics1(arm=ArmChoice.kKinovaGen3_7dof)  # or "ur10e"
+    production = WarehouseLogistics1(
+        SUGAR_BOX_URL, arm=ArmChoice.kKinovaGen3_7dof  # or arm="ur10e"
+    )
     diagram, diagram_context = production.add_cast_and_build(with_watcher=False)
 
 The grasp comes from a grasp selection algorithm (the same kind GraspSelection1
@@ -42,13 +45,24 @@ when the script ends, then check the placement::
     simulator.AdvanceTo(production.time_limit)
     production.evaluate_placement(diagram_context)  # placement_success
 
+Scenario files and other callers can set the arm, the pedestal, the object
+and its pose and the placement region through ``WarehouseLogistics1.Scenario``,
+which also checks the values against each other (for example, the start
+configuration against the arm, and the tote and the region against the arm's
+reach)::
+
+    kwargs = WarehouseLogistics1.Scenario.constructor_kwargs(
+        {"arm": "kinova_gen3_7dof", "placement_faces": "tote_face"}
+    )
+    production = WarehouseLogistics1(**{"path_to_object": SUGAR_BOX_URL, **kwargs})
+
 ``add_cast_and_build()`` builds the scene alone, with the arm holding its
 start configuration and the gripper open.
 """
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Set, Tuple, Union
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple, Union
 
 import numpy as np
 from pydrake.all import (
@@ -111,13 +125,25 @@ from brom_drake.productions.types.pick_and_place.script import (
 from brom_drake.watchers.diagram_watcher.diagram_watcher_options import (
     DiagramWatcherOptions,
 )
+from brom_drake.productions.scenario_presets import (
+    ARM_CHOICES,
+    DRAKE_YCB_OBJECT_URLS,
+)
 from brom_drake.productions.types.base.base import BaseProduction
+from brom_drake.productions.types.base.scenario import (
+    ChoiceParam,
+    FloatParam,
+    PoseParam,
+    VectorParam,
+    param,
+)
 from brom_drake.productions.types.pick_and_place.mp_and_grasping import (
     MotionPlanningAndGraspingProduction,
 )
 from brom_drake.robots.gripper_geometry import GRIPPER_FINGER_PADS
 from brom_drake.robots.gripper_type import GripperType
 from brom_drake.stations.classical import ArmChoice
+from brom_drake.stations.classical.arm_choice import ARM_SPECS
 from brom_drake.systems.video import CameraSpec
 from brom_drake.utils import AddGround
 from brom_drake.utils.model_files import resolve_model_path
@@ -148,6 +174,20 @@ DEFAULT_OBJECT_ORIENTATIONS: Dict[str, RotationMatrix] = {
         )
     ),
 }
+
+#: The objects a scenario may choose (choice ID -> model URL): the sugar box,
+#: and the YCB objects GraspSelection1's scenarios offer.
+WAREHOUSE_OBJECT_URLS: Dict[str, str] = {
+    "ycb_004_sugar_box": SUGAR_BOX_URL,
+    **DRAKE_YCB_OBJECT_URLS,
+}
+
+#: The ``placement_faces`` choices: every stable face, or only the face the
+#: object rests on in the tote.
+PLACEMENT_FACES = ("all", "tote_face")
+
+#: How far (m) the placement region's bottom may be from a shelf's top
+SHELF_TOLERANCE = 0.01
 
 _FIXTURE_FRICTION = CoulombFriction(static_friction=0.7, dynamic_friction=0.5)
 
@@ -252,14 +292,246 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
     #: starts just above the floor and settles onto it.
     object_drop_clearance: float = 1e-3
 
+    @dataclass
+    class Scenario(MotionPlanningAndGraspingProduction.Scenario):
+        """
+        *Description*
+
+        The initial conditions of WarehouseLogistics1 that a caller may
+        change. Each field is a keyword argument of the constructor, with the
+        same default.
+
+        Besides each field's own range, :py:meth:`check_fields_together`
+        checks the fields against each other: the start configuration
+        against the chosen arm, the pedestal against the conveyor and the
+        shelf rack, the object against the tote, the placement region
+        against the shelves, and the object and the placement region against
+        the arm's reach from the pedestal.
+        """
+
+        arm: str = param(
+            ARM_CHOICES,
+            "ur10e",
+            description="Which arm is mounted on the pedestal.",
+        )
+        start_configuration: list = param(
+            VectorParam(None, -2.0 * np.pi, 2.0 * np.pi, "rad"),
+            description=(
+                "Joint positions of the arm at the start: one per joint of the "
+                "chosen arm, within its joint limits."
+            ),
+        )
+        start_pose: dict = param(
+            PoseParam(xyz_min=(-1.5, -1.5, 0.0), xyz_max=(1.5, 1.5, 2.5)),
+            description=(
+                "Pose of the arm's end_effector frame at the start, in the "
+                "world frame."
+            ),
+        )
+        pedestal_position: list = param(
+            VectorParam(3, (-1.0, -1.0, 0.3), (1.0, 1.0, 1.2), "m"),
+            description=(
+                "Center of the pedestal's top, where the arm's base is welded "
+                "(None: [0.0, 0.0, 0.70])."
+            ),
+        )
+        pedestal_yaw: float = param(
+            FloatParam(-np.pi, np.pi, "rad"),
+            0.0,
+            description="Rotation of the pedestal about world z.",
+        )
+        path_to_object: str = param(
+            ChoiceParam(WAREHOUSE_OBJECT_URLS),
+            description=(
+                "The object to move. A required constructor argument, so None "
+                "keeps the object in the caller's script."
+            ),
+        )
+        X_WorldObject: dict = param(
+            PoseParam(xyz_min=(-1.0, -1.0, 0.0), xyz_max=(1.0, 1.0, 2.0)),
+            description=(
+                "Pose of the object at the start, inside the tote (None: "
+                "centered in the tote, resting on its floor)."
+            ),
+        )
+        placement_center: list = param(
+            VectorParam(3, (-1.0, 0.0, 0.3), (1.0, 1.0, 1.7), "m"),
+            description=(
+                "Center of the placement region, a box whose bottom rests on a "
+                "shelf (None: on the middle shelf, at x = 0.0, y = 0.55)."
+            ),
+        )
+        placement_size: list = param(
+            VectorParam(3, (0.05, 0.05, 0.05), (0.8, 0.4, 0.6), "m"),
+            description=(
+                "Size of the placement region (None: 0.30 x 0.20 m, tall "
+                "enough for the object on any face)."
+            ),
+        )
+        placement_faces: str = param(
+            ChoiceParam({faces: faces for faces in PLACEMENT_FACES}),
+            "all",
+            description=(
+                "Which stable faces the object may rest on: all, or only the "
+                "face it rests on in the tote."
+            ),
+        )
+        placement_yaw_range: list = param(
+            VectorParam(2, (-np.pi, -np.pi), (np.pi, np.pi), "rad"),
+            description=(
+                "The yaw (about world z) the object may rest at, as [min, max] "
+                "(None: any yaw)."
+            ),
+        )
+        grasp_gripper_command: list = param(
+            VectorParam(1, (0.0,), (1.0,)),
+            description=(
+                "Gripper command that closes the gripper on the object, from 0 "
+                "(open) to 1 (closed) (None: 0.7)."
+            ),
+        )
+
+        @classmethod
+        def check_fields_together(
+            cls, values: Dict[str, Any], problems: List[str]
+        ) -> None:
+            """
+            *Description*
+
+            Checks the fields against each other (see the class docstring).
+            The scene's dimensions come from ``WarehouseLogistics1``'s class
+            attributes.
+            """
+            scene = WarehouseLogistics1
+            arm = ArmChoice(values["arm"])
+            spec = ARM_SPECS[arm]
+
+            # The start configuration fits the arm
+            q = values["start_configuration"]
+            if q is not None:
+                if len(q) != spec.num_dofs:
+                    problems.append(
+                        f"start_configuration has {len(q)} joints; {arm.value} "
+                        f"has {spec.num_dofs}."
+                    )
+                else:
+                    for ii, (q_i, limit) in enumerate(zip(q, spec.joint_limits)):
+                        if abs(q_i) > limit:
+                            problems.append(
+                                f"start_configuration[{ii}]: {q_i} rad is outside "
+                                f"{arm.value}'s joint limits [{-limit}, {limit}]."
+                            )
+
+            pedestal = np.array(
+                values["pedestal_position"] or scene.default_pedestal_position,
+                dtype=float,
+            )
+
+            # The pedestal stands clear of the conveyor and the shelf rack
+            half_footprint = scene.pedestal_half_extents_xy(values["pedestal_yaw"])
+            for name, center_xy, footprint in (
+                ("conveyor", scene.conveyor_center_xy, scene.conveyor_footprint),
+                ("shelf rack", scene.shelf_center_xy, scene.shelf_footprint),
+            ):
+                gap = np.abs(pedestal[:2] - np.array(center_xy)) - (
+                    half_footprint + np.array(footprint) / 2.0
+                )
+                if np.all(gap < 0.0):
+                    problems.append(
+                        f"pedestal_position: the pedestal at "
+                        f"({pedestal[0]:.2f}, {pedestal[1]:.2f}) overlaps the "
+                        f"{name}."
+                    )
+
+            # The object starts in the tote
+            tote_center = scene.tote_center_for(scene)
+            if values["X_WorldObject"] is None:
+                p_object = tote_center
+            else:
+                p_object = np.array(values["X_WorldObject"]["xyz"], dtype=float)
+                inner_half = (
+                    np.array(scene.tote_size[:2]) / 2.0 - scene.tote_wall_thickness
+                )
+                # Up to one tote height above the rim: a tall object may stick out
+                z_max = scene.conveyor_height + 2.0 * scene.tote_size[2]
+                inside_xy = np.all(np.abs(p_object[:2] - tote_center[:2]) <= inner_half)
+                if not (inside_xy and tote_center[2] <= p_object[2] <= z_max):
+                    problems.append(
+                        "X_WorldObject: the object's origin "
+                        f"({_fmt_point(p_object)}) is not inside the tote "
+                        f"(x {_fmt_range(tote_center[0], inner_half[0])}, "
+                        f"y {_fmt_range(tote_center[1], inner_half[1])}, z "
+                        f"{tote_center[2]:.3f} to {z_max:.3f} m)."
+                    )
+
+            # The placement region rests on a shelf, under the shelf above
+            center, size = scene.placement_box_for(
+                scene, values["placement_center"], values["placement_size"]
+            )
+            bottom, top = center[2] - size[2] / 2.0, center[2] + size[2] / 2.0
+            levels = np.array(scene.shelf_levels)
+            i_level = int(np.argmin(np.abs(levels - bottom)))
+            if abs(levels[i_level] - bottom) > SHELF_TOLERANCE:
+                problems.append(
+                    "placement_center: the placement region's bottom is at "
+                    f"z = {bottom:.3f} m, which is not on a shelf (shelf tops at "
+                    + ", ".join(f"{z:.2f}" for z in levels)
+                    + f" m, within {SHELF_TOLERANCE} m)."
+                )
+            elif i_level + 1 < len(levels):
+                underside = levels[i_level + 1] - scene.shelf_board_thickness
+                if top > underside:
+                    problems.append(
+                        "placement_size: the placement region's top "
+                        f"(z = {top:.3f} m) is above the underside of the next "
+                        f"shelf (z = {underside:.3f} m)."
+                    )
+            shelf_half = np.array(scene.shelf_footprint) / 2.0
+            offset = np.abs(center[:2] - np.array(scene.shelf_center_xy))
+            if np.any(offset + size[:2] / 2.0 > shelf_half + 1e-9):
+                problems.append(
+                    "placement_center: the placement region (x "
+                    f"{_fmt_range(center[0], size[0] / 2.0)}, y "
+                    f"{_fmt_range(center[1], size[1] / 2.0)}) does not fit on the "
+                    "shelves (x "
+                    f"{_fmt_range(scene.shelf_center_xy[0], shelf_half[0])}, y "
+                    f"{_fmt_range(scene.shelf_center_xy[1], shelf_half[1])})."
+                )
+
+            # The arm reaches the object and the placement region
+            for field, name, point in (
+                ("X_WorldObject", "the object", p_object),
+                ("placement_center", "the placement region's center", center),
+            ):
+                distance = float(np.linalg.norm(point - pedestal))
+                if distance > spec.reach_m:
+                    problems.append(
+                        f"{field}: {name} is {distance:.2f} m from the pedestal "
+                        f"top; {arm.value} reaches {spec.reach_m} m."
+                    )
+
+            yaw_range = values["placement_yaw_range"]
+            if yaw_range is not None and yaw_range[0] > yaw_range[1]:
+                problems.append(
+                    f"placement_yaw_range: the minimum ({yaw_range[0]}) is "
+                    f"greater than the maximum ({yaw_range[1]})."
+                )
+
+    #: The pedestal's top when ``pedestal_position`` is None
+    default_pedestal_position: Tuple[float, float, float] = (0.0, 0.0, 0.70)
+
     def __init__(
         self,
+        path_to_object: str,
         arm: Union[ArmChoice, str] = ArmChoice.kUR10e,
-        path_to_object: str = SUGAR_BOX_URL,
         pedestal_position: Optional[Sequence[float]] = None,
         pedestal_yaw: float = 0.0,
         X_WorldObject: Optional[RigidTransform] = None,
         placement_region: Optional[PlacementRegion] = None,
+        placement_center: Optional[Sequence[float]] = None,
+        placement_size: Optional[Sequence[float]] = None,
+        placement_faces: str = "all",
+        placement_yaw_range: Optional[Sequence[float]] = None,
         grasp_gripper_command: Optional[Sequence[float]] = None,
         gripper_type: GripperType = GripperType.Robotiq_2f_85,
         time_step: float = 1e-3,
@@ -274,13 +546,15 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
 
         *Parameters*
 
+        path_to_object: str
+            The object to move: a URDF/SDF file with one body, or a Drake
+            ``package://`` URL, such as ``SUGAR_BOX_URL`` (the YCB sugar box,
+            which the tests use).
+
         arm: ArmChoice or str, optional
             The arm on the pedestal, as an ``ArmChoice`` or its value (e.g.,
             ``"kinova_gen3_7dof"``), by default the UR10e.
 
-        path_to_object: str, optional
-            The object to move: a URDF/SDF file with one body, or a Drake
-            ``package://`` URL. By default the YCB sugar box.
 
         pedestal_position: Sequence[float], optional
             The center of the pedestal's top in the world frame, where the
@@ -299,7 +573,23 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         placement_region: PlacementRegion, optional
             Where the object should end up. By default (None), a box on the
             middle shelf (see ``default_placement_region()``), where the
-            object may rest on any stable face, at any yaw.
+            object may rest on any stable face, at any yaw. Give either this
+            or the ``placement_*`` arguments below, not both.
+
+        placement_center, placement_size: Sequence[float], optional
+            The placement region as a box: its center and size (x, y, z), in
+            meters. Its bottom should rest on a shelf. By default (None), the
+            default region's center and size; with only ``placement_size``
+            given, the box rests on the middle shelf at the default (x, y).
+
+        placement_faces: str, optional
+            Which stable faces the object may rest on: ``"all"`` (the
+            default), or ``"tote_face"``, only the face it rests on in the
+            tote.
+
+        placement_yaw_range: Sequence[float], optional
+            The range of yaw about world z, ``[min, max]`` in radians, that
+            the object may rest at. By default (None), any yaw.
 
         grasp_gripper_command: Sequence[float], optional
             The gripper command that closes the gripper on the object, from 0
@@ -329,13 +619,14 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
 
         ValueError
             If ``arm`` names no arm, the pedestal's top is not above the floor,
-            or ``start_configuration`` has the wrong number of joints.
+            ``start_configuration`` has the wrong number of joints, or both
+            ``placement_region`` and a ``placement_*`` argument are given.
         """
         super().__init__(**kwargs)
 
         # Pedestal (the arm's mount)
         if pedestal_position is None:
-            pedestal_position = [0.0, 0.0, 0.70]
+            pedestal_position = self.default_pedestal_position
         pedestal_position = np.array(pedestal_position, dtype=float)
         if pedestal_position.shape != (3,):
             raise ValueError(
@@ -403,13 +694,33 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         self.max_rest_wait = 3.0
 
         # The object and its placement region (stored only in the target)
+        box_arguments = {
+            "placement_center": placement_center,
+            "placement_size": placement_size,
+            "placement_yaw_range": placement_yaw_range,
+        }
+        given = [name for name, value in box_arguments.items() if value is not None]
+        if placement_faces != "all":
+            given.append("placement_faces")
+        if placement_region is not None and given:
+            raise ValueError(
+                "Give either placement_region or the placement_* arguments, not "
+                f"both; received placement_region and {', '.join(given)}."
+            )
+        if placement_region is None:
+            placement_region = (
+                self.make_placement_region(
+                    placement_center,
+                    placement_size,
+                    placement_faces,
+                    placement_yaw_range,
+                )
+                if given
+                else self.default_placement_region()
+            )
         self.target = PickAndPlaceTargetDescription(
             file_path=Path(self.resolved_path_to_object),
-            placement_region=(
-                self.default_placement_region()
-                if placement_region is None
-                else placement_region
-            ),
+            placement_region=placement_region,
         )
 
         # Filled in by add_supporting_cast()
@@ -442,7 +753,7 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
     @property
     def tote_center(self) -> np.ndarray:
         """The center of the top of the tote's floor."""
-        return np.array([*self.conveyor_center_xy, self.tote_floor_height])
+        return self.tote_center_for(self)
 
     @property
     def middle_shelf_height(self) -> float:
@@ -469,6 +780,102 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             [*self.placement_region_center_xy, self.middle_shelf_height + size[2] / 2]
         )
         return PlacementRegion.box_on_shelf(center, size)
+
+    def make_placement_region(
+        self,
+        center: Optional[Sequence[float]] = None,
+        size: Optional[Sequence[float]] = None,
+        faces: str = "all",
+        yaw_range: Optional[Sequence[float]] = None,
+    ) -> PlacementRegion:
+        """
+        *Description*
+
+        A placement region from the constructor's ``placement_*`` arguments:
+        a box with the given center and size, the faces the object may rest
+        on and the range of yaw it may rest at. What is not given comes from
+        ``default_placement_region()``; with only the size given, the box
+        rests on the middle shelf at the default x and y.
+
+        *Raises*
+
+        ValueError
+            If ``faces`` is not ``"all"`` or ``"tote_face"``, or the yaw
+            range's minimum is greater than its maximum.
+        """
+        if size is None:
+            lo, hi = self.default_placement_region().box
+            size = hi - lo
+        center, size = self.placement_box_for(self, center, size)
+
+        if faces == "all":
+            allowed_faces = None
+        elif faces == "tote_face":
+            face = PlacementRegion.face_down(
+                PlacementRegion.stable_faces(self.object_geometry),
+                self.X_WorldObject.rotation(),
+            )
+            allowed_faces = [face.index]
+        else:
+            raise ValueError(
+                f"placement_faces must be one of {list(PLACEMENT_FACES)}; "
+                f"received {faces!r}."
+            )
+
+        if yaw_range is None:
+            yaw_range = (-np.pi, np.pi)
+        yaw_range = (float(yaw_range[0]), float(yaw_range[1]))
+        if yaw_range[0] > yaw_range[1]:
+            raise ValueError(
+                f"placement_yaw_range's minimum ({yaw_range[0]}) is greater than "
+                f"its maximum ({yaw_range[1]})."
+            )
+        return PlacementRegion.box_on_shelf(
+            center, size, allowed_faces=allowed_faces, yaw_range=yaw_range
+        )
+
+    @staticmethod
+    def placement_box_for(
+        scene, center: Optional[Sequence[float]], size: Optional[Sequence[float]]
+    ) -> Tuple[np.ndarray, np.ndarray]:
+        """
+        *Description*
+
+        The center and size of a placement box, with what is missing taken
+        from the scene: the size from ``placement_region_size``, and the
+        center at ``placement_region_center_xy``, with the box resting on the
+        middle shelf. ``scene`` is the production or its class.
+        """
+        size = np.array(
+            scene.placement_region_size if size is None else size, dtype=float
+        )
+        if center is None:
+            middle_shelf = scene.shelf_levels[len(scene.shelf_levels) // 2]
+            center = [*scene.placement_region_center_xy, middle_shelf + size[2] / 2.0]
+        return np.array(center, dtype=float), size
+
+    @staticmethod
+    def tote_center_for(scene) -> np.ndarray:
+        """
+        The center of the top of the tote's floor (see ``tote_center``), for
+        the production or its class.
+        """
+        return np.array(
+            [
+                *scene.conveyor_center_xy,
+                scene.conveyor_height + scene.tote_wall_thickness,
+            ]
+        )
+
+    @classmethod
+    def pedestal_half_extents_xy(cls, yaw: float) -> np.ndarray:
+        """
+        Half the size (x, y) of the axis-aligned box around the pedestal's
+        footprint, when the pedestal is turned by ``yaw`` about world z.
+        """
+        c, s = abs(np.cos(yaw)), abs(np.sin(yaw))
+        fx, fy = np.array(cls.pedestal_footprint) / 2.0
+        return np.array([c * fx + s * fy, s * fx + c * fy])
 
     @property
     def placement_region(self) -> PlacementRegion:
@@ -1533,3 +1940,11 @@ class _CollisionScene:
     fixtures: Set[ModelInstanceIndex]
     object_body: RigidBody
     gripper_base: Optional[RigidBody] = None
+
+
+def _fmt_point(p: Sequence[float]) -> str:
+    return ", ".join(f"{x:.3f}" for x in p)
+
+
+def _fmt_range(center: float, half: float) -> str:
+    return f"{center - half:.3f} to {center + half:.3f} m"

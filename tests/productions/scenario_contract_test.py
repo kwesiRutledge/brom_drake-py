@@ -74,6 +74,7 @@ class ScenarioContractTest(unittest.TestCase):
             "ShelfPlanning1",
             "CornellTech1",
             "GraspSelection1",
+            "WarehouseLogistics1",
         ):
             self.assertIn(expected, names)
 

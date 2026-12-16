@@ -697,6 +697,12 @@ class Scenario:
         Groups of field names of which at most one may be set (not ``None``)
         in a single call to :meth:`validate`, for example
         ``(("start_configuration", "start_pose"),)``.
+
+    *Checks that compare fields*
+
+    :meth:`validate` checks each field on its own. To check fields against
+    each other (for example, a joint vector's length against the chosen
+    arm), override :meth:`check_fields_together`.
     """
 
     mutually_exclusive: ClassVar[Tuple[Tuple[str, ...], ...]] = ()
@@ -833,9 +839,54 @@ class Scenario:
             if len(given) > 1:
                 problems.append(f"at most one of {list(group)} may be set, got {given}")
 
+        # Fields are compared only once each is valid on its own.
+        if not problems:
+            cls.check_fields_together(cls.values_with_defaults(overrides), problems)
+
         if problems:
             raise ScenarioError(problems)
         return overrides
+
+    @classmethod
+    def values_with_defaults(cls, overrides: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        *Description*
+
+        Every field's value: the override if one was given, else the field's
+        default. Values are in the wire format, and ``None`` means "use the
+        constructor's own default".
+
+        *Parameters*
+
+        overrides: dict
+            Validated override values, as :meth:`validate` returns them.
+        """
+        values = {f.name: _field_default(f) for f, _ in cls.param_fields()}
+        values.update(copy.deepcopy(overrides))
+        return values
+
+    @classmethod
+    def check_fields_together(cls, values: Dict[str, Any], problems: List[str]) -> None:
+        """
+        *Description*
+
+        A hook for checks that compare fields, for example a joint vector's
+        length against the chosen arm. :meth:`validate` calls it after every
+        field has passed its own check (so each value is well formed), and
+        reports what it appends to ``problems`` with the other problems.
+        The base class checks nothing.
+
+        *Parameters*
+
+        values: dict
+            Every field's value (see :meth:`values_with_defaults`): the
+            overrides being validated, and the defaults of the other fields,
+            in the wire format. ``None`` means "use the constructor's own
+            default", which an override should look up where it needs it.
+
+        problems: list[str]
+            Append a message for each problem found.
+        """
 
     @classmethod
     def constructor_kwargs(cls, values: Dict[str, Any]) -> Dict[str, Any]:

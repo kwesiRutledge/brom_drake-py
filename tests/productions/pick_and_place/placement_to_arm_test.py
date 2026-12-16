@@ -13,6 +13,7 @@ import numpy as np
 from pydrake.all import RigidTransform
 
 # Internal Imports
+from brom_drake.productions.pick_and_place.warehouse_logistics1 import SUGAR_BOX_URL
 from brom_drake.productions.pick_and_place import (
     PlacementPlanningProduction,
     WarehouseLogistics1,
@@ -37,7 +38,9 @@ class PlanPlacementForEveryArmTest(unittest.TestCase):
     def setUpClass(cls):
         cls.runs = {}
         for arm in ArmChoice:
-            production = WarehouseLogistics1(arm=arm, meshcat_port_number=None)
+            production = WarehouseLogistics1(
+                path_to_object=SUGAR_BOX_URL, arm=arm, meshcat_port_number=None
+            )
             grasp_plan = production.plan_grasp(top_down_grasp)
             placement_plan = production.plan_placement()
             cls.runs[arm] = (production, grasp_plan, placement_plan)
@@ -133,7 +136,9 @@ class PlanPlacementForEveryArmTest(unittest.TestCase):
         for arm, (production, _, plan) in self.runs.items():
             with self.subTest(arm=arm):
                 self.assertGreaterEqual(plan.clearance, DEFAULT_MIN_CLEARANCE)
-                built = WarehouseLogistics1(arm=arm, meshcat_port_number=None)
+                built = WarehouseLogistics1(
+                    path_to_object=SUGAR_BOX_URL, arm=arm, meshcat_port_number=None
+                )
                 clearances = robot_clearance_from_fixtures(
                     built, [plan.q_pre_place, plan.q_place, plan.q_retreat]
                 )
@@ -158,7 +163,9 @@ class PlanPlacementForEveryArmTest(unittest.TestCase):
         The production's metadata records the region and the chosen place
         pose.
         """
-        production = WarehouseLogistics1(arm=ArmChoice.kUR10e, meshcat_port_number=None)
+        production = WarehouseLogistics1(
+            path_to_object=SUGAR_BOX_URL, arm=ArmChoice.kUR10e, meshcat_port_number=None
+        )
         production.plan_grasp(top_down_grasp)
         plan = production.plan_placement()
         production.add_cast_and_build(with_watcher=False)
@@ -183,7 +190,7 @@ class PlanPlacementFailuresTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.production = WarehouseLogistics1(
-            arm=ArmChoice.kUR10e, meshcat_port_number=None
+            path_to_object=SUGAR_BOX_URL, arm=ArmChoice.kUR10e, meshcat_port_number=None
         )
         cls.grasp_plan = cls.production.plan_grasp(top_down_grasp)
 
@@ -191,7 +198,9 @@ class PlanPlacementFailuresTest(unittest.TestCase):
         """
         Planning the placement needs a grasp.
         """
-        production = WarehouseLogistics1(arm=ArmChoice.kUR10e, meshcat_port_number=None)
+        production = WarehouseLogistics1(
+            path_to_object=SUGAR_BOX_URL, arm=ArmChoice.kUR10e, meshcat_port_number=None
+        )
         with self.assertRaises(ValueError):
             production.plan_placement()
 
@@ -244,7 +253,10 @@ class PlanPlacementFailuresTest(unittest.TestCase):
         """
         region = PlacementRegion.box_on_shelf([0.2, 0.55, 1.01], [0.2, 0.2, 0.12])
         production = WarehouseLogistics1(
-            arm=ArmChoice.kUR10e, meshcat_port_number=None, placement_region=region
+            path_to_object=SUGAR_BOX_URL,
+            arm=ArmChoice.kUR10e,
+            meshcat_port_number=None,
+            placement_region=region,
         )
         self.assertIs(production.placement_region, region)
         self.assertIs(production.target.placement_region, region)

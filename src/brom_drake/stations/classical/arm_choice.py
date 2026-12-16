@@ -32,14 +32,16 @@ TWO_PI = 2.0 * math.pi
 KINOVA_PI = 3.14159
 
 
-class ArmChoice(Enum):
+class ArmChoice(str, Enum):
     """
     *Description*
 
     The arms that a production can be built with.
 
     The values are the names used in scenario files and on the command line,
-    so ``ArmChoice("ur10e")`` gives ``ArmChoice.kUR10e``.
+    so ``ArmChoice("ur10e")`` gives ``ArmChoice.kUR10e``. Each member is also
+    equal to its value (``ArmChoice.kUR10e == "ur10e"``), so a production's
+    scenario default can be the plain string.
     """
 
     #: Universal Robots UR10e (6 joints)
