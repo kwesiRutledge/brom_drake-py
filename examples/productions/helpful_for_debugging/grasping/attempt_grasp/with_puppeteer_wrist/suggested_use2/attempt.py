@@ -36,7 +36,9 @@ def create_block_m_sdf(
     )
     block_as_trimesh.export(obj_file_name)
 
-    # Use the pydrake utility to create an SDF of the new .obj file
+    # Use the pydrake utility to create an SDF of the new .obj file.
+    # (--package none refers to the mesh by a relative path; since Drake 1.60,
+    # the default refers to it through a package that the parser would not know.)
     subprocess.run(
         [
             "python3",
@@ -48,7 +50,10 @@ def create_block_m_sdf(
             "--origin-at-com",
             "--mass",
             str(model_mass),
-        ]
+            "--package",
+            "none",
+        ],
+        check=True,
     )
 
     # Return the new sdf's name

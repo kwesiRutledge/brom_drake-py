@@ -6,6 +6,13 @@ from brom_drake.productions.pick_and_place.grasp_to_arm import (
     GraspPlanningProduction,
     plan_grasp_for_arm,
 )
+from brom_drake.productions.pick_and_place.phase_motions import (
+    MotionSpeeds,
+    PickAndPlaceMotionPlan,
+    plan_pick_and_place_motions,
+    rrt_connect_with_shortcuts,
+    with_shortcuts,
+)
 from brom_drake.productions.pick_and_place.placement_to_arm import (
     PlacementPlan,
     PlacementPlanningProduction,
@@ -14,14 +21,23 @@ from brom_drake.productions.pick_and_place.placement_to_arm import (
 from brom_drake.productions.pick_and_place.warehouse_logistics1 import (
     WarehouseLogistics1,
 )
+from brom_drake.productions.pick_and_place.warehouse_logistics1_script import (
+    WarehouseLogistics1Script,
+)
 
 __all__ = [
     "ChemLab3",
     "GraspPlan",
     "GraspPlanningProduction",
+    "MotionSpeeds",
+    "PickAndPlaceMotionPlan",
     "PlacementPlan",
     "PlacementPlanningProduction",
     "WarehouseLogistics1",
+    "WarehouseLogistics1Script",
     "plan_grasp_for_arm",
+    "plan_pick_and_place_motions",
     "plan_placement_for_arm",
+    "rrt_connect_with_shortcuts",
+    "with_shortcuts",
 ]

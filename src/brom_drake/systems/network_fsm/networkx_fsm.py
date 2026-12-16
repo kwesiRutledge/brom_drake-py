@@ -111,6 +111,9 @@ class NetworkXFSM(LeafSystem):
         step, the FSM takes the one with the lowest ``priority`` (an optional
         edge attribute, 0 by default). If more than one edge has that
         priority, it raises a ValueError.
+
+        The graph may be an ``nx.MultiDiGraph``, so that two states can be
+        joined by several edges (for example, one edge per reason to fail).
         """
         # Setup
         s_t = context.get_discrete_state(self.current_state_index).GetAtIndex(0)
@@ -263,11 +266,9 @@ class NetworkXFSM(LeafSystem):
         # Iterate through all edges of the FSM graph
         # and identify:
         #   - The input ports that are required for each edge
-        for ii, edge_ii in enumerate(fsm_graph.edges):
-            src_ii, dst_ii = edge_ii
+        # (edges(data=True) also lists the parallel edges of a MultiDiGraph)
+        for src_ii, dst_ii, edge_data in fsm_graph.edges(data=True):
             self.log(f"- Edge: {src_ii} -> {dst_ii}", level=logging.INFO)
-
-            edge_data = fsm_graph.edges[edge_ii]
 
             # Get the conditions (and the optional priority) for each edge
             ii_th_conditions = edge_data["conditions"]
@@ -390,7 +391,9 @@ class NetworkXFSM(LeafSystem):
                     # Update the output value
                     self.last_output_value[port_name_ii] = update_map_ii[s_t]
 
-                output.SetFrom(self.last_output_value[port_name_ii])
+                output.SetFromVector(
+                    np.asarray(self.last_output_value[port_name_ii], dtype=float)
+                )
 
             self.output_functions[port_name_ii] = dummy_output_function_ii
 
@@ -409,8 +412,7 @@ class NetworkXFSM(LeafSystem):
         # and identify:
         #   - The input ports that are required for each edge
         input_port_definitions = []
-        for ii, edge_ii in enumerate(fsm_graph.edges):
-            edge_data = fsm_graph.edges[edge_ii]
+        for ii, (_, _, edge_data) in enumerate(fsm_graph.edges(data=True)):
             ii_th_conditions = edge_data["conditions"]
 
             # Get the input port names
@@ -796,18 +798,17 @@ class NetworkXFSM(LeafSystem):
 
         # Check that all edges have a unique label
         # TODO: List all edges and verify that each edge has at least one label
-        for edge in digraph.edges:
-            # print(edge)
-            # print(digraph.edges[edge])
-            if digraph.edges[edge] == {}:
+        for src, dst, edge_data in digraph.edges(data=True):
+            edge = (src, dst)
+            if edge_data == {}:
                 return EdgeContainsNoLabelsError(edge)
 
-            conditions = digraph.edges[edge]["conditions"]
+            conditions = edge_data["conditions"]
             if len(conditions) == 0:
                 return EdgeContainsNoConditionsError(edge)
 
             # The optional priority must be an integer (not a bool or a float)
-            priority = digraph.edges[edge].get("priority", DEFAULT_EDGE_PRIORITY)
+            priority = edge_data.get("priority", DEFAULT_EDGE_PRIORITY)
             if isinstance(priority, (bool, np.bool_)) or not isinstance(
                 priority, (int, np.integer)
             ):

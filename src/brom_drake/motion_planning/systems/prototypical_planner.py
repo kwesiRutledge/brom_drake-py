@@ -295,53 +295,69 @@ class PrototypicalPlannerSystem(LeafSystem):
         """
         Description
         -----------
-        This function converts the planning result to an array.
+        This function converts the planning result to an array
+        (see :py:func:`planning_result_to_array`).
 
         Arguments
         ---------
         planning_result : MotionPlanningResult
             The plan that we are converting to an array.
         """
-        # Input Processing
-        if isinstance(planning_result, tuple):
-            plan_in, goal_node_index = planning_result
-
-            if goal_node_index == -1:
-                raise RuntimeError(
-                    "No path found! Try increasing the number of iterations or checking your problem!"
-                )
-
-        elif isinstance(planning_result, np.ndarray):
-            plan_in = planning_result
-            goal_node_index = (
-                -1
-            )  # Assume that the last configuration is the one we're trying to get to!
-
-        elif isinstance(planning_result, nx.DiGraph):
-            plan_in = planning_result
-            all_node_ids = [int(node) for node in plan_in.nodes]
-            goal_node_index = all_node_ids[
-                -1
-            ]  # Assume that the last configuration is the one we're trying to get to!
-
-        else:
-            raise ValueError(
-                f'Unknown planning result type: "{type(planning_result)}"!'
-            )
-
-        # Setup
-
-        if type(plan_in) == np.ndarray:
-            return plan_in
-        elif type(plan_in) == nx.DiGraph:
-            path = nx.shortest_path(
-                plan_in,
-                source=0,
-                target=goal_node_index,
-            )
-            return np.array([plan_in.nodes[node]["q"] for node in path])
-        else:
-            raise ValueError(f'Unknown plan type: "{type(plan_in)}"!')
+        return planning_result_to_array(planning_result)
 
     def set_internal_root_context(self, root_context_in: Context):
         self.root_context = root_context_in
+
+
+def planning_result_to_array(planning_result: MotionPlanningResult) -> np.ndarray:
+    """
+    *Description*
+
+    Converts a planning algorithm's result to an array of configurations
+    (one per row), from the start to the goal. The result may be an array,
+    a tree (nx.DiGraph, with the goal as its last node), or a (tree, goal
+    node index) pair as returned by the RRT planners.
+
+    *Raises*
+
+    RuntimeError
+        If the planner reports that it found no path (goal node index -1).
+    """
+    # Input Processing
+    if isinstance(planning_result, tuple):
+        plan_in, goal_node_index = planning_result
+
+        if goal_node_index == -1:
+            raise RuntimeError(
+                "No path found! Try increasing the number of iterations or checking your problem!"
+            )
+
+    elif isinstance(planning_result, np.ndarray):
+        plan_in = planning_result
+        goal_node_index = (
+            -1
+        )  # Assume that the last configuration is the one we're trying to get to!
+
+    elif isinstance(planning_result, nx.DiGraph):
+        plan_in = planning_result
+        all_node_ids = [int(node) for node in plan_in.nodes]
+        goal_node_index = all_node_ids[
+            -1
+        ]  # Assume that the last configuration is the one we're trying to get to!
+
+    else:
+        raise ValueError(f'Unknown planning result type: "{type(planning_result)}"!')
+
+    # Setup
+
+    if type(plan_in) == np.ndarray:
+        return plan_in
+    elif type(plan_in) == nx.DiGraph:
+        path = nx.shortest_path(
+            plan_in,
+            source=0,
+            target=goal_node_index,
+        )
+        return np.array([plan_in.nodes[node]["q"] for node in path])
+    else:
+        raise ValueError(f'Unknown plan type: "{type(plan_in)}"!')

@@ -547,11 +547,18 @@ for _info in (
             "A warehouse cell (conveyor, tote, shelf rack) for pick and place, "
             "with the arm chosen when the production is built."
         ),
-        user_provides="The arm to use (arm=...); planning comes in a later version.",
+        user_provides=(
+            "The arm to use (arm=...), a grasp selection algorithm and a "
+            "motion planning algorithm (easy_cast_and_build)."
+        ),
         arms=(ArmChoice.kUR10e,) + _KINOVA_GEN3,
         hardware="Any arm in ArmChoice, on the same pedestal.",
         status=ProductionStatus.kExperimental,
-        notes="The scene builds, but planning and running the pick-and-place task are not implemented yet.",
+        notes=(
+            "Plans and runs the whole task (grasp, carry, place) and reports "
+            "placement_success; tested with a top-down grasp of the sugar box. "
+            "Scenario fields come in a later version."
+        ),
     ),
 ):
     register_production(_info)
