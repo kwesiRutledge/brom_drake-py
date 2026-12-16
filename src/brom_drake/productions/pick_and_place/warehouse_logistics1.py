@@ -38,12 +38,22 @@ when the script ends, then check the placement::
         production.arm, production.plant, production.scene_graph
     )
     diagram, diagram_context = production.easy_cast_and_build(
-        planner.plan, top_down_grasp, with_watcher=False
+        with_collision_margin(planner.plan, 0.005),
+        top_down_grasp,
+        with_watcher=False,
+        carry_planning_algorithm=with_collision_margin(
+            with_tilt_limit(planner.plan, production), 0.005
+        ),
     )
     simulator = Simulator(diagram, diagram_context)
     production.add_termination_monitor(simulator)
     simulator.AdvanceTo(production.time_limit)
     production.evaluate_placement(diagram_context)  # placement_success
+
+The collision check the planner gets only reports overlaps with the scene.
+A margin from the scene (``with_collision_margin``) and a limit on how far the
+held object tilts during the carry (``with_tilt_limit``) are the planner's
+choice, as above.
 
 Scenario files and other callers can set the arm, the pedestal, the object
 and its pose and the placement region through ``WarehouseLogistics1.Scenario``,
@@ -1486,9 +1496,7 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         with_watcher: bool = True,
         watcher_options: Optional[DiagramWatcherOptions] = None,
         speeds: Optional[MotionSpeeds] = None,
-        collision_margin: float = 0.005,
         carry_planning_algorithm: Optional[PlanningAlgorithm] = None,
-        max_object_tilt: Optional[float] = np.deg2rad(5.0),
     ) -> Tuple[Diagram, Context]:
         """
         *Description*
@@ -1520,7 +1528,10 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             finalized. Its paths are used as they are, which shows how well
             it plans; wrap it in
             :py:func:`~brom_drake.productions.pick_and_place.phase_motions.with_shortcuts`
-            for straight lines when they are clear and a shortcut pass.
+            for straight lines when they are clear and a shortcut pass. Its
+            collision check only reports overlaps with the scene; wrap it in
+            :py:func:`~brom_drake.productions.pick_and_place.phase_motions.with_collision_margin`
+            to keep a margin.
 
         grasp_selection_algorithm: GraspSelectionAlgorithm
             Takes the object's ObjectGeometry or ObjectDescription and returns
@@ -1535,18 +1546,11 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         speeds: MotionSpeeds, optional
             How fast the arm and gripper move, by default ``MotionSpeeds()``.
 
-        collision_margin: float, optional
-            The smallest clearance (m) from the scene along the planned
-            moves, by default 5 mm.
-
         carry_planning_algorithm: PlanningAlgorithm, optional
             Plans the carrying move (lift to pre-place configuration). By
-            default (None), ``planning_algorithm`` plans it too.
-
-        max_object_tilt: float, optional
-            The largest angle (rad) the held object may tilt from its
-            orientation at the lift during the carrying move, by default 5
-            degrees; None for no limit.
+            default (None), ``planning_algorithm`` plans it too. To keep the
+            held object upright, pass
+            ``with_tilt_limit(planning_algorithm, production)``.
 
         *Returns*
 
@@ -1573,8 +1577,6 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             self.placement_plan,
             planning_algorithm,
             speeds=speeds,
-            collision_margin=collision_margin,
-            max_object_tilt=max_object_tilt,
             carry_planning_algorithm=carry_planning_algorithm,
         )
         self.script = self.build_script()

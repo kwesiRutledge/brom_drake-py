@@ -21,6 +21,8 @@ from brom_drake.productions.pick_and_place.warehouse_logistics1 import SUGAR_BOX
 from brom_drake.productions.pick_and_place import (
     WarehouseLogistics1,
     rrt_connect_with_shortcuts,
+    with_collision_margin,
+    with_tilt_limit,
 )
 from brom_drake.productions.types.pick_and_place import PickAndPlaceScriptState
 from brom_drake.stations.classical import ArmChoice
@@ -33,12 +35,17 @@ S = PickAndPlaceScriptState
 
 def build_and_run(production: WarehouseLogistics1):
     # These tests check the script and the placement, not the planner, so
-    # they use straight lines and shortcuts. (With raw RRT-Connect paths,
-    # the carrying move has 100+ stop-and-go waypoints.)
+    # they use straight lines and shortcuts (with raw RRT-Connect paths, the
+    # carrying move has 100+ stop-and-go waypoints), a 5 mm margin from the
+    # scene, and a 5 degree tilt limit for the carry.
+    planner = rrt_connect_with_shortcuts(production)
     diagram, diagram_context = production.easy_cast_and_build(
-        rrt_connect_with_shortcuts(production),
+        with_collision_margin(planner),
         top_down_grasp,
         with_watcher=False,
+        carry_planning_algorithm=with_collision_margin(
+            with_tilt_limit(planner, production)
+        ),
     )
     simulator = Simulator(diagram, diagram_context)
     production.add_termination_monitor(simulator)

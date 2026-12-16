@@ -22,11 +22,25 @@ waypoint (a smoothstep per segment), so the arm stays on the checked
 straight segments between waypoints. Before timing, waypoints on a straight
 line between their neighbours are merged (``merge_collinear_waypoints``), so
 the arm stops only where the path turns.
+
+The collision check given to the planning algorithm only reports contact:
+a configuration is in collision when the arm, the gripper or the object
+(resting in the tote, or held in the gripper during the carrying move)
+overlaps the scene. Anything more is the planner's choice, not the
+production's:
+
+- ``with_collision_margin`` keeps a margin from the scene (the check is a
+  ``SceneCollisionCheck``, which also gives the clearance);
+- ``with_tilt_limit`` keeps the held object close to upright during the
+  carrying move (pass it as the carry planning algorithm), which a box held
+  by friction needs: tilted carries let it slip out of the gripper.
+
+The plan still measures both (``path_clearance`` and ``carry_tilt``).
 """
 
 import time
-from dataclasses import dataclass, field
-from typing import Callable, Dict, Optional, Protocol
+from dataclasses import dataclass, field, replace
+from typing import Callable, Dict, Optional, Protocol, Tuple
 
 import numpy as np
 from pydrake.all import PiecewisePolynomial, RigidTransform
@@ -77,6 +91,61 @@ class MotionPlanningProduction(Protocol):
     ) -> float: ...
 
     def gripper_pose(self, q_arm: np.ndarray) -> RigidTransform: ...
+
+
+@dataclass(frozen=True)
+class SceneCollisionCheck:
+    """
+    *Description*
+
+    The collision check that ``plan_pick_and_place_motions`` gives the
+    planning algorithm for a long move. Calling it with a configuration
+    returns True when the configuration is in collision: by default, when
+    something overlaps the scene (clearance below 0). It also gives the
+    clearance, so planners and wrappers can do more (see
+    ``with_collision_margin`` and ``with_tilt_limit``).
+
+    *Attributes*
+
+    clearance_fn: Callable[[np.ndarray, float], float]
+        The clearance (m) from the scene at a configuration, computed up to
+        a distance (the second argument); negative if something overlaps.
+
+    margin: float
+        A configuration is in collision when its clearance is below this
+        (m), by default 0.0 (only overlaps count).
+
+    constraints: Tuple[Callable[[np.ndarray], bool], ...]
+        More checks: a configuration is also in collision when any of them
+        returns True, by default none.
+
+    holds_object: bool
+        Whether the object moves with the gripper (the carrying move).
+    """
+
+    clearance_fn: Callable[[np.ndarray, float], float]
+    margin: float = 0.0
+    constraints: Tuple[Callable[[np.ndarray], bool], ...] = ()
+    holds_object: bool = False
+
+    def clearance(self, q: np.ndarray) -> float:
+        """The clearance (m) from the scene at ``q``, computed up to the margin plus 5 cm."""
+        return self.clearance_fn(q, self.margin + 0.05)
+
+    def __call__(self, q: np.ndarray) -> bool:
+        if self.clearance(q) < self.margin:
+            return True
+        return any(constraint(q) for constraint in self.constraints)
+
+    def with_margin(self, margin: float) -> "SceneCollisionCheck":
+        """The same check, with ``margin`` (m)."""
+        return replace(self, margin=margin)
+
+    def with_constraint(
+        self, constraint: Callable[[np.ndarray], bool]
+    ) -> "SceneCollisionCheck":
+        """The same check, with one more constraint."""
+        return replace(self, constraints=self.constraints + (constraint,))
 
 
 @dataclass
@@ -135,7 +204,9 @@ class PickAndPlaceMotionPlan:
 
     path_clearance: Dict[PickAndPlaceScriptState, float]
         For each long move, the smallest clearance from the scene along its
-        path (checked every ``check_step`` radians).
+        path (checked every ``check_step`` radians, and computed up to
+        5 cm: a clearer path reports 5 cm). The production does not require
+        a margin; this measures the one the planner kept.
 
     timed_paths: Dict[PickAndPlaceScriptState, np.ndarray]
         The waypoints the arm stops at: each path with its collinear
@@ -144,7 +215,8 @@ class PickAndPlaceMotionPlan:
     carry_tilt: float
         The largest angle (rad) the held object tilts during the carrying
         move (``kPrePlace``), from its orientation at the lift (checked every
-        ``check_step`` radians).
+        ``check_step`` radians; see ``held_object_tilt``). The production
+        does not limit it; a planner can (see ``with_tilt_limit``).
     """
 
     motions: Dict[PickAndPlaceScriptState, PhaseMotion]
@@ -176,10 +248,8 @@ def plan_pick_and_place_motions(
     placement_plan: PlacementPlan,
     planning_algorithm: PlanningAlgorithm,
     speeds: Optional[MotionSpeeds] = None,
-    collision_margin: float = 0.005,
     check_step: float = 0.02,
     merge_tolerance: float = 1e-8,
-    max_object_tilt: Optional[float] = np.deg2rad(5.0),
     carry_planning_algorithm: Optional[PlanningAlgorithm] = None,
 ) -> PickAndPlaceMotionPlan:
     """
@@ -191,9 +261,10 @@ def plan_pick_and_place_motions(
     For the move to the pre-grasp configuration, the object (at rest at the
     production's ``X_WorldObject``) is an obstacle. For the move to the
     pre-place configuration, the object moves with the gripper, held as the
-    grasp holds it, and must keep clear of the scene and stay within
-    ``max_object_tilt`` of its orientation at the lift (a box held by
-    friction slips out of a gripper that tilts it).
+    grasp holds it. Either way the planning algorithm gets a
+    ``SceneCollisionCheck`` that only reports overlaps with the scene;
+    margins and limits on the object's tilt are up to the planning
+    algorithm (see ``with_collision_margin`` and ``with_tilt_limit``).
 
     *Parameters*
 
@@ -208,17 +279,13 @@ def plan_pick_and_place_motions(
 
     planning_algorithm: PlanningAlgorithm
         Plans the two long moves, e.g., ``BidirectionalRRTConnectPlanner.plan``.
-        Its collision check returns True when a configuration is closer than
-        ``collision_margin`` to the scene (and, for the carrying move, when
-        the object tilts more than ``max_object_tilt``). Its path is used as
-        it is; wrap it in ``with_shortcuts`` for straight lines and a
-        shortcut pass.
+        Its collision check (a ``SceneCollisionCheck``) returns True when
+        something overlaps the scene. Its path is used as it is; wrap it in
+        ``with_shortcuts`` for straight lines and a shortcut pass, and in
+        ``with_collision_margin`` to keep a margin from the scene.
 
     speeds: MotionSpeeds, optional
         How fast to move, by default ``MotionSpeeds()``.
-
-    collision_margin: float, optional
-        The smallest clearance (m) allowed along the long moves, by default 5 mm.
 
     check_step: float, optional
         How finely (rad, the largest joint change) ``path_clearance`` is
@@ -231,20 +298,11 @@ def plan_pick_and_place_motions(
         larger value means fewer stops, but the timed path moves away from
         the checked one, and ``path_clearance`` does not see the change.
 
-    max_object_tilt: float, optional
-        The largest angle (rad) the held object may tilt during the carrying
-        move, by default 5 degrees; None for no limit. The tilt is the
-        angle between the world's vertical as seen from the gripper (and so
-        from the held object) and the same direction at the lift: turning
-        about the vertical is not tilting, whichever way the object lies.
-        (With a top-down grasp of the sugar box, RRT-Connect carries that
-        tilted it 10 to 15 degrees let it slip out of the gripper.)
-
     carry_planning_algorithm: PlanningAlgorithm, optional
         Plans the carrying move (lift to pre-place configuration) instead of
-        ``planning_algorithm``, e.g., a planner suited to keeping the object
-        upright. By default (None), ``planning_algorithm`` plans both long
-        moves.
+        ``planning_algorithm``, e.g., one that keeps the object upright
+        (``with_tilt_limit(planning_algorithm, production)``). By default
+        (None), ``planning_algorithm`` plans both long moves.
 
     *Returns*
 
@@ -256,60 +314,32 @@ def plan_pick_and_place_motions(
     RuntimeError
         If the planning algorithm finds no path for a move (the message
         names the move).
-
-    ValueError
-        If the pre-place configuration itself tilts the object more than
-        ``max_object_tilt`` (no carrying move could then reach it).
     """
     t_begin = time.time()
     speeds = MotionSpeeds() if speeds is None else speeds
     grasp_command = float(np.asarray(grasp_plan.grasp_gripper_command).ravel()[0])
     X_GripperObject = grasp_plan.X_ObjectGripper_grasp.inverse()
-    max_distance = collision_margin + 0.05
 
-    def free_clearance(q: np.ndarray) -> float:
-        return production.scene_clearance(
+    free_check = SceneCollisionCheck(
+        lambda q, max_distance: production.scene_clearance(
             q,
             X_WorldObject=production.X_WorldObject,
             object_is_obstacle=True,
             max_distance=max_distance,
         )
-
-    def held_clearance(q: np.ndarray) -> float:
-        return production.scene_clearance(
+    )
+    held_check = SceneCollisionCheck(
+        lambda q, max_distance: production.scene_clearance(
             q, X_GripperObject=X_GripperObject, max_distance=max_distance
-        )
-
-    up_at_lift = _vertical_in_gripper(production, grasp_plan.q_lift)
-
-    def carry_tilt(q: np.ndarray) -> float:
-        up = _vertical_in_gripper(production, q)
-        return float(np.arccos(np.clip(up @ up_at_lift, -1.0, 1.0)))
-
-    if max_object_tilt is not None:
-        goal_tilt = carry_tilt(placement_plan.q_pre_place)
-        if goal_tilt > max_object_tilt:
-            raise ValueError(
-                f"The pre-place configuration tilts the object "
-                f"{np.degrees(goal_tilt):.1f} degrees from its orientation at "
-                f"the lift, more than max_object_tilt "
-                f"({np.degrees(max_object_tilt):.1f} degrees). Raise "
-                f"max_object_tilt, or pass None for no limit."
-            )
-
-    def held_is_invalid(q: np.ndarray) -> bool:
-        if held_clearance(q) < collision_margin:
-            return True
-        return max_object_tilt is not None and carry_tilt(q) > max_object_tilt
-
-    def free_is_invalid(q: np.ndarray) -> bool:
-        return free_clearance(q) < collision_margin
+        ),
+        holds_object=True,
+    )
 
     def plan_long_move(
         name: str,
         q_start: np.ndarray,
         q_goal: np.ndarray,
-        in_collision: Callable[[np.ndarray], bool],
+        in_collision: SceneCollisionCheck,
         algorithm: PlanningAlgorithm,
     ) -> np.ndarray:
         try:
@@ -331,7 +361,7 @@ def plan_pick_and_place_motions(
         "the move to the pre-grasp configuration",
         q_start,
         q_approach[0],
-        free_is_invalid,
+        free_check,
         planning_algorithm,
     )
     paths = {
@@ -346,7 +376,7 @@ def plan_pick_and_place_motions(
             "the move to the pre-place configuration",
             grasp_plan.q_lift,
             placement_plan.q_pre_place,
-            held_is_invalid,
+            held_check,
             carry_planning_algorithm or planning_algorithm,
         ),
         S.kPlace: np.vstack([placement_plan.q_pre_place, placement_plan.q_place]),
@@ -390,8 +420,8 @@ def plan_pick_and_place_motions(
     )
 
     path_clearance = {
-        S.kPreGrasp: _path_clearance(paths[S.kPreGrasp], free_clearance, check_step),
-        S.kPrePlace: _path_clearance(paths[S.kPrePlace], held_clearance, check_step),
+        S.kPreGrasp: _path_clearance(paths[S.kPreGrasp], free_check, check_step),
+        S.kPrePlace: _path_clearance(paths[S.kPrePlace], held_check, check_step),
     }
 
     return PickAndPlaceMotionPlan(
@@ -401,7 +431,7 @@ def plan_pick_and_place_motions(
         path_clearance=path_clearance,
         timed_paths=timed_paths,
         carry_tilt=max(
-            carry_tilt(q)
+            held_object_tilt(production, q, grasp_plan.q_lift)
             for a, b in zip(paths[S.kPrePlace][:-1], paths[S.kPrePlace][1:])
             for q in _segment_points(a, b, check_step)
         ),
@@ -530,6 +560,139 @@ def rrt_connect_with_shortcuts(
     return with_shortcuts(planner.plan, **shortcut_options)
 
 
+def held_object_tilt(
+    production: MotionPlanningProduction, q: np.ndarray, q_reference: np.ndarray
+) -> float:
+    """
+    *Description*
+
+    How far (rad) the gripper, and so an object it holds, is tilted with the
+    arm at ``q`` compared with ``q_reference``: the angle between the
+    world's vertical as seen from the gripper in the two configurations.
+    Turning about the vertical is not tilting, whichever way the object
+    lies.
+    """
+    up = _vertical_in_gripper(production, q)
+    up_reference = _vertical_in_gripper(production, q_reference)
+    return float(np.arccos(np.clip(up @ up_reference, -1.0, 1.0)))
+
+
+def with_collision_margin(
+    planning_algorithm: PlanningAlgorithm, margin: float = 0.005
+) -> PlanningAlgorithm:
+    """
+    *Description*
+
+    Wraps a planning algorithm so that it keeps at least ``margin`` from the
+    scene: its collision check also reports configurations closer than
+    ``margin``. The production's own check only reports overlaps, so a
+    planner that wants room for tracking error has to ask for it::
+
+        production.easy_cast_and_build(
+            with_collision_margin(planner.plan, 0.005), grasp_fn
+        )
+
+    *Parameters*
+
+    planning_algorithm: PlanningAlgorithm
+        The algorithm to wrap.
+
+    margin: float, optional
+        The smallest clearance (m) to keep, by default 5 mm.
+
+    *Returns*
+
+    planning_algorithm: PlanningAlgorithm
+        The wrapped algorithm. It needs the collision check to be a
+        ``SceneCollisionCheck`` (as ``plan_pick_and_place_motions`` gives).
+
+    *Notes*
+
+    Wrap it around ``with_shortcuts``, not inside it
+    (``with_collision_margin(with_shortcuts(planner.plan))``), so the
+    straight lines and shortcuts are checked with the margin too. The same
+    goes for ``with_tilt_limit``.
+    """
+
+    def plan(q_start, q_goal, in_collision):
+        if not isinstance(in_collision, SceneCollisionCheck):
+            raise TypeError(
+                "with_collision_margin needs a SceneCollisionCheck (which gives "
+                f"the clearance), not {type(in_collision).__name__}."
+            )
+        return planning_algorithm(q_start, q_goal, in_collision.with_margin(margin))
+
+    return plan
+
+
+def with_tilt_limit(
+    planning_algorithm: PlanningAlgorithm,
+    production: MotionPlanningProduction,
+    max_tilt: float = np.deg2rad(5.0),
+) -> PlanningAlgorithm:
+    """
+    *Description*
+
+    Wraps a planning algorithm so that the gripper, and the object it holds,
+    stays within ``max_tilt`` of its orientation at the start of the move
+    (see ``held_object_tilt``). Use it for the carrying move: a box held by
+    friction slips out of a gripper that tilts it (with a top-down grasp of
+    the sugar box, RRT-Connect carries that tilted it 10 to 15 degrees
+    dropped it)::
+
+        production.easy_cast_and_build(
+            planner.plan,
+            grasp_fn,
+            carry_planning_algorithm=with_tilt_limit(planner.plan, production),
+        )
+
+    *Parameters*
+
+    planning_algorithm: PlanningAlgorithm
+        The algorithm to wrap.
+
+    production: MotionPlanningProduction
+        The production, for the gripper's pose (``gripper_pose``).
+
+    max_tilt: float, optional
+        The largest tilt (rad), by default 5 degrees.
+
+    *Returns*
+
+    planning_algorithm: PlanningAlgorithm
+        The wrapped algorithm.
+
+    *Raises*
+
+    ValueError
+        When called, if the goal itself is tilted more than ``max_tilt``
+        from the start (no path could then reach it).
+    """
+
+    def plan(q_start, q_goal, in_collision):
+        goal_tilt = held_object_tilt(production, q_goal, q_start)
+        if goal_tilt > max_tilt:
+            raise ValueError(
+                f"The goal configuration tilts the gripper "
+                f"{np.degrees(goal_tilt):.1f} degrees from the start, more than "
+                f"max_tilt ({np.degrees(max_tilt):.1f} degrees)."
+            )
+
+        def too_tilted(q: np.ndarray) -> bool:
+            return held_object_tilt(production, q, q_start) > max_tilt
+
+        if isinstance(in_collision, SceneCollisionCheck):
+            check = in_collision.with_constraint(too_tilted)
+        else:
+
+            def check(q: np.ndarray) -> bool:
+                return in_collision(q) or too_tilted(q)
+
+        return planning_algorithm(q_start, q_goal, check)
+
+    return plan
+
+
 # ----------------------------------------------------------------------
 # Helpers
 # ----------------------------------------------------------------------
@@ -571,10 +734,10 @@ def _shortcut(
     return np.array(path)
 
 
-def _path_clearance(path: np.ndarray, clearance_fn, step: float) -> float:
+def _path_clearance(path: np.ndarray, check: SceneCollisionCheck, step: float) -> float:
     return float(
         min(
-            clearance_fn(q)
+            check.clearance(q)
             for a, b in zip(path[:-1], path[1:])
             for q in _segment_points(a, b, step)
         )
