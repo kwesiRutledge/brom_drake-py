@@ -6,7 +6,8 @@ every arm's script ends in kDone with the box at rest in the placement
 region (placement_success). An obstacle the plan does not know about, which
 blocks the arm on its way to the pre-grasp configuration, makes the script
 fail in kPreGrasp. Opening the gripper partway through the carry drops the
-box, and makes the script fail in kPrePlace.
+box, and makes the script fail in kPrePlace. A production built from scenario
+values places the box in the region those values describe.
 """
 
 import json
@@ -16,12 +17,14 @@ import numpy as np
 from pydrake.all import PiecewisePolynomial, RigidTransform, Simulator
 
 # Internal Imports
+from brom_drake.productions.pick_and_place.warehouse_logistics1 import SUGAR_BOX_URL
 from brom_drake.productions.pick_and_place import (
     WarehouseLogistics1,
     rrt_connect_with_shortcuts,
 )
 from brom_drake.productions.types.pick_and_place import PickAndPlaceScriptState
 from brom_drake.stations.classical import ArmChoice
+from brom_drake.utils.pick_and_place.placement_region import PlacementRegion
 
 from grasp_to_arm_test import top_down_grasp
 
@@ -87,7 +90,9 @@ class WarehouseLogistics1RunTest(unittest.TestCase):
     def setUpClass(cls):
         cls.runs = {}
         for arm in ArmChoice:
-            production = WarehouseLogistics1(arm=arm, meshcat_port_number=None)
+            production = WarehouseLogistics1(
+                path_to_object=SUGAR_BOX_URL, arm=arm, meshcat_port_number=None
+            )
             success, context = build_and_run(production)
             cls.runs[arm] = (production, success, context)
 
@@ -187,7 +192,7 @@ class WarehouseLogistics1BlockedRunTest(unittest.TestCase):
         times out in kPreGrasp, ends in kFailed, and the placement fails.
         """
         production = BlockedWarehouseLogistics1(
-            arm=ArmChoice.kUR10e, meshcat_port_number=None
+            path_to_object=SUGAR_BOX_URL, arm=ArmChoice.kUR10e, meshcat_port_number=None
         )
         success, context = build_and_run(production)
         self.assertFalse(success)
@@ -212,7 +217,7 @@ class WarehouseLogistics1DroppedRunTest(unittest.TestCase):
         gripper (long before kPrePlace's timeout), and the placement fails.
         """
         production = DroppingWarehouseLogistics1(
-            arm=ArmChoice.kUR10e, meshcat_port_number=None
+            path_to_object=SUGAR_BOX_URL, arm=ArmChoice.kUR10e, meshcat_port_number=None
         )
         success, context = build_and_run(production)
         self.assertFalse(success)
@@ -239,6 +244,38 @@ class WarehouseLogistics1DroppedRunTest(unittest.TestCase):
         self.assertFalse(
             production.placement_region.contains(production.X_WorldObject_final)
         )
+
+
+class WarehouseLogistics1ScenarioRunTest(unittest.TestCase):
+    def test_scenario_values_run_to_done1(self):
+        """
+        A production built from scenario values (a smaller placement region,
+        moved along x, where the box may rest only on the face it stands on
+        in the tote) ends in kDone, with the box at rest in that region, on
+        that face.
+        """
+        kwargs = WarehouseLogistics1.Scenario.constructor_kwargs(
+            {
+                "arm": "ur10e",
+                "placement_center": [0.05, 0.55, 1.01],
+                "placement_size": [0.2, 0.2, 0.12],
+                "placement_faces": "tote_face",
+            }
+        )
+        production = WarehouseLogistics1(
+            path_to_object=SUGAR_BOX_URL, meshcat_port_number=None, **kwargs
+        )
+        success, context = build_and_run(production)
+        self.assertTrue(success)
+        self.assertEqual(production.script_state(context), S.kDone)
+
+        region = production.placement_region
+        self.assertTrue(region.contains(production.X_WorldObject_final))
+        resting_face = PlacementRegion.face_down(
+            PlacementRegion.stable_faces(production.object_geometry),
+            production.X_WorldObject_final.rotation(),
+        )
+        self.assertEqual([resting_face.index], list(region.allowed_faces))
 
 
 if __name__ == "__main__":

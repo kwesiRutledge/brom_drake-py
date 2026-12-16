@@ -14,6 +14,7 @@ import networkx as nx
 import numpy as np
 
 # Internal Imports
+from brom_drake.productions.pick_and_place.warehouse_logistics1 import SUGAR_BOX_URL
 from brom_drake.motion_planning.algorithms.rrt.bidirectional_connect import (
     BidirectionalRRTConnectPlanner,
     BidirectionalRRTConnectPlannerConfig,
@@ -38,7 +39,9 @@ MARGIN = 0.005
 
 
 def planned_production(arm):
-    production = WarehouseLogistics1(arm=arm, meshcat_port_number=None)
+    production = WarehouseLogistics1(
+        path_to_object=SUGAR_BOX_URL, arm=arm, meshcat_port_number=None
+    )
     grasp_plan = production.plan_grasp(top_down_grasp)
     placement_plan = production.plan_placement()
     production.add_supporting_cast(hold_arm=False)  # finalizes the plant

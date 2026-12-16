@@ -548,8 +548,9 @@ for _info in (
             "with the arm chosen when the production is built."
         ),
         user_provides=(
-            "The arm to use (arm=...), a grasp selection algorithm and a "
-            "motion planning algorithm (easy_cast_and_build)."
+            "The arm to use (arm=..., or the scenario's arm field), a grasp "
+            "selection algorithm and a motion planning algorithm "
+            "(easy_cast_and_build)."
         ),
         arms=(ArmChoice.kUR10e,) + _KINOVA_GEN3,
         hardware="Any arm in ArmChoice, on the same pedestal.",
@@ -557,7 +558,8 @@ for _info in (
         notes=(
             "Plans and runs the whole task (grasp, carry, place) and reports "
             "placement_success; tested with a top-down grasp of the sugar box. "
-            "Scenario fields come in a later version."
+            "Scenario fields set the arm, pedestal, object and placement region, "
+            "and are checked against each other (e.g., reach and joint count)."
         ),
     ),
 ):

@@ -14,6 +14,7 @@ import numpy as np
 from pydrake.all import Box, RigidTransform, RotationMatrix
 
 # Internal Imports
+from brom_drake.productions.pick_and_place.warehouse_logistics1 import SUGAR_BOX_URL
 from brom_drake.productions.grasping.object_description import ObjectGeometry
 from brom_drake.productions.pick_and_place import (
     GraspPlanningProduction,
@@ -91,7 +92,9 @@ class PlanGraspForEveryArmTest(unittest.TestCase):
     def setUpClass(cls):
         cls.runs = {}
         for arm in ArmChoice:
-            production = WarehouseLogistics1(arm=arm, meshcat_port_number=None)
+            production = WarehouseLogistics1(
+                path_to_object=SUGAR_BOX_URL, arm=arm, meshcat_port_number=None
+            )
             plan = production.plan_grasp(top_down_grasp)
             cls.runs[arm] = (production, plan)
 
@@ -218,7 +221,9 @@ class PlanGraspOptionsTest(unittest.TestCase):
         When the algorithm returns several poses, no pre-grasp is added.
         """
         production = WarehouseLogistics1(
-            arm=ArmChoice.kKinovaGen3_7dof, meshcat_port_number=None
+            path_to_object=SUGAR_BOX_URL,
+            arm=ArmChoice.kKinovaGen3_7dof,
+            meshcat_port_number=None,
         )
         plan = plan_grasp_for_arm(production, top_down_grasp_with_pre_grasp)
         self.assertEqual(len(plan.q_approach), 3)
@@ -230,7 +235,9 @@ class PlanGraspOptionsTest(unittest.TestCase):
         and where it is.
         """
         production = WarehouseLogistics1(
-            arm=ArmChoice.kKinovaGen3_6dof, meshcat_port_number=None
+            path_to_object=SUGAR_BOX_URL,
+            arm=ArmChoice.kKinovaGen3_6dof,
+            meshcat_port_number=None,
         )
         production.n_ik_initial_guesses = 3
         with self.assertRaisesRegex(
@@ -245,7 +252,9 @@ class PlanGraspOptionsTest(unittest.TestCase):
 
     def test_custom_gripper_command1(self):
         production = WarehouseLogistics1(
-            grasp_gripper_command=[0.55], meshcat_port_number=None
+            path_to_object=SUGAR_BOX_URL,
+            grasp_gripper_command=[0.55],
+            meshcat_port_number=None,
         )
         np.testing.assert_array_equal(production.grasp_gripper_command, [0.55])
 
