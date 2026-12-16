@@ -176,13 +176,15 @@ class WarehouseLogistics1RunTest(unittest.TestCase):
     def test_script_graph1(self):
         """
         The script's FSM has a condition edge out of each state from
-        kSettling to kPostPlace, and a timeout edge out of each of them.
+        kSettling to kPostPlace, and a timeout edge out of each of them,
+        whichever arm runs it.
         """
-        production, _, _ = self.runs[ArmChoice.kUR10e]
-        graph = production.script.to_networkx_graph()
-        priorities = sorted(d["priority"] for _, _, d in graph.edges(data=True))
-        # 3 drop edges (priority 0), 9 condition edges (1), 9 timeouts (2)
-        self.assertEqual(priorities, [0] * 3 + [1] * 9 + [2] * 9)
+        for arm, (production, _, _) in self.runs.items():
+            with self.subTest(arm=arm):
+                graph = production.script.to_networkx_graph()
+                priorities = sorted(d["priority"] for _, _, d in graph.edges(data=True))
+                # 3 drop edges (priority 0), 9 condition edges (1), 9 timeouts (2)
+                self.assertEqual(priorities, [0] * 3 + [1] * 9 + [2] * 9)
 
 
 class WarehouseLogistics1BlockedRunTest(unittest.TestCase):
