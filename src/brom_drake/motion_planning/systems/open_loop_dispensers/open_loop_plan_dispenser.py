@@ -40,6 +40,26 @@ class OpenLoopPlanDispenser(LeafSystem):
         expressed as a numpy array.
     - plan_is_set is an AbstractOutputPort whose value is a StateOfPlanInMemory.
 
+    **Behavior**
+
+    - While plan_ready is False (or unconnected), or no plan is connected, point_in_plan
+      holds the first row of the plan. If there is no plan to hold, it is the zero vector.
+    - Once plan_ready is True, the time of that evaluation becomes the start of the plan.
+      Consecutive rows are joined by straight lines (a first-order hold) in configuration
+      space, and the time spent on each segment is the Euclidean distance between its rows
+      divided by speed. Rows that repeat the previous row are skipped.
+    - Before the start time, point_in_plan is the first row of the plan; after the last
+      row has been reached, it holds the last row. A plan with a single row is held.
+    - The plan is latched when plan_ready first becomes True; later changes to the
+      plan input are not picked up.
+
+    :param n_dof: Number of degrees of freedom n (the length of each row of the plan and
+        of point_in_plan).
+    :type n_dof: int
+    :param speed: Rate at which the plan is traversed, in units of configuration-space
+        distance (the 2-norm of the difference between rows) per second of simulation time.
+        It must be positive.
+    :type speed: float
     """
 
     def __init__(
