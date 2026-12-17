@@ -42,7 +42,11 @@ from brom_drake.motion_planning.algorithms.rrt.bidirectional_connect import (
     BidirectionalRRTConnectPlannerConfig,
 )
 from brom_drake.productions.grasping.object_description import ObjectGeometry
-from brom_drake.productions.pick_and_place import WarehouseLogistics1
+from brom_drake.productions.pick_and_place import (
+    WarehouseLogistics1,
+    with_collision_margin,
+    with_tilt_limit,
+)
 from brom_drake.productions.pick_and_place.warehouse_logistics1 import SUGAR_BOX_URL
 from brom_drake.stations.classical import ArmChoice
 
@@ -83,7 +87,12 @@ def run(
 
     Builds WarehouseLogistics1 with ``arm``, plans the pick and place with
     RRT-Connect (seed 23), simulates it until the script ends and checks
-    the placement. With ``record_video``, saves each default camera's video
+    the placement.
+
+    The production's collision check only reports overlaps with the scene,
+    so the planner adds what it needs: a 5 mm margin from the scene for
+    both long moves, and, for the carry, a 5 degree limit on how far the
+    box tilts (a tilted box slips out of the gripper). With ``record_video``, saves each default camera's video
     to ``output_dir / arm``.
 
     *Returns*
@@ -106,7 +115,12 @@ def run(
         config=BidirectionalRRTConnectPlannerConfig(random_seed=23),
     )
     diagram, diagram_context = production.easy_cast_and_build(
-        planner.plan, top_down_grasp, with_watcher=False
+        with_collision_margin(planner.plan, 0.005),
+        top_down_grasp,
+        with_watcher=False,
+        carry_planning_algorithm=with_collision_margin(
+            with_tilt_limit(planner.plan, production, np.deg2rad(5.0)), 0.005
+        ),
     )
 
     # Stops when the script ends (kDone with the box at rest, or kFailed)
