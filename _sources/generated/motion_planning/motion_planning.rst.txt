@@ -19,7 +19,8 @@ Classes
 Functions
 ---------
 
-(None found)
+.. autofunction:: brom_drake.motion_planning.paths._max_distance_to_segment
+.. autofunction:: brom_drake.motion_planning.paths.merge_collinear_waypoints
 
 Variables
 ---------

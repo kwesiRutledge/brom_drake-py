@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../genindex.html"><link rel="search" title="Search" href="../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.systems.network_fsm.networkx_fsm - brom_drake-py 1.2.5 documentation</title>
+        <title>brom_drake.systems.network_fsm.networkx_fsm - brom_drake-py 1.2.6 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.5 documentation</div></a>
+      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.6 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.5 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.6 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -714,6 +714,9 @@
 <span class="sd">        step, the FSM takes the one with the lowest ``priority`` (an optional</span>
 <span class="sd">        edge attribute, 0 by default). If more than one edge has that</span>
 <span class="sd">        priority, it raises a ValueError.</span>
+
+<span class="sd">        The graph may be an ``nx.MultiDiGraph``, so that two states can be</span>
+<span class="sd">        joined by several edges (for example, one edge per reason to fail).</span>
 <span class="sd">        """</span>
         <span class="c1"># Setup</span>
         <span class="n">s_t</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">get_discrete_state</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">current_state_index</span><span class="p">)</span><span class="o">.</span><span class="n">GetAtIndex</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
@@ -875,11 +878,9 @@
         <span class="c1"># Iterate through all edges of the FSM graph</span>
         <span class="c1"># and identify:</span>
         <span class="c1">#   - The input ports that are required for each edge</span>
-        <span class="k">for</span> <span class="n">ii</span><span class="p">,</span> <span class="n">edge_ii</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">fsm_graph</span><span class="o">.</span><span class="n">edges</span><span class="p">):</span>
-            <span class="n">src_ii</span><span class="p">,</span> <span class="n">dst_ii</span> <span class="o">=</span> <span class="n">edge_ii</span>
+        <span class="c1"># (edges(data=True) also lists the parallel edges of a MultiDiGraph)</span>
+        <span class="k">for</span> <span class="n">src_ii</span><span class="p">,</span> <span class="n">dst_ii</span><span class="p">,</span> <span class="n">edge_data</span> <span class="ow">in</span> <span class="n">fsm_graph</span><span class="o">.</span><span class="n">edges</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="sa">f</span><span class="s2">"- Edge: </span><span class="si">{</span><span class="n">src_ii</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">dst_ii</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="n">logging</span><span class="o">.</span><span class="n">INFO</span><span class="p">)</span>
-
-            <span class="n">edge_data</span> <span class="o">=</span> <span class="n">fsm_graph</span><span class="o">.</span><span class="n">edges</span><span class="p">[</span><span class="n">edge_ii</span><span class="p">]</span>
 
             <span class="c1"># Get the conditions (and the optional priority) for each edge</span>
             <span class="n">ii_th_conditions</span> <span class="o">=</span> <span class="n">edge_data</span><span class="p">[</span><span class="s2">"conditions"</span><span class="p">]</span>
@@ -1008,7 +1009,9 @@
                     <span class="c1"># Update the output value</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">last_output_value</span><span class="p">[</span><span class="n">port_name_ii</span><span class="p">]</span> <span class="o">=</span> <span class="n">update_map_ii</span><span class="p">[</span><span class="n">s_t</span><span class="p">]</span>
 
-                <span class="n">output</span><span class="o">.</span><span class="n">SetFrom</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">last_output_value</span><span class="p">[</span><span class="n">port_name_ii</span><span class="p">])</span>
+                <span class="n">output</span><span class="o">.</span><span class="n">SetFromVector</span><span class="p">(</span>
+                    <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">last_output_value</span><span class="p">[</span><span class="n">port_name_ii</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+                <span class="p">)</span>
 
             <span class="bp">self</span><span class="o">.</span><span class="n">output_functions</span><span class="p">[</span><span class="n">port_name_ii</span><span class="p">]</span> <span class="o">=</span> <span class="n">dummy_output_function_ii</span>
 
@@ -1030,8 +1033,7 @@
         <span class="c1"># and identify:</span>
         <span class="c1">#   - The input ports that are required for each edge</span>
         <span class="n">input_port_definitions</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="k">for</span> <span class="n">ii</span><span class="p">,</span> <span class="n">edge_ii</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">fsm_graph</span><span class="o">.</span><span class="n">edges</span><span class="p">):</span>
-            <span class="n">edge_data</span> <span class="o">=</span> <span class="n">fsm_graph</span><span class="o">.</span><span class="n">edges</span><span class="p">[</span><span class="n">edge_ii</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">ii</span><span class="p">,</span> <span class="p">(</span><span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">edge_data</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">fsm_graph</span><span class="o">.</span><span class="n">edges</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="kc">True</span><span class="p">)):</span>
             <span class="n">ii_th_conditions</span> <span class="o">=</span> <span class="n">edge_data</span><span class="p">[</span><span class="s2">"conditions"</span><span class="p">]</span>
 
             <span class="c1"># Get the input port names</span>
@@ -1438,18 +1440,17 @@
 
         <span class="c1"># Check that all edges have a unique label</span>
         <span class="c1"># TODO: List all edges and verify that each edge has at least one label</span>
-        <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">digraph</span><span class="o">.</span><span class="n">edges</span><span class="p">:</span>
-            <span class="c1"># print(edge)</span>
-            <span class="c1"># print(digraph.edges[edge])</span>
-            <span class="k">if</span> <span class="n">digraph</span><span class="o">.</span><span class="n">edges</span><span class="p">[</span><span class="n">edge</span><span class="p">]</span> <span class="o">==</span> <span class="p">{}:</span>
+        <span class="k">for</span> <span class="n">src</span><span class="p">,</span> <span class="n">dst</span><span class="p">,</span> <span class="n">edge_data</span> <span class="ow">in</span> <span class="n">digraph</span><span class="o">.</span><span class="n">edges</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+            <span class="n">edge</span> <span class="o">=</span> <span class="p">(</span><span class="n">src</span><span class="p">,</span> <span class="n">dst</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">edge_data</span> <span class="o">==</span> <span class="p">{}:</span>
                 <span class="k">return</span> <span class="n">EdgeContainsNoLabelsError</span><span class="p">(</span><span class="n">edge</span><span class="p">)</span>
 
-            <span class="n">conditions</span> <span class="o">=</span> <span class="n">digraph</span><span class="o">.</span><span class="n">edges</span><span class="p">[</span><span class="n">edge</span><span class="p">][</span><span class="s2">"conditions"</span><span class="p">]</span>
+            <span class="n">conditions</span> <span class="o">=</span> <span class="n">edge_data</span><span class="p">[</span><span class="s2">"conditions"</span><span class="p">]</span>
             <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">conditions</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
                 <span class="k">return</span> <span class="n">EdgeContainsNoConditionsError</span><span class="p">(</span><span class="n">edge</span><span class="p">)</span>
 
             <span class="c1"># The optional priority must be an integer (not a bool or a float)</span>
-            <span class="n">priority</span> <span class="o">=</span> <span class="n">digraph</span><span class="o">.</span><span class="n">edges</span><span class="p">[</span><span class="n">edge</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"priority"</span><span class="p">,</span> <span class="n">DEFAULT_EDGE_PRIORITY</span><span class="p">)</span>
+            <span class="n">priority</span> <span class="o">=</span> <span class="n">edge_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"priority"</span><span class="p">,</span> <span class="n">DEFAULT_EDGE_PRIORITY</span><span class="p">)</span>
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">priority</span><span class="p">,</span> <span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">bool_</span><span class="p">))</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span>
                 <span class="n">priority</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">)</span>
             <span class="p">):</span>
@@ -1518,7 +1519,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../_static/documentation_options.js?v=36f53d34"></script>
+</div><script src="../../../../_static/documentation_options.js?v=010db75e"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>

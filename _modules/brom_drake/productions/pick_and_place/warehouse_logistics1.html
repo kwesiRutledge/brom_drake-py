@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../genindex.html"><link rel="search" title="Search" href="../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.productions.pick_and_place.warehouse_logistics1 - brom_drake-py 1.2.5 documentation</title>
+        <title>brom_drake.productions.pick_and_place.warehouse_logistics1 - brom_drake-py 1.2.6 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.5 documentation</div></a>
+      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.6 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.5 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.6 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -606,9 +606,12 @@
 <span class="sd">coordinates when the arm changes::</span>
 
 <span class="sd">    from brom_drake.productions.all import WarehouseLogistics1</span>
+<span class="sd">    from brom_drake.productions.pick_and_place.warehouse_logistics1 import SUGAR_BOX_URL</span>
 <span class="sd">    from brom_drake.stations.classical import ArmChoice</span>
 
-<span class="sd">    production = WarehouseLogistics1(arm=ArmChoice.kKinovaGen3_7dof)  # or "ur10e"</span>
+<span class="sd">    production = WarehouseLogistics1(</span>
+<span class="sd">        SUGAR_BOX_URL, arm=ArmChoice.kKinovaGen3_7dof  # or arm="ur10e"</span>
+<span class="sd">    )</span>
 <span class="sd">    diagram, diagram_context = production.add_cast_and_build(with_watcher=False)</span>
 
 <span class="sd">The grasp comes from a grasp selection algorithm (the same kind GraspSelection1</span>
@@ -625,13 +628,50 @@
 <span class="sd">    placement_plan = production.plan_placement()</span>
 <span class="sd">    placement_plan.X_WorldObject_place, placement_plan.q_place</span>
 
-<span class="sd">Planning and running the motions come in later versions; for now the arm</span>
-<span class="sd">holds its start configuration with the gripper open.</span>
+<span class="sd">``easy_cast_and_build()`` does all of this, plans the arm's motion for each</span>
+<span class="sd">phase, and adds a script that starts each phase when the previous one is</span>
+<span class="sd">done. Give the simulator the production's termination monitor, so it stops</span>
+<span class="sd">when the script ends, then check the placement::</span>
+
+<span class="sd">    planner = BidirectionalRRTConnectPlanner(</span>
+<span class="sd">        production.arm, production.plant, production.scene_graph</span>
+<span class="sd">    )</span>
+<span class="sd">    diagram, diagram_context = production.easy_cast_and_build(</span>
+<span class="sd">        with_collision_margin(planner.plan, 0.005),</span>
+<span class="sd">        top_down_grasp,</span>
+<span class="sd">        with_watcher=False,</span>
+<span class="sd">        carry_planning_algorithm=with_collision_margin(</span>
+<span class="sd">            with_tilt_limit(planner.plan, production), 0.005</span>
+<span class="sd">        ),</span>
+<span class="sd">    )</span>
+<span class="sd">    simulator = Simulator(diagram, diagram_context)</span>
+<span class="sd">    production.add_termination_monitor(simulator)</span>
+<span class="sd">    simulator.AdvanceTo(production.time_limit)</span>
+<span class="sd">    production.evaluate_placement(diagram_context)  # placement_success</span>
+
+<span class="sd">The collision check the planner gets only reports overlaps with the scene.</span>
+<span class="sd">A margin from the scene (``with_collision_margin``) and a limit on how far the</span>
+<span class="sd">held object tilts during the carry (``with_tilt_limit``) are the planner's</span>
+<span class="sd">choice, as above.</span>
+
+<span class="sd">Scenario files and other callers can set the arm, the pedestal, the object</span>
+<span class="sd">and its pose and the placement region through ``WarehouseLogistics1.Scenario``,</span>
+<span class="sd">which also checks the values against each other (for example, the start</span>
+<span class="sd">configuration against the arm, and the tote and the region against the arm's</span>
+<span class="sd">reach)::</span>
+
+<span class="sd">    kwargs = WarehouseLogistics1.Scenario.constructor_kwargs(</span>
+<span class="sd">        {"arm": "kinova_gen3_7dof", "placement_faces": "tote_face"}</span>
+<span class="sd">    )</span>
+<span class="sd">    production = WarehouseLogistics1(**{"path_to_object": SUGAR_BOX_URL, **kwargs})</span>
+
+<span class="sd">``add_cast_and_build()`` builds the scene alone, with the arm holding its</span>
+<span class="sd">start configuration and the gripper open.</span>
 <span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">,</span> <span class="n">Set</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Union</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">,</span> <span class="n">Set</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">Union</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pydrake.all</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -642,6 +682,7 @@
     <span class="n">Context</span><span class="p">,</span>
     <span class="n">CoulombFriction</span><span class="p">,</span>
     <span class="n">Diagram</span><span class="p">,</span>
+    <span class="n">EventStatus</span><span class="p">,</span>
     <span class="n">HPolyhedron</span><span class="p">,</span>
     <span class="n">ModelInstanceIndex</span><span class="p">,</span>
     <span class="n">MultibodyPlant</span><span class="p">,</span>
@@ -650,6 +691,7 @@
     <span class="n">RigidTransform</span><span class="p">,</span>
     <span class="n">RollPitchYaw</span><span class="p">,</span>
     <span class="n">RotationMatrix</span><span class="p">,</span>
+    <span class="n">Simulator</span><span class="p">,</span>
     <span class="n">SpatialInertia</span><span class="p">,</span>
 <span class="p">)</span>
 
@@ -670,13 +712,47 @@
     <span class="n">PlacementPlan</span><span class="p">,</span>
     <span class="n">plan_placement_for_arm</span><span class="p">,</span>
 <span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.motion_planning.systems.open_loop_dispensers.pick_and_place_dispenser</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">PickAndPlaceDispenser</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.pick_and_place.phase_motions</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">MotionSpeeds</span><span class="p">,</span>
+    <span class="n">PickAndPlaceMotionPlan</span><span class="p">,</span>
+    <span class="n">PlanningAlgorithm</span><span class="p">,</span>
+    <span class="n">plan_pick_and_place_motions</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.pick_and_place.warehouse_logistics1_script</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">WarehouseLogistics1Script</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.types.arm_swappable</span><span class="w"> </span><span class="kn">import</span> <span class="n">ArmSwappableMixin</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.types.pick_and_place.conditions</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">PickAndPlaceConditions</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.types.pick_and_place.script</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">PickAndPlaceScriptState</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.watchers.diagram_watcher.diagram_watcher_options</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">DiagramWatcherOptions</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.scenario_presets</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">ARM_CHOICES</span><span class="p">,</span>
+    <span class="n">DRAKE_YCB_OBJECT_URLS</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.types.base.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseProduction</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.types.base.scenario</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">ChoiceParam</span><span class="p">,</span>
+    <span class="n">FloatParam</span><span class="p">,</span>
+    <span class="n">PoseParam</span><span class="p">,</span>
+    <span class="n">VectorParam</span><span class="p">,</span>
+    <span class="n">param</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.types.pick_and_place.mp_and_grasping</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">MotionPlanningAndGraspingProduction</span><span class="p">,</span>
 <span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.robots.gripper_geometry</span><span class="w"> </span><span class="kn">import</span> <span class="n">GRIPPER_FINGER_PADS</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.robots.gripper_type</span><span class="w"> </span><span class="kn">import</span> <span class="n">GripperType</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.stations.classical</span><span class="w"> </span><span class="kn">import</span> <span class="n">ArmChoice</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.stations.classical.arm_choice</span><span class="w"> </span><span class="kn">import</span> <span class="n">ARM_SPECS</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.systems.video</span><span class="w"> </span><span class="kn">import</span> <span class="n">CameraSpec</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">AddGround</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.utils.model_files</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve_model_path</span>
@@ -708,7 +784,27 @@
     <span class="p">),</span>
 <span class="p">}</span>
 
+<span class="c1">#: The objects a scenario may choose (choice ID -&gt; model URL): the sugar box,</span>
+<span class="c1">#: and the YCB objects GraspSelection1's scenarios offer.</span>
+<span class="n">WAREHOUSE_OBJECT_URLS</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"ycb_004_sugar_box"</span><span class="p">:</span> <span class="n">SUGAR_BOX_URL</span><span class="p">,</span>
+    <span class="o">**</span><span class="n">DRAKE_YCB_OBJECT_URLS</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="c1">#: The ``placement_faces`` choices: every stable face, or only the face the</span>
+<span class="c1">#: object rests on in the tote.</span>
+<span class="n">PLACEMENT_FACES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"all"</span><span class="p">,</span> <span class="s2">"tote_face"</span><span class="p">)</span>
+
+<span class="c1">#: How far (m) the placement region's bottom may be from a shelf's top</span>
+<span class="n">SHELF_TOLERANCE</span> <span class="o">=</span> <span class="mf">0.01</span>
+
 <span class="n">_FIXTURE_FRICTION</span> <span class="o">=</span> <span class="n">CoulombFriction</span><span class="p">(</span><span class="n">static_friction</span><span class="o">=</span><span class="mf">0.7</span><span class="p">,</span> <span class="n">dynamic_friction</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+
+<span class="c1">#: The script states a run ends in</span>
+<span class="n">TERMINAL_SCRIPT_STATES</span> <span class="o">=</span> <span class="p">(</span>
+    <span class="n">PickAndPlaceScriptState</span><span class="o">.</span><span class="n">kDone</span><span class="p">,</span>
+    <span class="n">PickAndPlaceScriptState</span><span class="o">.</span><span class="n">kFailed</span><span class="p">,</span>
+<span class="p">)</span>
 
 
 <div class="viewcode-block" id="WarehouseLogistics1">
@@ -807,14 +903,252 @@
     <span class="c1">#: starts just above the floor and settles onto it.</span>
     <span class="n">object_drop_clearance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-3</span>
 
+<div class="viewcode-block" id="WarehouseLogistics1.Scenario">
+<a class="viewcode-back" href="../../../../generated/productions/pick_and_place/pick_and_place.html#brom_drake.productions.pick_and_place.warehouse_logistics1.WarehouseLogistics1.Scenario">[docs]</a>
+    <span class="nd">@dataclass</span>
+    <span class="k">class</span><span class="w"> </span><span class="nc">Scenario</span><span class="p">(</span><span class="n">MotionPlanningAndGraspingProduction</span><span class="o">.</span><span class="n">Scenario</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        The initial conditions of WarehouseLogistics1 that a caller may</span>
+<span class="sd">        change. Each field is a keyword argument of the constructor, with the</span>
+<span class="sd">        same default.</span>
+
+<span class="sd">        Besides each field's own range, :py:meth:`check_fields_together`</span>
+<span class="sd">        checks the fields against each other: the start configuration</span>
+<span class="sd">        against the chosen arm, the pedestal against the conveyor and the</span>
+<span class="sd">        shelf rack, the object against the tote, the placement region</span>
+<span class="sd">        against the shelves, and the object and the placement region against</span>
+<span class="sd">        the arm's reach from the pedestal.</span>
+<span class="sd">        """</span>
+
+        <span class="n">arm</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span>
+            <span class="n">ARM_CHOICES</span><span class="p">,</span>
+            <span class="s2">"ur10e"</span><span class="p">,</span>
+            <span class="n">description</span><span class="o">=</span><span class="s2">"Which arm is mounted on the pedestal."</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">start_configuration</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span>
+            <span class="n">VectorParam</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="o">-</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,</span> <span class="s2">"rad"</span><span class="p">),</span>
+            <span class="n">description</span><span class="o">=</span><span class="p">(</span>
+                <span class="s2">"Joint positions of the arm at the start: one per joint of the "</span>
+                <span class="s2">"chosen arm, within its joint limits."</span>
+            <span class="p">),</span>
+        <span class="p">)</span>
+        <span class="n">start_pose</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span>
+            <span class="n">PoseParam</span><span class="p">(</span><span class="n">xyz_min</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mf">1.5</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.5</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span> <span class="n">xyz_max</span><span class="o">=</span><span class="p">(</span><span class="mf">1.5</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">,</span> <span class="mf">2.5</span><span class="p">)),</span>
+            <span class="n">description</span><span class="o">=</span><span class="p">(</span>
+                <span class="s2">"Pose of the arm's end_effector frame at the start, in the "</span>
+                <span class="s2">"world frame."</span>
+            <span class="p">),</span>
+        <span class="p">)</span>
+        <span class="n">pedestal_position</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span>
+            <span class="n">VectorParam</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="p">(</span><span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">),</span> <span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.2</span><span class="p">),</span> <span class="s2">"m"</span><span class="p">),</span>
+            <span class="n">description</span><span class="o">=</span><span class="p">(</span>
+                <span class="s2">"Center of the pedestal's top, where the arm's base is welded "</span>
+                <span class="s2">"(None: [0.0, 0.0, 0.70])."</span>
+            <span class="p">),</span>
+        <span class="p">)</span>
+        <span class="n">pedestal_yaw</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span>
+            <span class="n">FloatParam</span><span class="p">(</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,</span> <span class="s2">"rad"</span><span class="p">),</span>
+            <span class="mf">0.0</span><span class="p">,</span>
+            <span class="n">description</span><span class="o">=</span><span class="s2">"Rotation of the pedestal about world z."</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">path_to_object</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span>
+            <span class="n">ChoiceParam</span><span class="p">(</span><span class="n">WAREHOUSE_OBJECT_URLS</span><span class="p">),</span>
+            <span class="n">description</span><span class="o">=</span><span class="p">(</span>
+                <span class="s2">"The object to move. A required constructor argument, so None "</span>
+                <span class="s2">"keeps the object in the caller's script."</span>
+            <span class="p">),</span>
+        <span class="p">)</span>
+        <span class="n">X_WorldObject</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span>
+            <span class="n">PoseParam</span><span class="p">(</span><span class="n">xyz_min</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span> <span class="n">xyz_max</span><span class="o">=</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">)),</span>
+            <span class="n">description</span><span class="o">=</span><span class="p">(</span>
+                <span class="s2">"Pose of the object at the start, inside the tote (None: "</span>
+                <span class="s2">"centered in the tote, resting on its floor)."</span>
+            <span class="p">),</span>
+        <span class="p">)</span>
+        <span class="n">placement_center</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span>
+            <span class="n">VectorParam</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="p">(</span><span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">),</span> <span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.7</span><span class="p">),</span> <span class="s2">"m"</span><span class="p">),</span>
+            <span class="n">description</span><span class="o">=</span><span class="p">(</span>
+                <span class="s2">"Center of the placement region, a box whose bottom rests on a "</span>
+                <span class="s2">"shelf (None: on the middle shelf, at x = 0.0, y = 0.55)."</span>
+            <span class="p">),</span>
+        <span class="p">)</span>
+        <span class="n">placement_size</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span>
+            <span class="n">VectorParam</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="p">(</span><span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">),</span> <span class="p">(</span><span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">,</span> <span class="mf">0.6</span><span class="p">),</span> <span class="s2">"m"</span><span class="p">),</span>
+            <span class="n">description</span><span class="o">=</span><span class="p">(</span>
+                <span class="s2">"Size of the placement region (None: 0.30 x 0.20 m, tall "</span>
+                <span class="s2">"enough for the object on any face)."</span>
+            <span class="p">),</span>
+        <span class="p">)</span>
+        <span class="n">placement_faces</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span>
+            <span class="n">ChoiceParam</span><span class="p">({</span><span class="n">faces</span><span class="p">:</span> <span class="n">faces</span> <span class="k">for</span> <span class="n">faces</span> <span class="ow">in</span> <span class="n">PLACEMENT_FACES</span><span class="p">}),</span>
+            <span class="s2">"all"</span><span class="p">,</span>
+            <span class="n">description</span><span class="o">=</span><span class="p">(</span>
+                <span class="s2">"Which stable faces the object may rest on: all, or only the "</span>
+                <span class="s2">"face it rests on in the tote."</span>
+            <span class="p">),</span>
+        <span class="p">)</span>
+        <span class="n">placement_yaw_range</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span>
+            <span class="n">VectorParam</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="p">(</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">),</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">),</span> <span class="s2">"rad"</span><span class="p">),</span>
+            <span class="n">description</span><span class="o">=</span><span class="p">(</span>
+                <span class="s2">"The yaw (about world z) the object may rest at, as [min, max] "</span>
+                <span class="s2">"(None: any yaw)."</span>
+            <span class="p">),</span>
+        <span class="p">)</span>
+        <span class="n">grasp_gripper_command</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span>
+            <span class="n">VectorParam</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,),</span> <span class="p">(</span><span class="mf">1.0</span><span class="p">,)),</span>
+            <span class="n">description</span><span class="o">=</span><span class="p">(</span>
+                <span class="s2">"Gripper command that closes the gripper on the object, from 0 "</span>
+                <span class="s2">"(open) to 1 (closed) (None: 0.7)."</span>
+            <span class="p">),</span>
+        <span class="p">)</span>
+
+<div class="viewcode-block" id="WarehouseLogistics1.Scenario.check_fields_together">
+<a class="viewcode-back" href="../../../../generated/productions/pick_and_place/pick_and_place.html#brom_drake.productions.pick_and_place.warehouse_logistics1.WarehouseLogistics1.Scenario.check_fields_together">[docs]</a>
+        <span class="nd">@classmethod</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">check_fields_together</span><span class="p">(</span>
+            <span class="bp">cls</span><span class="p">,</span> <span class="n">values</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">problems</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+        <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">            </span><span class="sd">"""</span>
+<span class="sd">            *Description*</span>
+
+<span class="sd">            Checks the fields against each other (see the class docstring).</span>
+<span class="sd">            The scene's dimensions come from ``WarehouseLogistics1``'s class</span>
+<span class="sd">            attributes.</span>
+<span class="sd">            """</span>
+            <span class="n">scene</span> <span class="o">=</span> <span class="n">WarehouseLogistics1</span>
+            <span class="n">arm</span> <span class="o">=</span> <span class="n">ArmChoice</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="s2">"arm"</span><span class="p">])</span>
+            <span class="n">spec</span> <span class="o">=</span> <span class="n">ARM_SPECS</span><span class="p">[</span><span class="n">arm</span><span class="p">]</span>
+
+            <span class="c1"># The start configuration fits the arm</span>
+            <span class="n">q</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="s2">"start_configuration"</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">q</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">q</span><span class="p">)</span> <span class="o">!=</span> <span class="n">spec</span><span class="o">.</span><span class="n">num_dofs</span><span class="p">:</span>
+                    <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">"start_configuration has </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">q</span><span class="p">)</span><span class="si">}</span><span class="s2"> joints; </span><span class="si">{</span><span class="n">arm</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2"> "</span>
+                        <span class="sa">f</span><span class="s2">"has </span><span class="si">{</span><span class="n">spec</span><span class="o">.</span><span class="n">num_dofs</span><span class="si">}</span><span class="s2">."</span>
+                    <span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="k">for</span> <span class="n">ii</span><span class="p">,</span> <span class="p">(</span><span class="n">q_i</span><span class="p">,</span> <span class="n">limit</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">spec</span><span class="o">.</span><span class="n">joint_limits</span><span class="p">)):</span>
+                        <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">q_i</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">limit</span><span class="p">:</span>
+                            <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                                <span class="sa">f</span><span class="s2">"start_configuration[</span><span class="si">{</span><span class="n">ii</span><span class="si">}</span><span class="s2">]: </span><span class="si">{</span><span class="n">q_i</span><span class="si">}</span><span class="s2"> rad is outside "</span>
+                                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">arm</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2">'s joint limits [</span><span class="si">{</span><span class="o">-</span><span class="n">limit</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">limit</span><span class="si">}</span><span class="s2">]."</span>
+                            <span class="p">)</span>
+
+            <span class="n">pedestal</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+                <span class="n">values</span><span class="p">[</span><span class="s2">"pedestal_position"</span><span class="p">]</span> <span class="ow">or</span> <span class="n">scene</span><span class="o">.</span><span class="n">default_pedestal_position</span><span class="p">,</span>
+                <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">,</span>
+            <span class="p">)</span>
+
+            <span class="c1"># The pedestal stands clear of the conveyor and the shelf rack</span>
+            <span class="n">half_footprint</span> <span class="o">=</span> <span class="n">scene</span><span class="o">.</span><span class="n">pedestal_half_extents_xy</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="s2">"pedestal_yaw"</span><span class="p">])</span>
+            <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">center_xy</span><span class="p">,</span> <span class="n">footprint</span> <span class="ow">in</span> <span class="p">(</span>
+                <span class="p">(</span><span class="s2">"conveyor"</span><span class="p">,</span> <span class="n">scene</span><span class="o">.</span><span class="n">conveyor_center_xy</span><span class="p">,</span> <span class="n">scene</span><span class="o">.</span><span class="n">conveyor_footprint</span><span class="p">),</span>
+                <span class="p">(</span><span class="s2">"shelf rack"</span><span class="p">,</span> <span class="n">scene</span><span class="o">.</span><span class="n">shelf_center_xy</span><span class="p">,</span> <span class="n">scene</span><span class="o">.</span><span class="n">shelf_footprint</span><span class="p">),</span>
+            <span class="p">):</span>
+                <span class="n">gap</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">pedestal</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">center_xy</span><span class="p">))</span> <span class="o">-</span> <span class="p">(</span>
+                    <span class="n">half_footprint</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">footprint</span><span class="p">)</span> <span class="o">/</span> <span class="mf">2.0</span>
+                <span class="p">)</span>
+                <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">gap</span> <span class="o">&lt;</span> <span class="mf">0.0</span><span class="p">):</span>
+                    <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">"pedestal_position: the pedestal at "</span>
+                        <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="n">pedestal</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">pedestal</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">) overlaps the "</span>
+                        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">."</span>
+                    <span class="p">)</span>
+
+            <span class="c1"># The object starts in the tote</span>
+            <span class="n">tote_center</span> <span class="o">=</span> <span class="n">scene</span><span class="o">.</span><span class="n">tote_center_for</span><span class="p">(</span><span class="n">scene</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">values</span><span class="p">[</span><span class="s2">"X_WorldObject"</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">p_object</span> <span class="o">=</span> <span class="n">tote_center</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">p_object</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="s2">"X_WorldObject"</span><span class="p">][</span><span class="s2">"xyz"</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+                <span class="n">inner_half</span> <span class="o">=</span> <span class="p">(</span>
+                    <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">scene</span><span class="o">.</span><span class="n">tote_size</span><span class="p">[:</span><span class="mi">2</span><span class="p">])</span> <span class="o">/</span> <span class="mf">2.0</span> <span class="o">-</span> <span class="n">scene</span><span class="o">.</span><span class="n">tote_wall_thickness</span>
+                <span class="p">)</span>
+                <span class="c1"># Up to one tote height above the rim: a tall object may stick out</span>
+                <span class="n">z_max</span> <span class="o">=</span> <span class="n">scene</span><span class="o">.</span><span class="n">conveyor_height</span> <span class="o">+</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">scene</span><span class="o">.</span><span class="n">tote_size</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+                <span class="n">inside_xy</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">p_object</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span> <span class="o">-</span> <span class="n">tote_center</span><span class="p">[:</span><span class="mi">2</span><span class="p">])</span> <span class="o">&lt;=</span> <span class="n">inner_half</span><span class="p">)</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">inside_xy</span> <span class="ow">and</span> <span class="n">tote_center</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="n">p_object</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="n">z_max</span><span class="p">):</span>
+                    <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                        <span class="s2">"X_WorldObject: the object's origin "</span>
+                        <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="n">_fmt_point</span><span class="p">(</span><span class="n">p_object</span><span class="p">)</span><span class="si">}</span><span class="s2">) is not inside the tote "</span>
+                        <span class="sa">f</span><span class="s2">"(x </span><span class="si">{</span><span class="n">_fmt_range</span><span class="p">(</span><span class="n">tote_center</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">inner_half</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="si">}</span><span class="s2">, "</span>
+                        <span class="sa">f</span><span class="s2">"y </span><span class="si">{</span><span class="n">_fmt_range</span><span class="p">(</span><span class="n">tote_center</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="n">inner_half</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="si">}</span><span class="s2">, z "</span>
+                        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">tote_center</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="n">z_max</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> m)."</span>
+                    <span class="p">)</span>
+
+            <span class="c1"># The placement region rests on a shelf, under the shelf above</span>
+            <span class="n">center</span><span class="p">,</span> <span class="n">size</span> <span class="o">=</span> <span class="n">scene</span><span class="o">.</span><span class="n">placement_box_for</span><span class="p">(</span>
+                <span class="n">scene</span><span class="p">,</span> <span class="n">values</span><span class="p">[</span><span class="s2">"placement_center"</span><span class="p">],</span> <span class="n">values</span><span class="p">[</span><span class="s2">"placement_size"</span><span class="p">]</span>
+            <span class="p">)</span>
+            <span class="n">bottom</span><span class="p">,</span> <span class="n">top</span> <span class="o">=</span> <span class="n">center</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">-</span> <span class="n">size</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">,</span> <span class="n">center</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">+</span> <span class="n">size</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">/</span> <span class="mf">2.0</span>
+            <span class="n">levels</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">scene</span><span class="o">.</span><span class="n">shelf_levels</span><span class="p">)</span>
+            <span class="n">i_level</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">levels</span> <span class="o">-</span> <span class="n">bottom</span><span class="p">)))</span>
+            <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">levels</span><span class="p">[</span><span class="n">i_level</span><span class="p">]</span> <span class="o">-</span> <span class="n">bottom</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">SHELF_TOLERANCE</span><span class="p">:</span>
+                <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="s2">"placement_center: the placement region's bottom is at "</span>
+                    <span class="sa">f</span><span class="s2">"z = </span><span class="si">{</span><span class="n">bottom</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> m, which is not on a shelf (shelf tops at "</span>
+                    <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">z</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">z</span> <span class="ow">in</span> <span class="n">levels</span><span class="p">)</span>
+                    <span class="o">+</span> <span class="sa">f</span><span class="s2">" m, within </span><span class="si">{</span><span class="n">SHELF_TOLERANCE</span><span class="si">}</span><span class="s2"> m)."</span>
+                <span class="p">)</span>
+            <span class="k">elif</span> <span class="n">i_level</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">levels</span><span class="p">):</span>
+                <span class="n">underside</span> <span class="o">=</span> <span class="n">levels</span><span class="p">[</span><span class="n">i_level</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">scene</span><span class="o">.</span><span class="n">shelf_board_thickness</span>
+                <span class="k">if</span> <span class="n">top</span> <span class="o">&gt;</span> <span class="n">underside</span><span class="p">:</span>
+                    <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                        <span class="s2">"placement_size: the placement region's top "</span>
+                        <span class="sa">f</span><span class="s2">"(z = </span><span class="si">{</span><span class="n">top</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> m) is above the underside of the next "</span>
+                        <span class="sa">f</span><span class="s2">"shelf (z = </span><span class="si">{</span><span class="n">underside</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> m)."</span>
+                    <span class="p">)</span>
+            <span class="n">shelf_half</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">scene</span><span class="o">.</span><span class="n">shelf_footprint</span><span class="p">)</span> <span class="o">/</span> <span class="mf">2.0</span>
+            <span class="n">offset</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">center</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">scene</span><span class="o">.</span><span class="n">shelf_center_xy</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">offset</span> <span class="o">+</span> <span class="n">size</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span> <span class="o">/</span> <span class="mf">2.0</span> <span class="o">&gt;</span> <span class="n">shelf_half</span> <span class="o">+</span> <span class="mf">1e-9</span><span class="p">):</span>
+                <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="s2">"placement_center: the placement region (x "</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_fmt_range</span><span class="p">(</span><span class="n">center</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">size</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">2.0</span><span class="p">)</span><span class="si">}</span><span class="s2">, y "</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_fmt_range</span><span class="p">(</span><span class="n">center</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="n">size</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">2.0</span><span class="p">)</span><span class="si">}</span><span class="s2">) does not fit on the "</span>
+                    <span class="s2">"shelves (x "</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_fmt_range</span><span class="p">(</span><span class="n">scene</span><span class="o">.</span><span class="n">shelf_center_xy</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">shelf_half</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="si">}</span><span class="s2">, y "</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">_fmt_range</span><span class="p">(</span><span class="n">scene</span><span class="o">.</span><span class="n">shelf_center_xy</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="n">shelf_half</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="si">}</span><span class="s2">)."</span>
+                <span class="p">)</span>
+
+            <span class="c1"># The arm reaches the object and the placement region</span>
+            <span class="k">for</span> <span class="n">field</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">point</span> <span class="ow">in</span> <span class="p">(</span>
+                <span class="p">(</span><span class="s2">"X_WorldObject"</span><span class="p">,</span> <span class="s2">"the object"</span><span class="p">,</span> <span class="n">p_object</span><span class="p">),</span>
+                <span class="p">(</span><span class="s2">"placement_center"</span><span class="p">,</span> <span class="s2">"the placement region's center"</span><span class="p">,</span> <span class="n">center</span><span class="p">),</span>
+            <span class="p">):</span>
+                <span class="n">distance</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">point</span> <span class="o">-</span> <span class="n">pedestal</span><span class="p">))</span>
+                <span class="k">if</span> <span class="n">distance</span> <span class="o">&gt;</span> <span class="n">spec</span><span class="o">.</span><span class="n">reach_m</span><span class="p">:</span>
+                    <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">field</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> is </span><span class="si">{</span><span class="n">distance</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> m from the pedestal "</span>
+                        <span class="sa">f</span><span class="s2">"top; </span><span class="si">{</span><span class="n">arm</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s2"> reaches </span><span class="si">{</span><span class="n">spec</span><span class="o">.</span><span class="n">reach_m</span><span class="si">}</span><span class="s2"> m."</span>
+                    <span class="p">)</span>
+
+            <span class="n">yaw_range</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="s2">"placement_yaw_range"</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">yaw_range</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">yaw_range</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">yaw_range</span><span class="p">[</span><span class="mi">1</span><span class="p">]:</span>
+                <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"placement_yaw_range: the minimum (</span><span class="si">{</span><span class="n">yaw_range</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">) is "</span>
+                    <span class="sa">f</span><span class="s2">"greater than the maximum (</span><span class="si">{</span><span class="n">yaw_range</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">)."</span>
+                <span class="p">)</span></div>
+</div>
+
+
+    <span class="c1">#: The pedestal's top when ``pedestal_position`` is None</span>
+    <span class="n">default_pedestal_position</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.70</span><span class="p">)</span>
+
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
+        <span class="n">path_to_object</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
         <span class="n">arm</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">ArmChoice</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">ArmChoice</span><span class="o">.</span><span class="n">kUR10e</span><span class="p">,</span>
-        <span class="n">path_to_object</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">SUGAR_BOX_URL</span><span class="p">,</span>
         <span class="n">pedestal_position</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">pedestal_yaw</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
         <span class="n">X_WorldObject</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">RigidTransform</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">placement_region</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">PlacementRegion</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">placement_center</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">placement_size</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">placement_faces</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"all"</span><span class="p">,</span>
+        <span class="n">placement_yaw_range</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">grasp_gripper_command</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">gripper_type</span><span class="p">:</span> <span class="n">GripperType</span> <span class="o">=</span> <span class="n">GripperType</span><span class="o">.</span><span class="n">Robotiq_2f_85</span><span class="p">,</span>
         <span class="n">time_step</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-3</span><span class="p">,</span>
@@ -829,13 +1163,15 @@
 
 <span class="sd">        *Parameters*</span>
 
+<span class="sd">        path_to_object: str</span>
+<span class="sd">            The object to move: a URDF/SDF file with one body, or a Drake</span>
+<span class="sd">            ``package://`` URL, such as ``SUGAR_BOX_URL`` (the YCB sugar box,</span>
+<span class="sd">            which the tests use).</span>
+
 <span class="sd">        arm: ArmChoice or str, optional</span>
 <span class="sd">            The arm on the pedestal, as an ``ArmChoice`` or its value (e.g.,</span>
 <span class="sd">            ``"kinova_gen3_7dof"``), by default the UR10e.</span>
 
-<span class="sd">        path_to_object: str, optional</span>
-<span class="sd">            The object to move: a URDF/SDF file with one body, or a Drake</span>
-<span class="sd">            ``package://`` URL. By default the YCB sugar box.</span>
 
 <span class="sd">        pedestal_position: Sequence[float], optional</span>
 <span class="sd">            The center of the pedestal's top in the world frame, where the</span>
@@ -854,7 +1190,23 @@
 <span class="sd">        placement_region: PlacementRegion, optional</span>
 <span class="sd">            Where the object should end up. By default (None), a box on the</span>
 <span class="sd">            middle shelf (see ``default_placement_region()``), where the</span>
-<span class="sd">            object may rest on any stable face, at any yaw.</span>
+<span class="sd">            object may rest on any stable face, at any yaw. Give either this</span>
+<span class="sd">            or the ``placement_*`` arguments below, not both.</span>
+
+<span class="sd">        placement_center, placement_size: Sequence[float], optional</span>
+<span class="sd">            The placement region as a box: its center and size (x, y, z), in</span>
+<span class="sd">            meters. Its bottom should rest on a shelf. By default (None), the</span>
+<span class="sd">            default region's center and size; with only ``placement_size``</span>
+<span class="sd">            given, the box rests on the middle shelf at the default (x, y).</span>
+
+<span class="sd">        placement_faces: str, optional</span>
+<span class="sd">            Which stable faces the object may rest on: ``"all"`` (the</span>
+<span class="sd">            default), or ``"tote_face"``, only the face it rests on in the</span>
+<span class="sd">            tote.</span>
+
+<span class="sd">        placement_yaw_range: Sequence[float], optional</span>
+<span class="sd">            The range of yaw about world z, ``[min, max]`` in radians, that</span>
+<span class="sd">            the object may rest at. By default (None), any yaw.</span>
 
 <span class="sd">        grasp_gripper_command: Sequence[float], optional</span>
 <span class="sd">            The gripper command that closes the gripper on the object, from 0</span>
@@ -884,13 +1236,14 @@
 
 <span class="sd">        ValueError</span>
 <span class="sd">            If ``arm`` names no arm, the pedestal's top is not above the floor,</span>
-<span class="sd">            or ``start_configuration`` has the wrong number of joints.</span>
+<span class="sd">            ``start_configuration`` has the wrong number of joints, or both</span>
+<span class="sd">            ``placement_region`` and a ``placement_*`` argument are given.</span>
 <span class="sd">        """</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
         <span class="c1"># Pedestal (the arm's mount)</span>
         <span class="k">if</span> <span class="n">pedestal_position</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">pedestal_position</span> <span class="o">=</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.70</span><span class="p">]</span>
+            <span class="n">pedestal_position</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">default_pedestal_position</span>
         <span class="n">pedestal_position</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">pedestal_position</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">pedestal_position</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">3</span><span class="p">,):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
@@ -944,14 +1297,47 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">grasp_plan</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">GraspPlan</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">placement_plan</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">PlacementPlan</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
 
+        <span class="c1"># Filled in by easy_cast_and_build() and evaluate_placement()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">motion_plan</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">PickAndPlaceMotionPlan</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">script</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">WarehouseLogistics1Script</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">script_fsm</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">conditions</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">PickAndPlaceConditions</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dispenser</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">PickAndPlaceDispenser</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">placement_success</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">X_WorldObject_final</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">RigidTransform</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+
+        <span class="c1"># How long (s) is_finished() waits for the object to come to rest</span>
+        <span class="c1"># after kDone</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">max_rest_wait</span> <span class="o">=</span> <span class="mf">3.0</span>
+
         <span class="c1"># The object and its placement region (stored only in the target)</span>
+        <span class="n">box_arguments</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="s2">"placement_center"</span><span class="p">:</span> <span class="n">placement_center</span><span class="p">,</span>
+            <span class="s2">"placement_size"</span><span class="p">:</span> <span class="n">placement_size</span><span class="p">,</span>
+            <span class="s2">"placement_yaw_range"</span><span class="p">:</span> <span class="n">placement_yaw_range</span><span class="p">,</span>
+        <span class="p">}</span>
+        <span class="n">given</span> <span class="o">=</span> <span class="p">[</span><span class="n">name</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">box_arguments</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">placement_faces</span> <span class="o">!=</span> <span class="s2">"all"</span><span class="p">:</span>
+            <span class="n">given</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"placement_faces"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">placement_region</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">given</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"Give either placement_region or the placement_* arguments, not "</span>
+                <span class="sa">f</span><span class="s2">"both; received placement_region and </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">given</span><span class="p">)</span><span class="si">}</span><span class="s2">."</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">placement_region</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">placement_region</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">make_placement_region</span><span class="p">(</span>
+                    <span class="n">placement_center</span><span class="p">,</span>
+                    <span class="n">placement_size</span><span class="p">,</span>
+                    <span class="n">placement_faces</span><span class="p">,</span>
+                    <span class="n">placement_yaw_range</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="k">if</span> <span class="n">given</span>
+                <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">default_placement_region</span><span class="p">()</span>
+            <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">target</span> <span class="o">=</span> <span class="n">PickAndPlaceTargetDescription</span><span class="p">(</span>
             <span class="n">file_path</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">resolved_path_to_object</span><span class="p">),</span>
-            <span class="n">placement_region</span><span class="o">=</span><span class="p">(</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">default_placement_region</span><span class="p">()</span>
-                <span class="k">if</span> <span class="n">placement_region</span> <span class="ow">is</span> <span class="kc">None</span>
-                <span class="k">else</span> <span class="n">placement_region</span>
-            <span class="p">),</span>
+            <span class="n">placement_region</span><span class="o">=</span><span class="n">placement_region</span><span class="p">,</span>
         <span class="p">)</span>
 
         <span class="c1"># Filled in by add_supporting_cast()</span>
@@ -984,7 +1370,7 @@
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">tote_center</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""The center of the top of the tote's floor."""</span>
-        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">conveyor_center_xy</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">tote_floor_height</span><span class="p">])</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">tote_center_for</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">middle_shelf_height</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
@@ -1013,6 +1399,114 @@
             <span class="p">[</span><span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">placement_region_center_xy</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">middle_shelf_height</span> <span class="o">+</span> <span class="n">size</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">/</span> <span class="mi">2</span><span class="p">]</span>
         <span class="p">)</span>
         <span class="k">return</span> <span class="n">PlacementRegion</span><span class="o">.</span><span class="n">box_on_shelf</span><span class="p">(</span><span class="n">center</span><span class="p">,</span> <span class="n">size</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="WarehouseLogistics1.make_placement_region">
+<a class="viewcode-back" href="../../../../generated/productions/pick_and_place/pick_and_place.html#brom_drake.productions.pick_and_place.warehouse_logistics1.WarehouseLogistics1.make_placement_region">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">make_placement_region</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">center</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">size</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">faces</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"all"</span><span class="p">,</span>
+        <span class="n">yaw_range</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PlacementRegion</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        A placement region from the constructor's ``placement_*`` arguments:</span>
+<span class="sd">        a box with the given center and size, the faces the object may rest</span>
+<span class="sd">        on and the range of yaw it may rest at. What is not given comes from</span>
+<span class="sd">        ``default_placement_region()``; with only the size given, the box</span>
+<span class="sd">        rests on the middle shelf at the default x and y.</span>
+
+<span class="sd">        *Raises*</span>
+
+<span class="sd">        ValueError</span>
+<span class="sd">            If ``faces`` is not ``"all"`` or ``"tote_face"``, or the yaw</span>
+<span class="sd">            range's minimum is greater than its maximum.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="n">size</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">default_placement_region</span><span class="p">()</span><span class="o">.</span><span class="n">box</span>
+            <span class="n">size</span> <span class="o">=</span> <span class="n">hi</span> <span class="o">-</span> <span class="n">lo</span>
+        <span class="n">center</span><span class="p">,</span> <span class="n">size</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">placement_box_for</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">center</span><span class="p">,</span> <span class="n">size</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">faces</span> <span class="o">==</span> <span class="s2">"all"</span><span class="p">:</span>
+            <span class="n">allowed_faces</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">elif</span> <span class="n">faces</span> <span class="o">==</span> <span class="s2">"tote_face"</span><span class="p">:</span>
+            <span class="n">face</span> <span class="o">=</span> <span class="n">PlacementRegion</span><span class="o">.</span><span class="n">face_down</span><span class="p">(</span>
+                <span class="n">PlacementRegion</span><span class="o">.</span><span class="n">stable_faces</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">object_geometry</span><span class="p">),</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">X_WorldObject</span><span class="o">.</span><span class="n">rotation</span><span class="p">(),</span>
+            <span class="p">)</span>
+            <span class="n">allowed_faces</span> <span class="o">=</span> <span class="p">[</span><span class="n">face</span><span class="o">.</span><span class="n">index</span><span class="p">]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"placement_faces must be one of </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">PLACEMENT_FACES</span><span class="p">)</span><span class="si">}</span><span class="s2">; "</span>
+                <span class="sa">f</span><span class="s2">"received </span><span class="si">{</span><span class="n">faces</span><span class="si">!r}</span><span class="s2">."</span>
+            <span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">yaw_range</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">yaw_range</span> <span class="o">=</span> <span class="p">(</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)</span>
+        <span class="n">yaw_range</span> <span class="o">=</span> <span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">yaw_range</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">float</span><span class="p">(</span><span class="n">yaw_range</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
+        <span class="k">if</span> <span class="n">yaw_range</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">yaw_range</span><span class="p">[</span><span class="mi">1</span><span class="p">]:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"placement_yaw_range's minimum (</span><span class="si">{</span><span class="n">yaw_range</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">) is greater than "</span>
+                <span class="sa">f</span><span class="s2">"its maximum (</span><span class="si">{</span><span class="n">yaw_range</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">)."</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">PlacementRegion</span><span class="o">.</span><span class="n">box_on_shelf</span><span class="p">(</span>
+            <span class="n">center</span><span class="p">,</span> <span class="n">size</span><span class="p">,</span> <span class="n">allowed_faces</span><span class="o">=</span><span class="n">allowed_faces</span><span class="p">,</span> <span class="n">yaw_range</span><span class="o">=</span><span class="n">yaw_range</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="WarehouseLogistics1.placement_box_for">
+<a class="viewcode-back" href="../../../../generated/productions/pick_and_place/pick_and_place.html#brom_drake.productions.pick_and_place.warehouse_logistics1.WarehouseLogistics1.placement_box_for">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">placement_box_for</span><span class="p">(</span>
+        <span class="n">scene</span><span class="p">,</span> <span class="n">center</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]],</span> <span class="n">size</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">]]</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        The center and size of a placement box, with what is missing taken</span>
+<span class="sd">        from the scene: the size from ``placement_region_size``, and the</span>
+<span class="sd">        center at ``placement_region_center_xy``, with the box resting on the</span>
+<span class="sd">        middle shelf. ``scene`` is the production or its class.</span>
+<span class="sd">        """</span>
+        <span class="n">size</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+            <span class="n">scene</span><span class="o">.</span><span class="n">placement_region_size</span> <span class="k">if</span> <span class="n">size</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">size</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span>
+        <span class="p">)</span>
+        <span class="k">if</span> <span class="n">center</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">middle_shelf</span> <span class="o">=</span> <span class="n">scene</span><span class="o">.</span><span class="n">shelf_levels</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">scene</span><span class="o">.</span><span class="n">shelf_levels</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span><span class="p">]</span>
+            <span class="n">center</span> <span class="o">=</span> <span class="p">[</span><span class="o">*</span><span class="n">scene</span><span class="o">.</span><span class="n">placement_region_center_xy</span><span class="p">,</span> <span class="n">middle_shelf</span> <span class="o">+</span> <span class="n">size</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">center</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span> <span class="n">size</span></div>
+
+
+<div class="viewcode-block" id="WarehouseLogistics1.tote_center_for">
+<a class="viewcode-back" href="../../../../generated/productions/pick_and_place/pick_and_place.html#brom_drake.productions.pick_and_place.warehouse_logistics1.WarehouseLogistics1.tote_center_for">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">tote_center_for</span><span class="p">(</span><span class="n">scene</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        The center of the top of the tote's floor (see ``tote_center``), for</span>
+<span class="sd">        the production or its class.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+            <span class="p">[</span>
+                <span class="o">*</span><span class="n">scene</span><span class="o">.</span><span class="n">conveyor_center_xy</span><span class="p">,</span>
+                <span class="n">scene</span><span class="o">.</span><span class="n">conveyor_height</span> <span class="o">+</span> <span class="n">scene</span><span class="o">.</span><span class="n">tote_wall_thickness</span><span class="p">,</span>
+            <span class="p">]</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="WarehouseLogistics1.pedestal_half_extents_xy">
+<a class="viewcode-back" href="../../../../generated/productions/pick_and_place/pick_and_place.html#brom_drake.productions.pick_and_place.warehouse_logistics1.WarehouseLogistics1.pedestal_half_extents_xy">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">pedestal_half_extents_xy</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">yaw</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Half the size (x, y) of the axis-aligned box around the pedestal's</span>
+<span class="sd">        footprint, when the pedestal is turned by ``yaw`` about world z.</span>
+<span class="sd">        """</span>
+        <span class="n">c</span><span class="p">,</span> <span class="n">s</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">yaw</span><span class="p">)),</span> <span class="nb">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">yaw</span><span class="p">))</span>
+        <span class="n">fx</span><span class="p">,</span> <span class="n">fy</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">pedestal_footprint</span><span class="p">)</span> <span class="o">/</span> <span class="mf">2.0</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">c</span> <span class="o">*</span> <span class="n">fx</span> <span class="o">+</span> <span class="n">s</span> <span class="o">*</span> <span class="n">fy</span><span class="p">,</span> <span class="n">s</span> <span class="o">*</span> <span class="n">fx</span> <span class="o">+</span> <span class="n">c</span> <span class="o">*</span> <span class="n">fy</span><span class="p">])</span></div>
 
 
     <span class="nd">@property</span>
@@ -1098,13 +1592,21 @@
 
 <div class="viewcode-block" id="WarehouseLogistics1.add_supporting_cast">
 <a class="viewcode-back" href="../../../../generated/productions/pick_and_place/pick_and_place.html#brom_drake.productions.pick_and_place.warehouse_logistics1.WarehouseLogistics1.add_supporting_cast">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">add_supporting_cast</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_supporting_cast</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">hold_arm</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        *Description*</span>
 
 <span class="sd">        Adds the scene (floor, pedestal, conveyor and tote, object, shelf rack</span>
 <span class="sd">        and placement region) to the plant, adds and finalizes the station,</span>
-<span class="sd">        and holds the arm at its start configuration with the gripper open.</span>
+<span class="sd">        and (if ``hold_arm``) holds the arm at its start configuration with</span>
+<span class="sd">        the gripper open.</span>
+
+<span class="sd">        *Parameters*</span>
+
+<span class="sd">        hold_arm: bool, optional</span>
+<span class="sd">            Whether to connect sources that hold the arm still, by default</span>
+<span class="sd">            True. ``easy_cast_and_build()`` connects the pick-and-place</span>
+<span class="sd">            systems instead.</span>
 <span class="sd">        """</span>
         <span class="n">AddGround</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="p">,</span> <span class="n">z_ground</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">add_pedestal</span><span class="p">()</span>
@@ -1117,7 +1619,8 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">station</span><span class="o">.</span><span class="n">Finalize</span><span class="p">()</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">add_robot_source_system</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">add_arm_hold_sources</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">hold_arm</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">add_arm_hold_sources</span><span class="p">()</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">initial_condition_manager</span><span class="o">.</span><span class="n">add_initial_configuration</span><span class="p">(</span>
             <span class="n">model_instance_index</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">arm</span><span class="p">,</span>
@@ -1522,26 +2025,63 @@
                 <span class="mi">0</span>
             <span class="p">]</span>
             <span class="n">station</span><span class="o">.</span><span class="n">Finalize</span><span class="p">()</span>
+            <span class="n">gripper_base</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">gripper_type</span> <span class="ow">in</span> <span class="n">GRIPPER_FINGER_PADS</span><span class="p">:</span>
+                <span class="n">gripper_base</span> <span class="o">=</span> <span class="n">plant</span><span class="o">.</span><span class="n">GetBodyByName</span><span class="p">(</span>
+                    <span class="n">GRIPPER_FINGER_PADS</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">gripper_type</span><span class="p">]</span><span class="o">.</span><span class="n">base_link</span><span class="p">,</span> <span class="n">station</span><span class="o">.</span><span class="n">gripper</span>
+                <span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_collision_scene</span> <span class="o">=</span> <span class="n">_CollisionScene</span><span class="p">(</span>
                 <span class="n">station</span><span class="o">=</span><span class="n">station</span><span class="p">,</span>
                 <span class="n">context</span><span class="o">=</span><span class="n">station</span><span class="o">.</span><span class="n">CreateDefaultContext</span><span class="p">(),</span>
                 <span class="n">fixtures</span><span class="o">=</span><span class="nb">set</span><span class="p">(</span><span class="n">fixtures</span><span class="p">),</span>
                 <span class="n">object_body</span><span class="o">=</span><span class="n">plant</span><span class="o">.</span><span class="n">get_body</span><span class="p">(</span><span class="n">plant</span><span class="o">.</span><span class="n">GetBodyIndices</span><span class="p">(</span><span class="n">object_index</span><span class="p">)[</span><span class="mi">0</span><span class="p">]),</span>
+                <span class="n">gripper_base</span><span class="o">=</span><span class="n">gripper_base</span><span class="p">,</span>
             <span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_collision_scene</span>
+
+<div class="viewcode-block" id="WarehouseLogistics1.gripper_pose">
+<a class="viewcode-back" href="../../../../generated/productions/pick_and_place/pick_and_place.html#brom_drake.productions.pick_and_place.warehouse_logistics1.WarehouseLogistics1.gripper_pose">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">gripper_pose</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">q_arm</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RigidTransform</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        The pose of the gripper's base in the world, with the arm at</span>
+<span class="sd">        ``q_arm`` (computed in the copy of the scene used for collision</span>
+<span class="sd">        checks).</span>
+
+<span class="sd">        *Raises*</span>
+
+<span class="sd">        ValueError</span>
+<span class="sd">            If the production has no gripper.</span>
+<span class="sd">        """</span>
+        <span class="n">scene</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">collision_scene</span>
+        <span class="k">if</span> <span class="n">scene</span><span class="o">.</span><span class="n">gripper_base</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"This production has no gripper."</span><span class="p">)</span>
+        <span class="n">plant</span><span class="p">:</span> <span class="n">MultibodyPlant</span> <span class="o">=</span> <span class="n">scene</span><span class="o">.</span><span class="n">station</span><span class="o">.</span><span class="n">plant</span>
+        <span class="n">plant_context</span> <span class="o">=</span> <span class="n">plant</span><span class="o">.</span><span class="n">GetMyMutableContextFromRoot</span><span class="p">(</span><span class="n">scene</span><span class="o">.</span><span class="n">context</span><span class="p">)</span>
+        <span class="n">plant</span><span class="o">.</span><span class="n">SetPositions</span><span class="p">(</span>
+            <span class="n">plant_context</span><span class="p">,</span> <span class="n">scene</span><span class="o">.</span><span class="n">station</span><span class="o">.</span><span class="n">arm</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">q_arm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">plant</span><span class="o">.</span><span class="n">EvalBodyPoseInWorld</span><span class="p">(</span><span class="n">plant_context</span><span class="p">,</span> <span class="n">scene</span><span class="o">.</span><span class="n">gripper_base</span><span class="p">)</span></div>
+
 
 <div class="viewcode-block" id="WarehouseLogistics1.scene_clearance">
 <a class="viewcode-back" href="../../../../generated/productions/pick_and_place/pick_and_place.html#brom_drake.productions.pick_and_place.warehouse_logistics1.WarehouseLogistics1.scene_clearance">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">scene_clearance</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span> <span class="n">q_arm</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">X_WorldObject</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">RigidTransform</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">q_arm</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
+        <span class="n">X_WorldObject</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">RigidTransform</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">X_GripperObject</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">RigidTransform</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">object_is_obstacle</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="n">max_distance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        *Description*</span>
 
 <span class="sd">        The smallest distance between the scene's fixtures (pedestal,</span>
 <span class="sd">        conveyor, tote and shelf rack) and the arm, its gripper (open) or the</span>
-<span class="sd">        object, with the arm at ``q_arm``. Contact between the gripper and the</span>
-<span class="sd">        object is not counted.</span>
+<span class="sd">        object, with the arm at ``q_arm``. Contact between the gripper and a</span>
+<span class="sd">        held object is not counted.</span>
 
 <span class="sd">        *Parameters*</span>
 
@@ -1549,7 +2089,22 @@
 <span class="sd">            The arm's joint positions.</span>
 
 <span class="sd">        X_WorldObject: RigidTransform, optional</span>
-<span class="sd">            The object's pose. By default (None), the object is left out.</span>
+<span class="sd">            The object's pose. By default (None), the object is left out,</span>
+<span class="sd">            unless ``X_GripperObject`` is given.</span>
+
+<span class="sd">        X_GripperObject: RigidTransform, optional</span>
+<span class="sd">            The object's pose relative to the gripper's base, if the gripper</span>
+<span class="sd">            holds it: the object then moves with the gripper. Overrides</span>
+<span class="sd">            ``X_WorldObject``.</span>
+
+<span class="sd">        object_is_obstacle: bool, optional</span>
+<span class="sd">            If True, the object (at ``X_WorldObject``) is an obstacle like the</span>
+<span class="sd">            fixtures, so the arm and gripper must also keep clear of it. By</span>
+<span class="sd">            default False: the object is checked against the fixtures only.</span>
+
+<span class="sd">        max_distance: float, optional</span>
+<span class="sd">            Distances above this are not computed (the result is then at</span>
+<span class="sd">            most ``max_distance``), by default 1 m. A smaller value is faster.</span>
 
 <span class="sd">        *Returns*</span>
 
@@ -1561,6 +2116,12 @@
         <span class="n">plant</span><span class="p">:</span> <span class="n">MultibodyPlant</span> <span class="o">=</span> <span class="n">station</span><span class="o">.</span><span class="n">plant</span>
         <span class="n">plant_context</span> <span class="o">=</span> <span class="n">plant</span><span class="o">.</span><span class="n">GetMyMutableContextFromRoot</span><span class="p">(</span><span class="n">scene</span><span class="o">.</span><span class="n">context</span><span class="p">)</span>
         <span class="n">plant</span><span class="o">.</span><span class="n">SetPositions</span><span class="p">(</span><span class="n">plant_context</span><span class="p">,</span> <span class="n">station</span><span class="o">.</span><span class="n">arm</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">q_arm</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">X_GripperObject</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">X_WorldGripper</span> <span class="o">=</span> <span class="n">plant</span><span class="o">.</span><span class="n">EvalBodyPoseInWorld</span><span class="p">(</span>
+                <span class="n">plant_context</span><span class="p">,</span> <span class="n">scene</span><span class="o">.</span><span class="n">gripper_base</span>
+            <span class="p">)</span>
+            <span class="n">X_WorldObject</span> <span class="o">=</span> <span class="n">X_WorldGripper</span> <span class="o">@</span> <span class="n">X_GripperObject</span>
+            <span class="n">object_is_obstacle</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="k">if</span> <span class="n">X_WorldObject</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">X_WorldObject</span> <span class="o">=</span> <span class="n">RigidTransform</span><span class="p">([</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">10.0</span><span class="p">])</span>  <span class="c1"># out of the way</span>
         <span class="n">plant</span><span class="o">.</span><span class="n">SetFreeBodyPose</span><span class="p">(</span><span class="n">plant_context</span><span class="p">,</span> <span class="n">scene</span><span class="o">.</span><span class="n">object_body</span><span class="p">,</span> <span class="n">X_WorldObject</span><span class="p">)</span>
@@ -1569,42 +2130,392 @@
             <span class="n">station</span><span class="o">.</span><span class="n">scene_graph</span><span class="o">.</span><span class="n">GetMyContextFromRoot</span><span class="p">(</span><span class="n">scene</span><span class="o">.</span><span class="n">context</span><span class="p">)</span>
         <span class="p">)</span>
         <span class="n">inspector</span> <span class="o">=</span> <span class="n">query_object</span><span class="o">.</span><span class="n">inspector</span><span class="p">()</span>
-        <span class="n">moving</span> <span class="o">=</span> <span class="p">{</span><span class="n">station</span><span class="o">.</span><span class="n">arm</span><span class="p">,</span> <span class="n">scene</span><span class="o">.</span><span class="n">object_body</span><span class="o">.</span><span class="n">model_instance</span><span class="p">()}</span>
+        <span class="n">object_instance</span> <span class="o">=</span> <span class="n">scene</span><span class="o">.</span><span class="n">object_body</span><span class="o">.</span><span class="n">model_instance</span><span class="p">()</span>
+        <span class="n">robot</span> <span class="o">=</span> <span class="p">{</span><span class="n">station</span><span class="o">.</span><span class="n">arm</span><span class="p">}</span>
         <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">station</span><span class="p">,</span> <span class="s2">"gripper"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">moving</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">station</span><span class="o">.</span><span class="n">gripper</span><span class="p">)</span>
+            <span class="n">robot</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">station</span><span class="o">.</span><span class="n">gripper</span><span class="p">)</span>
+        <span class="n">obstacles</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">scene</span><span class="o">.</span><span class="n">fixtures</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">object_is_obstacle</span><span class="p">:</span>
+            <span class="n">obstacles</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">object_instance</span><span class="p">)</span>
+            <span class="n">moving</span> <span class="o">=</span> <span class="n">robot</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">moving</span> <span class="o">=</span> <span class="n">robot</span> <span class="o">|</span> <span class="p">{</span><span class="n">object_instance</span><span class="p">}</span>
 
-        <span class="n">clearance</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span>
-        <span class="k">for</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">query_object</span><span class="o">.</span><span class="n">ComputeSignedDistancePairwiseClosestPoints</span><span class="p">(</span><span class="mf">1.0</span><span class="p">):</span>
+        <span class="n">clearance</span> <span class="o">=</span> <span class="n">max_distance</span>
+        <span class="k">for</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">query_object</span><span class="o">.</span><span class="n">ComputeSignedDistancePairwiseClosestPoints</span><span class="p">(</span>
+            <span class="n">max_distance</span>
+        <span class="p">):</span>
             <span class="n">A</span> <span class="o">=</span> <span class="n">plant</span><span class="o">.</span><span class="n">GetBodyFromFrameId</span><span class="p">(</span><span class="n">inspector</span><span class="o">.</span><span class="n">GetFrameId</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">id_A</span><span class="p">))</span>
             <span class="n">B</span> <span class="o">=</span> <span class="n">plant</span><span class="o">.</span><span class="n">GetBodyFromFrameId</span><span class="p">(</span><span class="n">inspector</span><span class="o">.</span><span class="n">GetFrameId</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">id_B</span><span class="p">))</span>
             <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">A</span><span class="o">.</span><span class="n">model_instance</span><span class="p">(),</span> <span class="n">B</span><span class="o">.</span><span class="n">model_instance</span><span class="p">()</span>
-            <span class="k">if</span> <span class="p">(</span><span class="n">a</span> <span class="ow">in</span> <span class="n">moving</span> <span class="ow">and</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">scene</span><span class="o">.</span><span class="n">fixtures</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span>
-                <span class="n">b</span> <span class="ow">in</span> <span class="n">moving</span> <span class="ow">and</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">scene</span><span class="o">.</span><span class="n">fixtures</span>
-            <span class="p">):</span>
+            <span class="k">if</span> <span class="p">(</span><span class="n">a</span> <span class="ow">in</span> <span class="n">moving</span> <span class="ow">and</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">obstacles</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="n">b</span> <span class="ow">in</span> <span class="n">moving</span> <span class="ow">and</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">obstacles</span><span class="p">):</span>
                 <span class="n">clearance</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">clearance</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">distance</span><span class="p">)</span>
         <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">clearance</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="WarehouseLogistics1.easy_cast_and_build">
 <a class="viewcode-back" href="../../../../generated/productions/pick_and_place/pick_and_place.html#brom_drake.productions.pick_and_place.warehouse_logistics1.WarehouseLogistics1.easy_cast_and_build">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">easy_cast_and_build</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Diagram</span><span class="p">,</span> <span class="n">Context</span><span class="p">]:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">easy_cast_and_build</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">planning_algorithm</span><span class="p">:</span> <span class="n">PlanningAlgorithm</span><span class="p">,</span>
+        <span class="n">grasp_selection_algorithm</span><span class="p">:</span> <span class="n">GraspSelectionAlgorithm</span><span class="p">,</span>
+        <span class="n">with_watcher</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+        <span class="n">watcher_options</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">DiagramWatcherOptions</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">speeds</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">MotionSpeeds</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">carry_planning_algorithm</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">PlanningAlgorithm</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Diagram</span><span class="p">,</span> <span class="n">Context</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        *Description*</span>
 
-<span class="sd">        Not available yet: planning the pick-and-place motions is still to be</span>
-<span class="sd">        added. Use ``add_cast_and_build()`` to build the scene, with the arm</span>
-<span class="sd">        holding its start configuration.</span>
+<span class="sd">        Plans the whole pick-and-place task and builds the production:</span>
+
+<span class="sd">        1. Plans the grasp (``plan_grasp()``) and the placement</span>
+<span class="sd">           (``plan_placement()``).</span>
+<span class="sd">        2. Adds the scene and the station.</span>
+<span class="sd">        3. Plans the arm's motion for each phase</span>
+<span class="sd">           (:py:func:`~brom_drake.productions.pick_and_place.phase_motions.plan_pick_and_place_motions`):</span>
+<span class="sd">           the planning algorithm for the moves to the pre-grasp and</span>
+<span class="sd">           pre-place configurations (its paths used as they are), straight</span>
+<span class="sd">           lines near the object.</span>
+<span class="sd">        4. Adds the script (``build_script()``), which decides when each</span>
+<span class="sd">           phase starts, the conditions it checks, and a</span>
+<span class="sd">           ``PickAndPlaceDispenser`` that plays the active phase's motion.</span>
+
+<span class="sd">        Run it with :py:meth:`add_termination_monitor` and</span>
+<span class="sd">        ``simulator.AdvanceTo(production.time_limit)``, then check the</span>
+<span class="sd">        placement with :py:meth:`evaluate_placement`.</span>
+
+<span class="sd">        *Parameters*</span>
+
+<span class="sd">        planning_algorithm: PlanningAlgorithm</span>
+<span class="sd">            Plans a collision-free path between two configurations, e.g.,</span>
+<span class="sd">            ``BidirectionalRRTConnectPlanner(production.arm, production.plant,</span>
+<span class="sd">            production.scene_graph).plan``. It is called after the plant is</span>
+<span class="sd">            finalized. Its paths are used as they are, which shows how well</span>
+<span class="sd">            it plans; wrap it in</span>
+<span class="sd">            :py:func:`~brom_drake.productions.pick_and_place.phase_motions.with_shortcuts`</span>
+<span class="sd">            for straight lines when they are clear and a shortcut pass. Its</span>
+<span class="sd">            collision check only reports overlaps with the scene; wrap it in</span>
+<span class="sd">            :py:func:`~brom_drake.productions.pick_and_place.phase_motions.with_collision_margin`</span>
+<span class="sd">            to keep a margin.</span>
+
+<span class="sd">        grasp_selection_algorithm: GraspSelectionAlgorithm</span>
+<span class="sd">            Takes the object's ObjectGeometry or ObjectDescription and returns</span>
+<span class="sd">            the gripper base's pose(s) relative to the object, grasp last.</span>
+
+<span class="sd">        with_watcher: bool, optional</span>
+<span class="sd">            Whether to add a DiagramWatcher, by default True.</span>
+
+<span class="sd">        watcher_options: DiagramWatcherOptions, optional</span>
+<span class="sd">            The watcher's options.</span>
+
+<span class="sd">        speeds: MotionSpeeds, optional</span>
+<span class="sd">            How fast the arm and gripper move, by default ``MotionSpeeds()``.</span>
+
+<span class="sd">        carry_planning_algorithm: PlanningAlgorithm, optional</span>
+<span class="sd">            Plans the carrying move (lift to pre-place configuration). By</span>
+<span class="sd">            default (None), ``planning_algorithm`` plans it too. To keep the</span>
+<span class="sd">            held object upright, pass</span>
+<span class="sd">            ``with_tilt_limit(planning_algorithm, production)``.</span>
+
+<span class="sd">        *Returns*</span>
+
+<span class="sd">        diagram: Diagram</span>
+<span class="sd">            The production's diagram.</span>
+
+<span class="sd">        diagram_context: Context</span>
+<span class="sd">            Its context.</span>
 
 <span class="sd">        *Raises*</span>
 
-<span class="sd">        NotImplementedError</span>
-<span class="sd">            Always.</span>
+<span class="sd">        RuntimeError</span>
+<span class="sd">            If the arm cannot reach the grasp, no place pose works, or the</span>
+<span class="sd">            planning algorithm finds no path.</span>
 <span class="sd">        """</span>
-        <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span>
-            <span class="s2">"WarehouseLogistics1 cannot plan the pick-and-place task yet. "</span>
-            <span class="s2">"Use add_cast_and_build() to build the scene with the arm holding "</span>
-            <span class="s2">"its start configuration."</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">plan_grasp</span><span class="p">(</span><span class="n">grasp_selection_algorithm</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">plan_placement</span><span class="p">()</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">add_supporting_cast</span><span class="p">(</span><span class="n">hold_arm</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">motion_plan</span> <span class="o">=</span> <span class="n">plan_pick_and_place_motions</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">grasp_plan</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">placement_plan</span><span class="p">,</span>
+            <span class="n">planning_algorithm</span><span class="p">,</span>
+            <span class="n">speeds</span><span class="o">=</span><span class="n">speeds</span><span class="p">,</span>
+            <span class="n">carry_planning_algorithm</span><span class="o">=</span><span class="n">carry_planning_algorithm</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">script</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">build_script</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">add_pick_and_place_systems</span><span class="p">()</span>
+
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">build_production</span><span class="p">(</span>
+            <span class="n">with_watcher</span><span class="o">=</span><span class="n">with_watcher</span><span class="p">,</span> <span class="n">watcher_options</span><span class="o">=</span><span class="n">watcher_options</span>
         <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="WarehouseLogistics1.build_script">
+<a class="viewcode-back" href="../../../../generated/productions/pick_and_place/pick_and_place.html#brom_drake.productions.pick_and_place.warehouse_logistics1.WarehouseLogistics1.build_script">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">build_script</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">WarehouseLogistics1Script</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        The production's script, with each state's timeout set from its</span>
+<span class="sd">        planned motion (see ``motion_plan``).</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">motion_plan</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Plan the motions first (easy_cast_and_build())."</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">WarehouseLogistics1Script</span><span class="p">(</span><span class="n">durations</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">motion_plan</span><span class="o">.</span><span class="n">durations</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="WarehouseLogistics1.add_pick_and_place_systems">
+<a class="viewcode-back" href="../../../../generated/productions/pick_and_place/pick_and_place.html#brom_drake.productions.pick_and_place.warehouse_logistics1.WarehouseLogistics1.add_pick_and_place_systems">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_pick_and_place_systems</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        Adds the script's FSM, the conditions it checks</span>
+<span class="sd">        (``PickAndPlaceConditions``) and the ``PickAndPlaceDispenser``, and</span>
+<span class="sd">        connects them to the station.</span>
+<span class="sd">        """</span>
+        <span class="n">builder</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">builder</span>
+        <span class="n">station</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">station</span>
+        <span class="n">plant</span><span class="p">:</span> <span class="n">MultibodyPlant</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">plant</span>
+        <span class="n">script</span><span class="p">:</span> <span class="n">WarehouseLogistics1Script</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">script</span>
+        <span class="n">pads</span> <span class="o">=</span> <span class="n">GRIPPER_FINGER_PADS</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">gripper_type</span><span class="p">]</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">script_fsm</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">AddSystem</span><span class="p">(</span><span class="n">script</span><span class="o">.</span><span class="n">to_networkx_fsm</span><span class="p">())</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">script_fsm</span><span class="o">.</span><span class="n">set_name</span><span class="p">(</span><span class="s2">"pick_and_place_script"</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">conditions</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">AddSystem</span><span class="p">(</span>
+            <span class="n">PickAndPlaceConditions</span><span class="p">(</span>
+                <span class="n">arm_targets</span><span class="o">=</span><span class="p">{</span>
+                    <span class="s2">"pre_grasp"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">grasp_plan</span><span class="o">.</span><span class="n">q_approach</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">],</span>
+                    <span class="s2">"grasp"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">grasp_plan</span><span class="o">.</span><span class="n">q_grasp</span><span class="p">,</span>
+                    <span class="s2">"lift"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">grasp_plan</span><span class="o">.</span><span class="n">q_lift</span><span class="p">,</span>
+                    <span class="s2">"pre_place"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">placement_plan</span><span class="o">.</span><span class="n">q_pre_place</span><span class="p">,</span>
+                    <span class="s2">"place"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">placement_plan</span><span class="o">.</span><span class="n">q_place</span><span class="p">,</span>
+                    <span class="s2">"retreat"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">placement_plan</span><span class="o">.</span><span class="n">q_retreat</span><span class="p">,</span>
+                <span class="p">},</span>
+                <span class="n">object_body_index</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">object_body</span><span class="o">.</span><span class="n">index</span><span class="p">(),</span>
+                <span class="n">gripper_base_body_index</span><span class="o">=</span><span class="n">plant</span><span class="o">.</span><span class="n">GetBodyByName</span><span class="p">(</span>
+                    <span class="n">pads</span><span class="o">.</span><span class="n">base_link</span><span class="p">,</span> <span class="n">station</span><span class="o">.</span><span class="n">gripper</span>
+                <span class="p">)</span><span class="o">.</span><span class="n">index</span><span class="p">(),</span>
+                <span class="n">X_GripperObject_grasp</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">grasp_plan</span><span class="o">.</span><span class="n">X_ObjectGripper_grasp</span><span class="o">.</span><span class="n">inverse</span><span class="p">(),</span>
+                <span class="n">n_gripper_positions</span><span class="o">=</span><span class="n">plant</span><span class="o">.</span><span class="n">num_positions</span><span class="p">(</span><span class="n">station</span><span class="o">.</span><span class="n">gripper</span><span class="p">),</span>
+                <span class="n">joint_tolerance</span><span class="o">=</span><span class="n">script</span><span class="o">.</span><span class="n">joint_tolerance</span><span class="p">,</span>
+                <span class="n">rest_speed</span><span class="o">=</span><span class="n">script</span><span class="o">.</span><span class="n">rest_speed</span><span class="p">,</span>
+                <span class="n">rest_duration</span><span class="o">=</span><span class="n">script</span><span class="o">.</span><span class="n">rest_duration</span><span class="p">,</span>
+                <span class="n">gripper_still_speed</span><span class="o">=</span><span class="n">script</span><span class="o">.</span><span class="n">gripper_still_speed</span><span class="p">,</span>
+                <span class="n">slip_limit</span><span class="o">=</span><span class="n">script</span><span class="o">.</span><span class="n">slip_limit</span><span class="p">,</span>
+                <span class="n">drop_distance</span><span class="o">=</span><span class="n">script</span><span class="o">.</span><span class="n">drop_distance</span><span class="p">,</span>
+                <span class="n">drop_angle</span><span class="o">=</span><span class="n">script</span><span class="o">.</span><span class="n">drop_angle</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">conditions</span><span class="o">.</span><span class="n">set_name</span><span class="p">(</span><span class="s2">"pick_and_place_conditions"</span><span class="p">)</span>
+        <span class="n">builder</span><span class="o">.</span><span class="n">Connect</span><span class="p">(</span>
+            <span class="n">station</span><span class="o">.</span><span class="n">GetOutputPort</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">station</span><span class="o">.</span><span class="n">arm_port_prefix</span><span class="si">}</span><span class="s2">_arm_position_measured"</span><span class="p">),</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">conditions</span><span class="o">.</span><span class="n">GetInputPort</span><span class="p">(</span><span class="s2">"arm_positions"</span><span class="p">),</span>
+        <span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"gripper_state"</span><span class="p">,</span> <span class="s2">"body_poses"</span><span class="p">,</span> <span class="s2">"body_spatial_velocities"</span><span class="p">):</span>
+            <span class="n">builder</span><span class="o">.</span><span class="n">Connect</span><span class="p">(</span>
+                <span class="n">station</span><span class="o">.</span><span class="n">GetOutputPort</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">conditions</span><span class="o">.</span><span class="n">GetInputPort</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+            <span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">script</span><span class="o">.</span><span class="n">condition_ports</span><span class="p">:</span>
+            <span class="n">builder</span><span class="o">.</span><span class="n">Connect</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">conditions</span><span class="o">.</span><span class="n">GetOutputPort</span><span class="p">(</span><span class="n">name</span><span class="p">),</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">script_fsm</span><span class="o">.</span><span class="n">GetInputPort</span><span class="p">(</span><span class="n">name</span><span class="p">),</span>
+            <span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">dispenser</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">AddSystem</span><span class="p">(</span>
+            <span class="n">PickAndPlaceDispenser</span><span class="p">(</span>
+                <span class="p">{</span>
+                    <span class="nb">int</span><span class="p">(</span><span class="n">state</span><span class="p">):</span> <span class="n">motion</span>
+                    <span class="k">for</span> <span class="n">state</span><span class="p">,</span> <span class="n">motion</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">motion_plan</span><span class="o">.</span><span class="n">motions</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+                <span class="p">},</span>
+                <span class="n">initial_state</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">PickAndPlaceScriptState</span><span class="o">.</span><span class="n">kSettling</span><span class="p">),</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dispenser</span><span class="o">.</span><span class="n">set_name</span><span class="p">(</span><span class="s2">"pick_and_place_dispenser"</span><span class="p">)</span>
+        <span class="n">builder</span><span class="o">.</span><span class="n">Connect</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">script_fsm</span><span class="o">.</span><span class="n">GetOutputPort</span><span class="p">(</span><span class="s2">"fsm_state"</span><span class="p">),</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">dispenser</span><span class="o">.</span><span class="n">GetInputPort</span><span class="p">(</span><span class="s2">"fsm_state"</span><span class="p">),</span>
+        <span class="p">)</span>
+        <span class="n">builder</span><span class="o">.</span><span class="n">Connect</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">dispenser</span><span class="o">.</span><span class="n">GetOutputPort</span><span class="p">(</span><span class="s2">"desired_joint_positions"</span><span class="p">),</span>
+            <span class="n">station</span><span class="o">.</span><span class="n">GetInputPort</span><span class="p">(</span><span class="s2">"desired_joint_positions"</span><span class="p">),</span>
+        <span class="p">)</span>
+        <span class="n">gripper_target_type_source</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">AddSystem</span><span class="p">(</span>
+            <span class="n">ConstantValueSource</span><span class="p">(</span><span class="n">AbstractValue</span><span class="o">.</span><span class="n">Make</span><span class="p">(</span><span class="n">GripperTarget</span><span class="o">.</span><span class="n">kPosition</span><span class="p">))</span>
+        <span class="p">)</span>
+        <span class="n">builder</span><span class="o">.</span><span class="n">Connect</span><span class="p">(</span>
+            <span class="n">gripper_target_type_source</span><span class="o">.</span><span class="n">get_output_port</span><span class="p">(),</span>
+            <span class="n">station</span><span class="o">.</span><span class="n">GetInputPort</span><span class="p">(</span><span class="s2">"gripper_target_type"</span><span class="p">),</span>
+        <span class="p">)</span>
+        <span class="n">builder</span><span class="o">.</span><span class="n">Connect</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">dispenser</span><span class="o">.</span><span class="n">GetOutputPort</span><span class="p">(</span><span class="s2">"gripper_target"</span><span class="p">),</span>
+            <span class="n">station</span><span class="o">.</span><span class="n">GetInputPort</span><span class="p">(</span><span class="s2">"gripper_target"</span><span class="p">),</span>
+        <span class="p">)</span></div>
+
+
+    <span class="c1"># ------------------------------------------------------------------</span>
+    <span class="c1"># Running the task</span>
+    <span class="c1"># ------------------------------------------------------------------</span>
+
+<div class="viewcode-block" id="WarehouseLogistics1.script_state">
+<a class="viewcode-back" href="../../../../generated/productions/pick_and_place/pick_and_place.html#brom_drake.productions.pick_and_place.warehouse_logistics1.WarehouseLogistics1.script_state">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">script_state</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">diagram_context</span><span class="p">:</span> <span class="n">Context</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PickAndPlaceScriptState</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        The script's state (as last read by the dispenser).</span>
+<span class="sd">        """</span>
+        <span class="n">context</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dispenser</span><span class="o">.</span><span class="n">GetMyContextFromRoot</span><span class="p">(</span><span class="n">diagram_context</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">PickAndPlaceScriptState</span><span class="p">(</span>
+            <span class="nb">int</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">get_discrete_state</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dispenser</span><span class="o">.</span><span class="n">state_index</span><span class="p">)</span><span class="o">.</span><span class="n">GetAtIndex</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span>
+        <span class="p">)</span></div>
+
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">failed_state</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">PickAndPlaceScriptState</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        The state the script failed in (it timed out, or the object left the</span>
+<span class="sd">        gripper while being carried), if it failed (else None).</span>
+<span class="sd">        """</span>
+        <span class="n">log</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dispenser</span><span class="o">.</span><span class="n">state_log</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">log</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">2</span> <span class="ow">and</span> <span class="n">log</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="n">PickAndPlaceScriptState</span><span class="o">.</span><span class="n">kFailed</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">PickAndPlaceScriptState</span><span class="p">(</span><span class="n">log</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">][</span><span class="mi">1</span><span class="p">])</span>
+        <span class="k">return</span> <span class="kc">None</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">time_limit</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        The latest simulation time a run of the script can need: the sum of</span>
+<span class="sd">        the timeouts of every state that can time out, plus</span>
+<span class="sd">        ``max_rest_wait``. Advance the simulator to this time after</span>
+<span class="sd">        :py:meth:`add_termination_monitor`, and the simulation stops as soon</span>
+<span class="sd">        as the script ends.</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="nb">sum</span><span class="p">(</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">script</span><span class="o">.</span><span class="n">timeout</span><span class="p">(</span><span class="n">state</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">state</span> <span class="ow">in</span> <span class="n">PickAndPlaceScriptState</span>
+                <span class="k">if</span> <span class="n">state</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">TERMINAL_SCRIPT_STATES</span>
+            <span class="p">)</span>
+            <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_rest_wait</span>
+        <span class="p">)</span>
+
+<div class="viewcode-block" id="WarehouseLogistics1.is_finished">
+<a class="viewcode-back" href="../../../../generated/productions/pick_and_place/pick_and_place.html#brom_drake.productions.pick_and_place.warehouse_logistics1.WarehouseLogistics1.is_finished">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">is_finished</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">diagram_context</span><span class="p">:</span> <span class="n">Context</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        True when a run is over: the script failed (``kFailed``), or it</span>
+<span class="sd">        reached ``kDone`` and the object is at rest (or ``max_rest_wait``</span>
+<span class="sd">        seconds have passed since ``kDone``).</span>
+<span class="sd">        """</span>
+        <span class="n">state</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">script_state</span><span class="p">(</span><span class="n">diagram_context</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">state</span> <span class="o">==</span> <span class="n">PickAndPlaceScriptState</span><span class="o">.</span><span class="n">kFailed</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">True</span>
+        <span class="k">if</span> <span class="n">state</span> <span class="o">!=</span> <span class="n">PickAndPlaceScriptState</span><span class="o">.</span><span class="n">kDone</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="n">t_done</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dispenser</span><span class="o">.</span><span class="n">state_log</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+        <span class="k">return</span> <span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">placement_region</span><span class="o">.</span><span class="n">at_rest</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">conditions</span><span class="o">.</span><span class="n">speed_history</span><span class="p">)</span>
+            <span class="ow">or</span> <span class="n">diagram_context</span><span class="o">.</span><span class="n">get_time</span><span class="p">()</span> <span class="o">&gt;=</span> <span class="n">t_done</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_rest_wait</span>
+        <span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="WarehouseLogistics1.add_termination_monitor">
+<a class="viewcode-back" href="../../../../generated/productions/pick_and_place/pick_and_place.html#brom_drake.productions.pick_and_place.warehouse_logistics1.WarehouseLogistics1.add_termination_monitor">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_termination_monitor</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">simulator</span><span class="p">:</span> <span class="n">Simulator</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        Gives the simulator a monitor that ends the simulation when the run</span>
+<span class="sd">        is over (:py:meth:`is_finished`), so ``simulator.AdvanceTo()``</span>
+<span class="sd">        returns early. This replaces any monitor the simulator already had.</span>
+
+<span class="sd">        *Usage*</span>
+
+<span class="sd">        ::</span>
+
+<span class="sd">            simulator = Simulator(diagram, diagram_context)</span>
+<span class="sd">            production.add_termination_monitor(simulator)</span>
+<span class="sd">            simulator.AdvanceTo(production.time_limit)</span>
+<span class="sd">            production.evaluate_placement(diagram_context)</span>
+
+<span class="sd">        *Parameters*</span>
+
+<span class="sd">        simulator: Simulator</span>
+<span class="sd">            A simulator of the production's diagram.</span>
+<span class="sd">        """</span>
+        <span class="n">diagram</span> <span class="o">=</span> <span class="n">simulator</span><span class="o">.</span><span class="n">get_system</span><span class="p">()</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">monitor</span><span class="p">(</span><span class="n">diagram_context</span><span class="p">:</span> <span class="n">Context</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EventStatus</span><span class="p">:</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">is_finished</span><span class="p">(</span><span class="n">diagram_context</span><span class="p">):</span>
+                <span class="n">state</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">script_state</span><span class="p">(</span><span class="n">diagram_context</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">EventStatus</span><span class="o">.</span><span class="n">ReachedTermination</span><span class="p">(</span>
+                    <span class="n">diagram</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"The pick-and-place script ended in </span><span class="si">{</span><span class="n">state</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">."</span>
+                <span class="p">)</span>
+            <span class="k">return</span> <span class="n">EventStatus</span><span class="o">.</span><span class="n">Succeeded</span><span class="p">()</span>
+
+        <span class="n">simulator</span><span class="o">.</span><span class="n">set_monitor</span><span class="p">(</span><span class="n">monitor</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="WarehouseLogistics1.evaluate_placement">
+<a class="viewcode-back" href="../../../../generated/productions/pick_and_place/pick_and_place.html#brom_drake.productions.pick_and_place.warehouse_logistics1.WarehouseLogistics1.evaluate_placement">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate_placement</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">diagram_context</span><span class="p">:</span> <span class="n">Context</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        Checks the placement at the context's time. ``placement_success`` is</span>
+<span class="sd">        True if the script reached ``kDone`` and the object is at rest</span>
+<span class="sd">        inside the placement region (``PlacementRegion.placed``). Also sets</span>
+<span class="sd">        ``X_WorldObject_final``, and records the result, the object's final</span>
+<span class="sd">        pose and the states the script visited in the production's metadata,</span>
+<span class="sd">        which it saves (``save_metadata()``) to the file written when the</span>
+<span class="sd">        production was built.</span>
+
+<span class="sd">        *Parameters*</span>
+
+<span class="sd">        diagram_context: Context</span>
+<span class="sd">            The context of the production's diagram, after the simulation.</span>
+
+<span class="sd">        *Returns*</span>
+
+<span class="sd">        placement_success: bool</span>
+<span class="sd">        """</span>
+        <span class="n">plant_context</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">GetMyContextFromRoot</span><span class="p">(</span><span class="n">diagram_context</span><span class="p">)</span>
+        <span class="n">X_WorldObject_final</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">EvalBodyPoseInWorld</span><span class="p">(</span>
+            <span class="n">plant_context</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">object_body</span>
+        <span class="p">)</span>
+        <span class="n">state</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">script_state</span><span class="p">(</span><span class="n">diagram_context</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">placement_success</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span>
+            <span class="n">state</span> <span class="o">==</span> <span class="n">PickAndPlaceScriptState</span><span class="o">.</span><span class="n">kDone</span>
+            <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">placement_region</span><span class="o">.</span><span class="n">placed</span><span class="p">(</span>
+                <span class="n">X_WorldObject_final</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">conditions</span><span class="o">.</span><span class="n">speed_history</span>
+            <span class="p">)</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">X_WorldObject_final</span> <span class="o">=</span> <span class="n">X_WorldObject_final</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_metadata</span><span class="p">[</span><span class="s2">"placement_success"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">placement_success</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_metadata</span><span class="p">[</span><span class="s2">"final_script_state"</span><span class="p">]</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">name</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_metadata</span><span class="p">[</span><span class="s2">"X_WorldObject_final"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="n">X_WorldObject_final</span><span class="o">.</span><span class="n">GetAsMatrix4</span><span class="p">()</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_metadata</span><span class="p">[</span><span class="s2">"script_state_log"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="n">PickAndPlaceScriptState</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="o">.</span><span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">s</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">dispenser</span><span class="o">.</span><span class="n">state_log</span>
+        <span class="p">]</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">failed_state</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_metadata</span><span class="p">[</span><span class="s2">"failed_state"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">failed_state</span><span class="o">.</span><span class="n">name</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_metadata</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"failed_state"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">metadata_path</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">save_metadata</span><span class="p">()</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">placement_success</span></div>
 
 
 <div class="viewcode-block" id="WarehouseLogistics1.default_cameras">
@@ -1688,6 +2599,21 @@
                 <span class="s2">"q_approach"</span><span class="p">:</span> <span class="p">[</span><span class="n">q</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span> <span class="k">for</span> <span class="n">q</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">grasp_plan</span><span class="o">.</span><span class="n">q_approach</span><span class="p">],</span>
                 <span class="s2">"q_lift"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">grasp_plan</span><span class="o">.</span><span class="n">q_lift</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span>
             <span class="p">}</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">motion_plan</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">motion_plan</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">motion_plan</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_metadata</span><span class="p">[</span><span class="s2">"motion_plan"</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="s2">"planning_time"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">motion_plan</span><span class="o">.</span><span class="n">planning_time</span><span class="p">),</span>
+                <span class="s2">"path_length"</span><span class="p">:</span> <span class="n">motion_plan</span><span class="o">.</span><span class="n">path_length</span><span class="p">,</span>
+                <span class="s2">"durations"</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="n">state</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">duration</span><span class="p">)</span>
+                    <span class="k">for</span> <span class="n">state</span><span class="p">,</span> <span class="n">duration</span> <span class="ow">in</span> <span class="n">motion_plan</span><span class="o">.</span><span class="n">durations</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+                <span class="p">},</span>
+                <span class="s2">"path_clearance"</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="n">state</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">clearance</span><span class="p">)</span>
+                    <span class="k">for</span> <span class="n">state</span><span class="p">,</span> <span class="n">clearance</span> <span class="ow">in</span> <span class="n">motion_plan</span><span class="o">.</span><span class="n">path_clearance</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+                <span class="p">},</span>
+                <span class="s2">"carry_tilt"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">motion_plan</span><span class="o">.</span><span class="n">carry_tilt</span><span class="p">),</span>
+            <span class="p">}</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_metadata</span><span class="p">[</span><span class="s2">"robot_model"</span><span class="p">]</span> <span class="o">=</span> <span class="n">summarize_model_instance_with_dict</span><span class="p">(</span>
             <span class="n">plant</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="p">,</span>
             <span class="n">model_instance</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">robot_model_index</span><span class="p">,</span>
@@ -1705,7 +2631,22 @@
     <span class="n">station</span><span class="p">:</span> <span class="n">Diagram</span>
     <span class="n">context</span><span class="p">:</span> <span class="n">Context</span>
     <span class="n">fixtures</span><span class="p">:</span> <span class="n">Set</span><span class="p">[</span><span class="n">ModelInstanceIndex</span><span class="p">]</span>
-    <span class="n">object_body</span><span class="p">:</span> <span class="n">RigidBody</span></div>
+    <span class="n">object_body</span><span class="p">:</span> <span class="n">RigidBody</span>
+    <span class="n">gripper_base</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">RigidBody</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span></div>
+
+
+
+<div class="viewcode-block" id="_fmt_point">
+<a class="viewcode-back" href="../../../../generated/productions/pick_and_place/pick_and_place.html#brom_drake.productions.pick_and_place.warehouse_logistics1._fmt_point">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">_fmt_point</span><span class="p">(</span><span class="n">p</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">float</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">return</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">x</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">p</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="_fmt_range">
+<a class="viewcode-back" href="../../../../generated/productions/pick_and_place/pick_and_place.html#brom_drake.productions.pick_and_place.warehouse_logistics1._fmt_range">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">_fmt_range</span><span class="p">(</span><span class="n">center</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">half</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">center</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">half</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="n">center</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">half</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> m"</span></div>
 
 </pre></div>
         </article>
@@ -1739,7 +2680,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../_static/documentation_options.js?v=36f53d34"></script>
+</div><script src="../../../../_static/documentation_options.js?v=010db75e"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>

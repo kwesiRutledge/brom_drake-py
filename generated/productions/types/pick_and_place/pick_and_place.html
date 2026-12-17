@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../../../genindex.html"><link rel="search" title="Search" href="../../../../search.html"><link rel="next" title="robots" href="../../../robots/robots.html"><link rel="prev" title="offline" href="../motion_planning/offline/offline.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>pick_and_place - brom_drake-py 1.2.5 documentation</title>
+        <title>pick_and_place - brom_drake-py 1.2.6 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.5 documentation</div></a>
+      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.6 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.5 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.6 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -613,6 +613,103 @@
 <section id="classes">
 <h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">¶</a></h2>
 <dl class="py class">
+<dt class="sig sig-object py" id="brom_drake.productions.types.pick_and_place.conditions.PickAndPlaceConditions">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.pick_and_place.conditions.</span></span><span class="sig-name descname"><span class="pre">PickAndPlaceConditions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">arm_targets</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">ndarray</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">object_body_index</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">BodyIndex</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gripper_base_body_index</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">BodyIndex</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">X_GripperObject_grasp</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">RigidTransform</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_gripper_positions</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">joint_tolerance</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.02</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rest_speed</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.01</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rest_duration</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gripper_still_speed</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">slip_limit</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.02</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">drop_distance</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">drop_angle</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">np.float64(0.2617993877991494)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">period</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.01</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/pick_and_place/conditions.html#PickAndPlaceConditions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.pick_and_place.conditions.PickAndPlaceConditions" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>Computes the conditions of a pick-and-place script.</p>
+<p><strong>Block Diagram</strong></p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>                           <span class="o">|------------------|</span>
+<span class="n">arm_positions</span> <span class="o">------------&gt;|</span>                  <span class="o">|---&gt;</span> <span class="n">object_settled</span>
+<span class="n">gripper_state</span> <span class="o">------------&gt;|</span>  <span class="n">PickAndPlace</span>    <span class="o">|---&gt;</span> <span class="n">reached_</span><span class="o">&lt;</span><span class="n">target</span><span class="o">&gt;</span> <span class="p">(</span><span class="n">one</span> <span class="n">per</span> <span class="n">target</span><span class="p">)</span>
+<span class="n">body_poses</span> <span class="o">---------------&gt;|</span>  <span class="n">Conditions</span>      <span class="o">|---&gt;</span> <span class="n">gripper_still</span>
+<span class="n">body_spatial_velocities</span> <span class="o">--&gt;|</span>                  <span class="o">|---&gt;</span> <span class="n">object_held</span>
+                           <span class="o">|</span>                  <span class="o">|---&gt;</span> <span class="n">object_dropped</span>
+                           <span class="o">|------------------|</span>
+</pre></div>
+</div>
+<p>All outputs are <code class="docutils literal notranslate"><span class="pre">AbstractValue[bool]</span></code>. <code class="docutils literal notranslate"><span class="pre">body_poses</span></code> and
+<code class="docutils literal notranslate"><span class="pre">body_spatial_velocities</span></code> are the plant’s outputs of the same names.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">object_settled</span></code>: the object’s speed has stayed below
+<code class="docutils literal notranslate"><span class="pre">rest_speed</span></code> for <code class="docutils literal notranslate"><span class="pre">rest_duration</span></code> seconds.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">reached_&lt;name&gt;</span></code>: every joint is within <code class="docutils literal notranslate"><span class="pre">joint_tolerance</span></code> of the
+target configuration <code class="docutils literal notranslate"><span class="pre">arm_targets[name]</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">gripper_still</span></code>: the gripper’s joint speeds are below
+<code class="docutils literal notranslate"><span class="pre">gripper_still_speed</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">object_held</span></code>: the object is within <code class="docutils literal notranslate"><span class="pre">slip_limit</span></code> of where the grasp
+put it, relative to the gripper’s base.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">object_dropped</span></code>: the object has moved more than <code class="docutils literal notranslate"><span class="pre">drop_distance</span></code>
+or turned more than <code class="docutils literal notranslate"><span class="pre">drop_angle</span></code> from where the grasp put it,
+relative to the gripper’s base (it slipped out, or is about to).</p></li>
+</ul>
+<p>The object’s speed is sampled every <code class="docutils literal notranslate"><span class="pre">period</span></code> seconds; the samples are
+kept in <code class="docutils literal notranslate"><span class="pre">speed_history</span></code> as (time, speed) pairs.</p>
+<p><em>Parameters</em></p>
+<dl class="simple">
+<dt>arm_targets: Dict[str, np.ndarray]</dt><dd><p>Named joint configurations to compare with the measured
+<code class="docutils literal notranslate"><span class="pre">arm_positions</span></code> input. All configurations must have the same
+number of joints, in the same order as that input. Each name creates
+a boolean output <code class="docutils literal notranslate"><span class="pre">reached_&lt;name&gt;</span></code>, which is True when every joint
+differs from its target by strictly less than <code class="docutils literal notranslate"><span class="pre">joint_tolerance</span></code>.
+For example, <code class="docutils literal notranslate"><span class="pre">{&quot;pre_grasp&quot;:</span> <span class="pre">np.array([0.1,</span> <span class="pre">0.2,</span> <span class="pre">0.3])}</span></code> creates
+<code class="docutils literal notranslate"><span class="pre">reached_pre_grasp</span></code>; with the default tolerance it is True for
+measured positions <code class="docutils literal notranslate"><span class="pre">[0.1,</span> <span class="pre">0.21,</span> <span class="pre">0.3]</span></code>. The script can connect that
+output to its <code class="docutils literal notranslate"><span class="pre">reached_pre_grasp</span></code> input to trigger a transition.</p>
+</dd>
+<dt>object_body_index: BodyIndex</dt><dd><p>The object’s body in the plant.</p>
+</dd>
+<dt>gripper_base_body_index: BodyIndex</dt><dd><p>The gripper’s base body in the plant.</p>
+</dd>
+<dt>X_GripperObject_grasp: RigidTransform</dt><dd><p>The object’s pose relative to the gripper’s base at the grasp.</p>
+</dd>
+<dt>n_gripper_positions: int</dt><dd><p>How many positions the gripper’s state has (the state is its
+positions, then its velocities).</p>
+</dd>
+<dt>joint_tolerance: float, optional</dt><dd><p>By default 0.02 rad.</p>
+</dd>
+<dt>rest_speed: float, optional</dt><dd><p>By default 0.01 m/s.</p>
+</dd>
+<dt>rest_duration: float, optional</dt><dd><p>By default 0.5 s.</p>
+</dd>
+<dt>gripper_still_speed: float, optional</dt><dd><p>By default 0.05 rad/s.</p>
+</dd>
+<dt>slip_limit: float, optional</dt><dd><p>By default 0.02 m.</p>
+</dd>
+<dt>drop_distance: float, optional</dt><dd><p>By default 0.05 m.</p>
+</dd>
+<dt>drop_angle: float, optional</dt><dd><p>By default 15 degrees (in rad).</p>
+</dd>
+<dt>period: float, optional</dt><dd><p>How often the object’s speed is sampled, by default 0.01 s.</p>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.productions.types.pick_and_place.conditions.PickAndPlaceConditions.X_GripperObject">
+<span class="sig-name descname"><span class="pre">X_GripperObject</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">context</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Context</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">RigidTransform</span></span></span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/pick_and_place/conditions.html#PickAndPlaceConditions.X_GripperObject"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.pick_and_place.conditions.PickAndPlaceConditions.X_GripperObject" title="Link to this definition">¶</a></dt>
+<dd><p>The object’s pose relative to the gripper’s base.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.productions.types.pick_and_place.conditions.PickAndPlaceConditions.X_WorldObject">
+<span class="sig-name descname"><span class="pre">X_WorldObject</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">context</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Context</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">RigidTransform</span></span></span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/pick_and_place/conditions.html#PickAndPlaceConditions.X_WorldObject"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.pick_and_place.conditions.PickAndPlaceConditions.X_WorldObject" title="Link to this definition">¶</a></dt>
+<dd><p>The object’s pose.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.productions.types.pick_and_place.conditions.PickAndPlaceConditions.grasp_error">
+<span class="sig-name descname"><span class="pre">grasp_error</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">context</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Context</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/pick_and_place/conditions.html#PickAndPlaceConditions.grasp_error"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.pick_and_place.conditions.PickAndPlaceConditions.grasp_error" title="Link to this definition">¶</a></dt>
+<dd><p>How far (m) the object is from where the grasp put it, relative to
+the gripper’s base, and how far it has turned (rad).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.productions.types.pick_and_place.conditions.PickAndPlaceConditions.object_speed">
+<span class="sig-name descname"><span class="pre">object_speed</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">context</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Context</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">float</span></span></span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/pick_and_place/conditions.html#PickAndPlaceConditions.object_speed"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.pick_and_place.conditions.PickAndPlaceConditions.object_speed" title="Link to this definition">¶</a></dt>
+<dd><p>The object’s translational speed (m/s).</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
 <dt class="sig sig-object py" id="brom_drake.productions.types.pick_and_place.mp_and_grasping.MotionPlanningAndGraspingProduction">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.pick_and_place.mp_and_grasping.</span></span><span class="sig-name descname"><span class="pre">MotionPlanningAndGraspingProduction</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">start_configuration</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">start_pose</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">RigidTransform</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/pick_and_place/mp_and_grasping.html#MotionPlanningAndGraspingProduction"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.pick_and_place.mp_and_grasping.MotionPlanningAndGraspingProduction" title="Link to this definition">¶</a></dt>
 <dd><dl class="py class">
@@ -729,6 +826,21 @@ It assumes that all components have been added to the builder.</p>
 </dd>
 </dl>
 </section>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.productions.types.pick_and_place.mp_and_grasping.MotionPlanningAndGraspingProduction.build_script">
+<span class="sig-name descname"><span class="pre">build_script</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/pick_and_place/mp_and_grasping.html#MotionPlanningAndGraspingProduction.build_script"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.pick_and_place.mp_and_grasping.MotionPlanningAndGraspingProduction.build_script" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>The production’s script: a
+<a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript" title="brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript"><code class="xref py py-class docutils literal notranslate"><span class="pre">PickAndPlaceScript</span></code></a>
+that decides when each pick-and-place phase starts. Each production
+builds its own, with its own conditions and tolerances.</p>
+<p><em>Raises</em></p>
+<dl class="simple">
+<dt>NotImplementedError</dt><dd><p>Unless a subclass overrides it.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
@@ -863,6 +975,115 @@ It should return a list of roles that are suggested for the production.</p>
 </dd></dl>
 
 <dl class="py class">
+<dt class="sig sig-object py" id="brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.pick_and_place.script.</span></span><span class="sig-name descname"><span class="pre">PickAndPlaceScript</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">durations</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScriptState" title="brom_drake.productions.types.pick_and_place.script.PickAndPlaceScriptState"><span class="pre">PickAndPlaceScriptState</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">settling_timeout</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gripper_settle_time</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout_factor</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">2.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_timeout</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">2.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/pick_and_place/script.html#PickAndPlaceScript"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>The sequence of a single-object pick-and-place task, as a state machine
+that a <code class="xref py py-class docutils literal notranslate"><span class="pre">NetworkXFSM</span></code> runs.
+Each state starts when its edge’s conditions hold; those conditions are
+computed outside the FSM (by <code class="docutils literal notranslate"><span class="pre">PickAndPlaceConditions</span></code>) and arrive as
+boolean inputs. Every non-terminal state also has a timeout edge to
+<code class="docutils literal notranslate"><span class="pre">kFailed</span></code>. While the object is carried (<code class="docutils literal notranslate"><span class="pre">kPostGrasp</span></code>, <code class="docutils literal notranslate"><span class="pre">kPrePlace</span></code>
+and <code class="docutils literal notranslate"><span class="pre">kPlace</span></code>), a failure edge also leads to <code class="docutils literal notranslate"><span class="pre">kFailed</span></code> as soon as the
+object is no longer in the gripper (see <code class="docutils literal notranslate"><span class="pre">failure_edges()</span></code>).</p>
+<p>If several edges hold in the same step, the FSM takes the one with the
+lowest priority: failure edges (<code class="docutils literal notranslate"><span class="pre">FAILURE_PRIORITY</span></code>, 0) before the
+condition edges (<code class="docutils literal notranslate"><span class="pre">CONDITION_PRIORITY</span></code>, 1), and those before the
+timeouts (<code class="docutils literal notranslate"><span class="pre">TIMEOUT_PRIORITY</span></code>, 2). Two states can be joined by several
+edges (a timeout and a failure edge both lead to <code class="docutils literal notranslate"><span class="pre">kFailed</span></code>), so the
+graph is an <code class="docutils literal notranslate"><span class="pre">nx.MultiDiGraph</span></code>.</p>
+<p>Subclasses (one per production) choose the conditions by overriding
+<code class="docutils literal notranslate"><span class="pre">edges()</span></code> and <code class="docutils literal notranslate"><span class="pre">failure_edges()</span></code>.</p>
+<p><em>Attributes</em></p>
+<dl class="simple">
+<dt>durations: Dict[PickAndPlaceScriptState, float]</dt><dd><p>The planned duration (s) of each state’s motion. A state’s timeout is
+<code class="docutils literal notranslate"><span class="pre">timeout_factor</span></code> times its duration, plus its edge’s <code class="docutils literal notranslate"><span class="pre">wait</span></code>, and
+at least <code class="docutils literal notranslate"><span class="pre">min_timeout</span></code>.</p>
+</dd>
+<dt>settling_timeout: float, optional</dt><dd><p>How long (s) to wait for the object to settle before failing, by
+default 5 s.</p>
+</dd>
+<dt>gripper_settle_time: float, optional</dt><dd><p>How long (s) after the gripper starts closing or opening before the
+script checks that it has stopped, by default 0.5 s. Each gripper
+state’s <code class="docutils literal notranslate"><span class="pre">wait</span></code> is this plus its planned duration.</p>
+</dd>
+<dt>timeout_factor: float, optional</dt><dd><p>By default 2.</p>
+</dd>
+<dt>min_timeout: float, optional</dt><dd><p>By default 2 s.</p>
+</dd>
+</dl>
+<dl class="py property">
+<dt class="sig sig-object py" id="brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript.condition_ports">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">condition_ports</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript.condition_ports" title="Link to this definition">¶</a></dt>
+<dd><p>Every condition port the edges use, in order.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript.edges">
+<span class="sig-name descname"><span class="pre">edges</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script.ScriptEdge" title="brom_drake.productions.types.pick_and_place.script.ScriptEdge"><span class="pre">ScriptEdge</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/pick_and_place/script.html#PickAndPlaceScript.edges"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript.edges" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>The condition edges, from <code class="docutils literal notranslate"><span class="pre">kSettling</span></code> to <code class="docutils literal notranslate"><span class="pre">kDone</span></code>. The default
+uses the ports of <code class="docutils literal notranslate"><span class="pre">PickAndPlaceConditions</span></code>.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript.failure_edges">
+<span class="sig-name descname"><span class="pre">failure_edges</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script.ScriptEdge" title="brom_drake.productions.types.pick_and_place.script.ScriptEdge"><span class="pre">ScriptEdge</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/pick_and_place/script.html#PickAndPlaceScript.failure_edges"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript.failure_edges" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>The edges to <code class="docutils literal notranslate"><span class="pre">kFailed</span></code> that fire on a condition rather than a
+timeout. By default the run fails if the object leaves the gripper
+while it is carried: the <code class="docutils literal notranslate"><span class="pre">object_dropped</span></code> port of
+<code class="docutils literal notranslate"><span class="pre">PickAndPlaceConditions</span></code>, checked in <code class="docutils literal notranslate"><span class="pre">kPostGrasp</span></code>, <code class="docutils literal notranslate"><span class="pre">kPrePlace</span></code>
+and <code class="docutils literal notranslate"><span class="pre">kPlace</span></code>.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript.timeout">
+<span class="sig-name descname"><span class="pre">timeout</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">state</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScriptState" title="brom_drake.productions.types.pick_and_place.script.PickAndPlaceScriptState"><span class="pre">PickAndPlaceScriptState</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">float</span></span></span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/pick_and_place/script.html#PickAndPlaceScript.timeout"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript.timeout" title="Link to this definition">¶</a></dt>
+<dd><p>The time (s) after which <code class="docutils literal notranslate"><span class="pre">state</span></code> fails.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript.to_networkx_fsm">
+<span class="sig-name descname"><span class="pre">to_networkx_fsm</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../../../systems/network_fsm/network_fsm.html#brom_drake.systems.network_fsm.networkx_fsm.NetworkXFSM" title="brom_drake.systems.network_fsm.networkx_fsm.NetworkXFSM"><span class="pre">NetworkXFSM</span></a></span></span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/pick_and_place/script.html#PickAndPlaceScript.to_networkx_fsm"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript.to_networkx_fsm" title="Link to this definition">¶</a></dt>
+<dd><p>The script as a NetworkXFSM system.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript.to_networkx_graph">
+<span class="sig-name descname"><span class="pre">to_networkx_graph</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">MultiDiGraph</span></span></span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/pick_and_place/script.html#PickAndPlaceScript.to_networkx_graph"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript.to_networkx_graph" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>The script as a graph for NetworkXFSM. Each node outputs <code class="docutils literal notranslate"><span class="pre">phase</span></code>
+(the <code class="docutils literal notranslate"><span class="pre">PickAndPlacePhase</span></code> value, or 0 outside the phases). Each edge
+has a <code class="docutils literal notranslate"><span class="pre">priority</span></code> (see the class description).</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="brom_drake.productions.types.pick_and_place.script.PickAndPlaceScriptState">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.pick_and_place.script.</span></span><span class="sig-name descname"><span class="pre">PickAndPlaceScriptState</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">values</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/pick_and_place/script.html#PickAndPlaceScriptState"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScriptState" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>The states of a <a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript" title="brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript"><code class="xref py py-class docutils literal notranslate"><span class="pre">PickAndPlaceScript</span></code></a>. The six pick-and-place
+phases each have a state; closing and opening the gripper are separate
+states (<code class="docutils literal notranslate"><span class="pre">kGraspClosing</span></code> and <code class="docutils literal notranslate"><span class="pre">kReleasing</span></code>) because NetworkXFSM’s
+timers count from the start of a state. <code class="docutils literal notranslate"><span class="pre">kDone</span></code> and <code class="docutils literal notranslate"><span class="pre">kFailed</span></code> are
+terminal.</p>
+<dl class="py property">
+<dt class="sig sig-object py" id="brom_drake.productions.types.pick_and_place.script.PickAndPlaceScriptState.phase">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">phase</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="../../../utils/pick_and_place/pick_and_place.html#brom_drake.utils.pick_and_place.phase.PickAndPlacePhase" title="brom_drake.utils.pick_and_place.phase.PickAndPlacePhase"><span class="pre">PickAndPlacePhase</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScriptState.phase" title="Link to this definition">¶</a></dt>
+<dd><p>The pick-and-place phase this state belongs to (None for the others).</p>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="brom_drake.productions.types.pick_and_place.script.PickAndPlaceScriptState.phase_output">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">phase_output</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScriptState.phase_output" title="Link to this definition">¶</a></dt>
+<dd><p>The value of the script’s <code class="docutils literal notranslate"><span class="pre">phase</span></code> output in this state (0 outside the phases).</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
 <dt class="sig sig-object py" id="brom_drake.productions.types.pick_and_place.script.Script">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.pick_and_place.script.</span></span><span class="sig-name descname"><span class="pre">Script</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">grasping_targets</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="../../../utils/pick_and_place/pick_and_place.html#brom_drake.utils.pick_and_place.target_description.PickAndPlaceTargetDescription" title="brom_drake.utils.pick_and_place.target_description.PickAndPlaceTargetDescription"><span class="pre">PickAndPlaceTargetDescription</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">time_outs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">initial_settling_time</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/pick_and_place/script.html#Script"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.pick_and_place.script.Script" title="Link to this definition">¶</a></dt>
 <dd><p><strong>Description</strong></p>
@@ -871,6 +1092,25 @@ Pick and Place (or Motion Planning and Grasping) task.</p>
 <p><strong>Assumptions</strong></p>
 <p>We assume that the robot will try to grasp each of the targets in the order that they
 appear in the list below. (i.e., pick up target 0, then target 1, etc.)</p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="brom_drake.productions.types.pick_and_place.script.ScriptEdge">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.pick_and_place.script.</span></span><span class="sig-name descname"><span class="pre">ScriptEdge</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">src</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScriptState" title="brom_drake.productions.types.pick_and_place.script.PickAndPlaceScriptState"><span class="pre">PickAndPlaceScriptState</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">dst</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScriptState" title="brom_drake.productions.types.pick_and_place.script.PickAndPlaceScriptState"><span class="pre">PickAndPlaceScriptState</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">condition_ports</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Sequence</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wait</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/pick_and_place/script.html#ScriptEdge"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.pick_and_place.script.ScriptEdge" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>An edge of a <a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript" title="brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript"><code class="xref py py-class docutils literal notranslate"><span class="pre">PickAndPlaceScript</span></code></a>: the script moves from
+<code class="docutils literal notranslate"><span class="pre">src</span></code> to <code class="docutils literal notranslate"><span class="pre">dst</span></code> when every condition port is True (and, if
+<code class="docutils literal notranslate"><span class="pre">wait</span></code> is set, at least <code class="docutils literal notranslate"><span class="pre">wait</span></code> seconds after <code class="docutils literal notranslate"><span class="pre">src</span></code> started).</p>
+<p><em>Attributes</em></p>
+<dl class="simple">
+<dt>src, dst: PickAndPlaceScriptState</dt><dd><p>The states the edge leaves and enters.</p>
+</dd>
+<dt>condition_ports: Sequence[str]</dt><dd><p>Names of boolean input ports that must all be True (see
+<a class="reference internal" href="#brom_drake.productions.types.pick_and_place.conditions.PickAndPlaceConditions" title="brom_drake.productions.types.pick_and_place.conditions.PickAndPlaceConditions"><code class="xref py py-class docutils literal notranslate"><span class="pre">PickAndPlaceConditions</span></code></a>).</p>
+</dd>
+<dt>wait: float, optional</dt><dd><p>Seconds since <code class="docutils literal notranslate"><span class="pre">src</span></code> started that must also have passed.</p>
+</dd>
+</dl>
 </dd></dl>
 
 </section>
@@ -884,6 +1124,68 @@ appear in the list below. (i.e., pick up target 0, then target 1, etc.)</p>
 <dt class="sig sig-object py" id="brom_drake.productions.types.pick_and_place.mp_and_grasping.DEFAULT_PLANNER_COLLISION_THRESHOLD">
 <span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.pick_and_place.mp_and_grasping.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_PLANNER_COLLISION_THRESHOLD</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.01</span></span><a class="headerlink" href="#brom_drake.productions.types.pick_and_place.mp_and_grasping.DEFAULT_PLANNER_COLLISION_THRESHOLD" title="Link to this definition">¶</a></dt>
 <dd><p>Convert a string or number to a floating-point number, if possible.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="brom_drake.productions.types.pick_and_place.script._STATE_PHASES">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.pick_and_place.script.</span></span><span class="sig-name descname"><span class="pre">_STATE_PHASES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{PickAndPlaceScriptState.kPreGrasp:</span> <span class="pre">PickAndPlacePhase.kPreGrasp,</span> <span class="pre">PickAndPlaceScriptState.kGrasp:</span> <span class="pre">PickAndPlacePhase.kGrasp,</span> <span class="pre">PickAndPlaceScriptState.kGraspClosing:</span> <span class="pre">PickAndPlacePhase.kGrasp,</span> <span class="pre">PickAndPlaceScriptState.kPostGrasp:</span> <span class="pre">PickAndPlacePhase.kPostGrasp,</span> <span class="pre">PickAndPlaceScriptState.kPrePlace:</span> <span class="pre">PickAndPlacePhase.kPrePlace,</span> <span class="pre">PickAndPlaceScriptState.kPlace:</span> <span class="pre">PickAndPlacePhase.kPlace,</span> <span class="pre">PickAndPlaceScriptState.kReleasing:</span> <span class="pre">PickAndPlacePhase.kPlace,</span> <span class="pre">PickAndPlaceScriptState.kPostPlace:</span> <span class="pre">PickAndPlacePhase.kPostPlace}</span></span><a class="headerlink" href="#brom_drake.productions.types.pick_and_place.script._STATE_PHASES" title="Link to this definition">¶</a></dt>
+<dd><p>dict() -&gt; new empty dictionary
+dict(mapping) -&gt; new dictionary initialized from a mapping object’s</p>
+<blockquote>
+<div><p>(key, value) pairs</p>
+</div></blockquote>
+<dl>
+<dt>dict(iterable) -&gt; new dictionary initialized as if via:</dt><dd><p>d = {}
+for k, v in iterable:</p>
+<blockquote>
+<div><p>d[k] = v</p>
+</div></blockquote>
+</dd>
+<dt>dict(<a href="#id12"><span class="problematic" id="id13">**</span></a>kwargs) -&gt; new dictionary initialized with the name=value pairs</dt><dd><p>in the keyword argument list.  For example:  dict(one=1, two=2)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="brom_drake.productions.types.pick_and_place.script.CONDITION_PRIORITY">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.pick_and_place.script.</span></span><span class="sig-name descname"><span class="pre">CONDITION_PRIORITY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1</span></span><a class="headerlink" href="#brom_drake.productions.types.pick_and_place.script.CONDITION_PRIORITY" title="Link to this definition">¶</a></dt>
+<dd><p>int([x]) -&gt; integer
+int(x, base=10) -&gt; integer</p>
+<p>Convert a number or string to an integer, or return 0 if no arguments
+are given.  If x is a number, return x.__int__().  For floating-point
+numbers, this truncates towards zero.</p>
+<p>If x is not a number or if base is given, then x must be a string,
+bytes, or bytearray instance representing an integer literal in the
+given base.  The literal can be preceded by ‘+’ or ‘-’ and be surrounded
+by whitespace.  The base defaults to 10.  Valid bases are 0 and 2-36.
+Base 0 means to interpret the base from the string as an integer
+iteral.
+&gt;&gt;&gt; int(‘0b100’, base=0)
+4</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="brom_drake.productions.types.pick_and_place.script.FAILURE_PRIORITY">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.pick_and_place.script.</span></span><span class="sig-name descname"><span class="pre">FAILURE_PRIORITY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0</span></span><a class="headerlink" href="#brom_drake.productions.types.pick_and_place.script.FAILURE_PRIORITY" title="Link to this definition">¶</a></dt>
+<dd><p>The priorities of a PickAndPlaceScript’s edges (lower numbers are taken first)</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="brom_drake.productions.types.pick_and_place.script.TIMEOUT_PRIORITY">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.pick_and_place.script.</span></span><span class="sig-name descname"><span class="pre">TIMEOUT_PRIORITY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">2</span></span><a class="headerlink" href="#brom_drake.productions.types.pick_and_place.script.TIMEOUT_PRIORITY" title="Link to this definition">¶</a></dt>
+<dd><p>int([x]) -&gt; integer
+int(x, base=10) -&gt; integer</p>
+<p>Convert a number or string to an integer, or return 0 if no arguments
+are given.  If x is a number, return x.__int__().  For floating-point
+numbers, this truncates towards zero.</p>
+<p>If x is not a number or if base is given, then x must be a string,
+bytes, or bytearray instance representing an integer literal in the
+given base.  The literal can be preceded by ‘+’ or ‘-’ and be surrounded
+by whitespace.  The base defaults to 10.  Valid bases are 0 and 2-36.
+Base 0 means to interpret the base from the string as an integer
+iteral.
+&gt;&gt;&gt; int(‘0b100’, base=0)
+4</p>
 </dd></dl>
 
 </section>
@@ -947,6 +1249,13 @@ appear in the list below. (i.e., pick up target 0, then target 1, etc.)</p>
 <li><a class="reference internal" href="#">pick_and_place</a><ul>
 <li><a class="reference internal" href="#submodules">Submodules</a></li>
 <li><a class="reference internal" href="#classes">Classes</a><ul>
+<li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.conditions.PickAndPlaceConditions"><code class="docutils literal notranslate"><span class="pre">PickAndPlaceConditions</span></code></a><ul>
+<li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.conditions.PickAndPlaceConditions.X_GripperObject"><code class="docutils literal notranslate"><span class="pre">PickAndPlaceConditions.X_GripperObject()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.conditions.PickAndPlaceConditions.X_WorldObject"><code class="docutils literal notranslate"><span class="pre">PickAndPlaceConditions.X_WorldObject()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.conditions.PickAndPlaceConditions.grasp_error"><code class="docutils literal notranslate"><span class="pre">PickAndPlaceConditions.grasp_error()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.conditions.PickAndPlaceConditions.object_speed"><code class="docutils literal notranslate"><span class="pre">PickAndPlaceConditions.object_speed()</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.mp_and_grasping.MotionPlanningAndGraspingProduction"><code class="docutils literal notranslate"><span class="pre">MotionPlanningAndGraspingProduction</span></code></a><ul>
 <li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.mp_and_grasping.MotionPlanningAndGraspingProduction.Scenario"><code class="docutils literal notranslate"><span class="pre">MotionPlanningAndGraspingProduction.Scenario</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.mp_and_grasping.MotionPlanningAndGraspingProduction.add_goal_source_system"><code class="docutils literal notranslate"><span class="pre">MotionPlanningAndGraspingProduction.add_goal_source_system()</span></code></a></li>
@@ -957,6 +1266,7 @@ appear in the list below. (i.e., pick up target 0, then target 1, etc.)</p>
 <li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.mp_and_grasping.MotionPlanningAndGraspingProduction.add_start_source_system"><code class="docutils literal notranslate"><span class="pre">MotionPlanningAndGraspingProduction.add_start_source_system()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.mp_and_grasping.MotionPlanningAndGraspingProduction.add_supporting_cast"><code class="docutils literal notranslate"><span class="pre">MotionPlanningAndGraspingProduction.add_supporting_cast()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.mp_and_grasping.MotionPlanningAndGraspingProduction.build_production"><code class="docutils literal notranslate"><span class="pre">MotionPlanningAndGraspingProduction.build_production()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.mp_and_grasping.MotionPlanningAndGraspingProduction.build_script"><code class="docutils literal notranslate"><span class="pre">MotionPlanningAndGraspingProduction.build_script()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.mp_and_grasping.MotionPlanningAndGraspingProduction.create_highlighted_sphere_region"><code class="docutils literal notranslate"><span class="pre">MotionPlanningAndGraspingProduction.create_highlighted_sphere_region()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.mp_and_grasping.MotionPlanningAndGraspingProduction.create_optional_outputs_if_necessary"><code class="docutils literal notranslate"><span class="pre">MotionPlanningAndGraspingProduction.create_optional_outputs_if_necessary()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.mp_and_grasping.MotionPlanningAndGraspingProduction.define_pose_ik_problem"><code class="docutils literal notranslate"><span class="pre">MotionPlanningAndGraspingProduction.define_pose_ik_problem()</span></code></a></li>
@@ -971,12 +1281,31 @@ appear in the list below. (i.e., pick up target 0, then target 1, etc.)</p>
 <li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.mp_and_grasping.MotionPlanningAndGraspingProduction.suggested_roles"><code class="docutils literal notranslate"><span class="pre">MotionPlanningAndGraspingProduction.suggested_roles</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript"><code class="docutils literal notranslate"><span class="pre">PickAndPlaceScript</span></code></a><ul>
+<li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript.condition_ports"><code class="docutils literal notranslate"><span class="pre">PickAndPlaceScript.condition_ports</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript.edges"><code class="docutils literal notranslate"><span class="pre">PickAndPlaceScript.edges()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript.failure_edges"><code class="docutils literal notranslate"><span class="pre">PickAndPlaceScript.failure_edges()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript.timeout"><code class="docutils literal notranslate"><span class="pre">PickAndPlaceScript.timeout()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript.to_networkx_fsm"><code class="docutils literal notranslate"><span class="pre">PickAndPlaceScript.to_networkx_fsm()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript.to_networkx_graph"><code class="docutils literal notranslate"><span class="pre">PickAndPlaceScript.to_networkx_graph()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScriptState"><code class="docutils literal notranslate"><span class="pre">PickAndPlaceScriptState</span></code></a><ul>
+<li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScriptState.phase"><code class="docutils literal notranslate"><span class="pre">PickAndPlaceScriptState.phase</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScriptState.phase_output"><code class="docutils literal notranslate"><span class="pre">PickAndPlaceScriptState.phase_output</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script.Script"><code class="docutils literal notranslate"><span class="pre">Script</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script.ScriptEdge"><code class="docutils literal notranslate"><span class="pre">ScriptEdge</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#functions">Functions</a></li>
 <li><a class="reference internal" href="#variables">Variables</a><ul>
 <li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.mp_and_grasping.DEFAULT_PLANNER_COLLISION_THRESHOLD"><code class="docutils literal notranslate"><span class="pre">DEFAULT_PLANNER_COLLISION_THRESHOLD</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script._STATE_PHASES"><code class="docutils literal notranslate"><span class="pre">_STATE_PHASES</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script.CONDITION_PRIORITY"><code class="docutils literal notranslate"><span class="pre">CONDITION_PRIORITY</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script.FAILURE_PRIORITY"><code class="docutils literal notranslate"><span class="pre">FAILURE_PRIORITY</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.pick_and_place.script.TIMEOUT_PRIORITY"><code class="docutils literal notranslate"><span class="pre">TIMEOUT_PRIORITY</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -990,7 +1319,7 @@ appear in the list below. (i.e., pick up target 0, then target 1, etc.)</p>
       
     </aside>
   </div>
-</div><script src="../../../../_static/documentation_options.js?v=36f53d34"></script>
+</div><script src="../../../../_static/documentation_options.js?v=010db75e"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>

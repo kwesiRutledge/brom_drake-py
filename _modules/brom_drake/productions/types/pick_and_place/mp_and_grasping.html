@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../../genindex.html"><link rel="search" title="Search" href="../../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.productions.types.pick_and_place.mp_and_grasping - brom_drake-py 1.2.5 documentation</title>
+        <title>brom_drake.productions.types.pick_and_place.mp_and_grasping - brom_drake-py 1.2.6 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.2.5 documentation</div></a>
+      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.2.6 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.5 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.6 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -1239,6 +1239,27 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">performers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">system</span><span class="p">)</span></div>
 
 
+<div class="viewcode-block" id="MotionPlanningAndGraspingProduction.build_script">
+<a class="viewcode-back" href="../../../../../generated/productions/types/pick_and_place/pick_and_place.html#brom_drake.productions.types.pick_and_place.mp_and_grasping.MotionPlanningAndGraspingProduction.build_script">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">build_script</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        The production's script: a</span>
+<span class="sd">        :py:class:`~brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript`</span>
+<span class="sd">        that decides when each pick-and-place phase starts. Each production</span>
+<span class="sd">        builds its own, with its own conditions and tolerances.</span>
+
+<span class="sd">        *Raises*</span>
+
+<span class="sd">        NotImplementedError</span>
+<span class="sd">            Unless a subclass overrides it.</span>
+<span class="sd">        """</span>
+        <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> does not build a pick-and-place script."</span>
+        <span class="p">)</span></div>
+
+
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">goal_configuration</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
@@ -1445,7 +1466,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=36f53d34"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=010db75e"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

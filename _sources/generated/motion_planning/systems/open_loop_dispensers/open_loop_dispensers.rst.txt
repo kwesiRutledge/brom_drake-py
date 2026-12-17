@@ -13,6 +13,10 @@ Classes
 
 .. autoclass:: brom_drake.motion_planning.systems.open_loop_dispensers.open_loop_plan_dispenser.OpenLoopPlanDispenser
    :members:
+.. autoclass:: brom_drake.motion_planning.systems.open_loop_dispensers.pick_and_place_dispenser.PhaseMotion
+   :members:
+.. autoclass:: brom_drake.motion_planning.systems.open_loop_dispensers.pick_and_place_dispenser.PickAndPlaceDispenser
+   :members:
 .. autoclass:: brom_drake.motion_planning.systems.open_loop_dispensers.pose.OpenLoopPosePlanDispenser
    :members:
 .. autoclass:: brom_drake.motion_planning.systems.open_loop_dispensers.pose_trajectory_source.PoseTrajectorySource

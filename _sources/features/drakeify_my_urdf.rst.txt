@@ -135,3 +135,36 @@ For collision elements, the converter supports three of its values:
   A collision element that contains no mesh is copied unchanged.
 
 ``kDoNotReplace`` is not supported for collision elements: passing it raises a ``ValueError`` when the conversion runs.
+
+Transmissions and a Custom Output Path
+--------------------------------------
+
+:py:func:`~brom_drake.file_manipulation.urdf.drakeify.drakeify_my_urdf` does not expose every conversion option.
+The remaining ones are fields of
+:py:class:`~brom_drake.file_manipulation.urdf.drake_ready_urdf_converter.config.DrakeReadyURDFConverterConfig`,
+which you pass to :py:class:`~brom_drake.file_manipulation.urdf.drake_ready_urdf_converter.converter.DrakeReadyURDFConverter`
+directly:
+
+.. code-block:: python
+
+    from brom_drake.file_manipulation.urdf.drake_ready_urdf_converter.config import (
+        DrakeReadyURDFConverterConfig,
+    )
+    from brom_drake.file_manipulation.urdf.drake_ready_urdf_converter.converter import (
+        DrakeReadyURDFConverter,
+    )
+
+    config = DrakeReadyURDFConverterConfig(
+        output_urdf_file_path="./brom/resources/my_robot.urdf",
+        add_missing_actuators=False,
+    )
+    new_urdf_path = DrakeReadyURDFConverter(urdf_file_path, config=config).convert_urdf()
+
+- ``add_missing_actuators`` (default ``True``): every joint whose ``type`` is present and is not ``fixed`` is treated as actuated.
+  If the URDF has no ``<transmission>`` for such a joint, the converter appends a ``SimpleTransmission`` for it.
+  Joints that already have a transmission are left alone. Set this to ``False`` to add no transmissions.
+- ``output_urdf_file_path`` (default ``None``): where the converted URDF is written.
+  When it is ``None``, the file goes to the default location described in "Where the Output Goes" above.
+  The log file is written to the directory that contains the converted URDF.
+- Visual meshes are always converted to OBJ files (``MeshReplacementStrategies.visual_meshes`` defaults to ``kWithObj``,
+  the only value the converter accepts for visual meshes). Any other value raises a ``ValueError`` when the conversion reaches a visual mesh.

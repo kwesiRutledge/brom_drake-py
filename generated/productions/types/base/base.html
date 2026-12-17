@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../../../genindex.html"><link rel="search" title="Search" href="../../../../search.html"><link rel="next" title="debug" href="../debug/debug.html"><link rel="prev" title="types" href="../types.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>base - brom_drake-py 1.2.5 documentation</title>
+        <title>base - brom_drake-py 1.2.6 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.5 documentation</div></a>
+      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.6 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.5 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.6 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -803,6 +803,32 @@ this production’s builder (using
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.productions.types.base.base.BaseProduction.save_metadata">
+<span class="sig-name descname"><span class="pre">save_metadata</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">Path</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Path</span></span></span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/base/base.html#BaseProduction.save_metadata"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.base.base.BaseProduction.save_metadata" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>Writes the production’s metadata, as it is now, to a json file. The
+metadata is first written when the production is built; call this
+after a run to save what the run added (e.g., its result).</p>
+<p><em>Parameters</em></p>
+<dl class="simple">
+<dt>path: str or Path, optional</dt><dd><p>Where to write the metadata. By default, the file written when
+the production was built (<code class="docutils literal notranslate"><span class="pre">metadata_path</span></code>), which is
+overwritten.</p>
+</dd>
+</dl>
+<p><em>Returns</em></p>
+<dl class="simple">
+<dt>path: Path</dt><dd><p>The file written.</p>
+</dd>
+</dl>
+<p><em>Raises</em></p>
+<dl class="simple">
+<dt>ValueError</dt><dd><p>If no path is given and the production has not been built.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="brom_drake.productions.types.base.base.BaseProduction.save_videos">
 <span class="sig-name descname"><span class="pre">save_videos</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">grid</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid_name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'all_cameras'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid_columns</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid_tile_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Path</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/base/base.html#BaseProduction.save_videos"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.base.base.BaseProduction.save_videos" title="Link to this definition">¶</a></dt>
 <dd><p><em>Description</em></p>
@@ -946,6 +972,31 @@ in a single call to <a class="reference internal" href="#brom_drake.productions.
 <code class="docutils literal notranslate"><span class="pre">((&quot;start_configuration&quot;,</span> <span class="pre">&quot;start_pose&quot;),)</span></code>.</p>
 </dd>
 </dl>
+<p><em>Checks that compare fields</em></p>
+<p><a class="reference internal" href="#brom_drake.productions.types.base.scenario.Scenario.validate" title="brom_drake.productions.types.base.scenario.Scenario.validate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">validate()</span></code></a> checks each field on its own. To check fields against
+each other (for example, a joint vector’s length against the chosen
+arm), override <a class="reference internal" href="#brom_drake.productions.types.base.scenario.Scenario.check_fields_together" title="brom_drake.productions.types.base.scenario.Scenario.check_fields_together"><code class="xref py py-meth docutils literal notranslate"><span class="pre">check_fields_together()</span></code></a>.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.productions.types.base.scenario.Scenario.check_fields_together">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">check_fields_together</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">values</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">problems</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/base/scenario.html#Scenario.check_fields_together"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.base.scenario.Scenario.check_fields_together" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>A hook for checks that compare fields, for example a joint vector’s
+length against the chosen arm. <a class="reference internal" href="#brom_drake.productions.types.base.scenario.Scenario.validate" title="brom_drake.productions.types.base.scenario.Scenario.validate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">validate()</span></code></a> calls it after every
+field has passed its own check (so each value is well formed), and
+reports what it appends to <code class="docutils literal notranslate"><span class="pre">problems</span></code> with the other problems.
+The base class checks nothing.</p>
+<p><em>Parameters</em></p>
+<dl class="simple">
+<dt>values: dict</dt><dd><p>Every field’s value (see <a class="reference internal" href="#brom_drake.productions.types.base.scenario.Scenario.values_with_defaults" title="brom_drake.productions.types.base.scenario.Scenario.values_with_defaults"><code class="xref py py-meth docutils literal notranslate"><span class="pre">values_with_defaults()</span></code></a>): the
+overrides being validated, and the defaults of the other fields,
+in the wire format. <code class="docutils literal notranslate"><span class="pre">None</span></code> means “use the constructor’s own
+default”, which an override should look up where it needs it.</p>
+</dd>
+<dt>problems: list[str]</dt><dd><p>Append a message for each problem found.</p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="brom_drake.productions.types.base.scenario.Scenario.constructor_kwargs">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">constructor_kwargs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">values</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/base/scenario.html#Scenario.constructor_kwargs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.base.scenario.Scenario.constructor_kwargs" title="Link to this definition">¶</a></dt>
@@ -1012,6 +1063,20 @@ for a field whose default is <code class="docutils literal notranslate"><span cl
 <p><em>Raises</em></p>
 <dl class="simple">
 <dt>ScenarioError</dt><dd><p>With every problem found in <code class="docutils literal notranslate"><span class="pre">problems</span></code>.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.productions.types.base.scenario.Scenario.values_with_defaults">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">values_with_defaults</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">overrides</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/base/scenario.html#Scenario.values_with_defaults"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.base.scenario.Scenario.values_with_defaults" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>Every field’s value: the override if one was given, else the field’s
+default. Values are in the wire format, and <code class="docutils literal notranslate"><span class="pre">None</span></code> means “use the
+constructor’s own default”.</p>
+<p><em>Parameters</em></p>
+<dl class="simple">
+<dt>overrides: dict</dt><dd><p>Validated override values, as <a class="reference internal" href="#brom_drake.productions.types.base.scenario.Scenario.validate" title="brom_drake.productions.types.base.scenario.Scenario.validate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">validate()</span></code></a> returns them.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1289,6 +1354,7 @@ errors defaults to ‘strict’.</p>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.base.BaseProduction.default_cameras"><code class="docutils literal notranslate"><span class="pre">BaseProduction.default_cameras()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.base.BaseProduction.fill_role"><code class="docutils literal notranslate"><span class="pre">BaseProduction.fill_role()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.base.BaseProduction.id"><code class="docutils literal notranslate"><span class="pre">BaseProduction.id</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.base.base.BaseProduction.save_metadata"><code class="docutils literal notranslate"><span class="pre">BaseProduction.save_metadata()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.base.BaseProduction.save_videos"><code class="docutils literal notranslate"><span class="pre">BaseProduction.save_videos()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.base.BaseProduction.suggested_roles"><code class="docutils literal notranslate"><span class="pre">BaseProduction.suggested_roles</span></code></a></li>
 </ul>
@@ -1309,10 +1375,12 @@ errors defaults to ‘strict’.</p>
 </ul>
 </li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.Scenario"><code class="docutils literal notranslate"><span class="pre">Scenario</span></code></a><ul>
+<li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.Scenario.check_fields_together"><code class="docutils literal notranslate"><span class="pre">Scenario.check_fields_together()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.Scenario.constructor_kwargs"><code class="docutils literal notranslate"><span class="pre">Scenario.constructor_kwargs()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.Scenario.param_fields"><code class="docutils literal notranslate"><span class="pre">Scenario.param_fields()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.Scenario.schema"><code class="docutils literal notranslate"><span class="pre">Scenario.schema()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.Scenario.validate"><code class="docutils literal notranslate"><span class="pre">Scenario.validate()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.Scenario.values_with_defaults"><code class="docutils literal notranslate"><span class="pre">Scenario.values_with_defaults()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.ScenarioError"><code class="docutils literal notranslate"><span class="pre">ScenarioError</span></code></a></li>
@@ -1358,7 +1426,7 @@ errors defaults to ‘strict’.</p>
       
     </aside>
   </div>
-</div><script src="../../../../_static/documentation_options.js?v=36f53d34"></script>
+</div><script src="../../../../_static/documentation_options.js?v=010db75e"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>

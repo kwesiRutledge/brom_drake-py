@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html"><link rel="next" title="open_loop_dispensers" href="open_loop_dispensers/open_loop_dispensers.html"><link rel="prev" title="rrt" href="../algorithms/rrt/rrt.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>systems - brom_drake-py 1.2.5 documentation</title>
+        <title>systems - brom_drake-py 1.2.6 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../index.html"><div class="brand">brom_drake-py 1.2.5 documentation</div></a>
+      <a href="../../../index.html"><div class="brand">brom_drake-py 1.2.6 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.5 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.6 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -840,7 +840,8 @@ to identify the numer of degrees of freedom we have for control.
 <span class="sig-name descname"><span class="pre">planning_result_to_array</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">planning_result</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">DiGraph</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">ndarray</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">DiGraph</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span></span></span><a class="reference internal" href="../../../_modules/brom_drake/motion_planning/systems/prototypical_planner.html#PrototypicalPlannerSystem.planning_result_to_array"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.motion_planning.systems.prototypical_planner.PrototypicalPlannerSystem.planning_result_to_array" title="Link to this definition">¶</a></dt>
 <dd><section id="id8">
 <h4>Description<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h4>
-<p>This function converts the planning result to an array.</p>
+<p>This function converts the planning result to an array
+(see <a class="reference internal" href="#brom_drake.motion_planning.systems.prototypical_planner.planning_result_to_array" title="brom_drake.motion_planning.systems.prototypical_planner.planning_result_to_array"><code class="xref py py-func docutils literal notranslate"><span class="pre">planning_result_to_array()</span></code></a>).</p>
 </section>
 <section id="id9">
 <h4>Arguments<a class="headerlink" href="#id9" title="Link to this heading">¶</a></h4>
@@ -960,7 +961,21 @@ to identify the number of degrees of freedom we have for control.
 </section>
 <section id="functions">
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">¶</a></h2>
-<p>(None found)</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="brom_drake.motion_planning.systems.prototypical_planner.planning_result_to_array">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.motion_planning.systems.prototypical_planner.</span></span><span class="sig-name descname"><span class="pre">planning_result_to_array</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">planning_result</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">DiGraph</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">ndarray</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">DiGraph</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span></span></span><a class="reference internal" href="../../../_modules/brom_drake/motion_planning/systems/prototypical_planner.html#planning_result_to_array"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.motion_planning.systems.prototypical_planner.planning_result_to_array" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>Converts a planning algorithm’s result to an array of configurations
+(one per row), from the start to the goal. The result may be an array,
+a tree (nx.DiGraph, with the goal as its last node), or a (tree, goal
+node index) pair as returned by the RRT planners.</p>
+<p><em>Raises</em></p>
+<dl class="simple">
+<dt>RuntimeError</dt><dd><p>If the planner reports that it found no path (goal node index -1).</p>
+</dd>
+</dl>
+</dd></dl>
+
 </section>
 <section id="variables">
 <h2>Variables<a class="headerlink" href="#variables" title="Link to this heading">¶</a></h2>
@@ -1073,7 +1088,10 @@ to identify the number of degrees of freedom we have for control.
 <li><a class="reference internal" href="#brom_drake.motion_planning.systems.state_of_plan_in_memory.StateOfPlanInMemory"><code class="docutils literal notranslate"><span class="pre">StateOfPlanInMemory</span></code></a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#functions">Functions</a></li>
+<li><a class="reference internal" href="#functions">Functions</a><ul>
+<li><a class="reference internal" href="#brom_drake.motion_planning.systems.prototypical_planner.planning_result_to_array"><code class="docutils literal notranslate"><span class="pre">planning_result_to_array()</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#variables">Variables</a><ul>
 <li><a class="reference internal" href="#brom_drake.motion_planning.systems.async_planner._ONE_SHOT_PERIOD_S"><code class="docutils literal notranslate"><span class="pre">_ONE_SHOT_PERIOD_S</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.motion_planning.systems.prototypical_planner.DEFAULT_PLANNER_COLLISION_THRESHOLD"><code class="docutils literal notranslate"><span class="pre">DEFAULT_PLANNER_COLLISION_THRESHOLD</span></code></a></li>
@@ -1090,7 +1108,7 @@ to identify the number of degrees of freedom we have for control.
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=36f53d34"></script>
+</div><script src="../../../_static/documentation_options.js?v=010db75e"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../../../genindex.html"><link rel="search" title="Search" href="../../../../search.html"><link rel="next" title="proximity_pose_plan_dispenser" href="../proximity_pose_plan_dispenser/proximity_pose_plan_dispenser.html"><link rel="prev" title="systems" href="../systems.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>open_loop_dispensers - brom_drake-py 1.2.5 documentation</title>
+        <title>open_loop_dispensers - brom_drake-py 1.2.6 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.5 documentation</div></a>
+      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.6 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.5 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.6 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -676,6 +676,56 @@ calls to get the plan.</p>
 </dd></dl>
 
 <dl class="py class">
+<dt class="sig sig-object py" id="brom_drake.motion_planning.systems.open_loop_dispensers.pick_and_place_dispenser.PhaseMotion">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.motion_planning.systems.open_loop_dispensers.pick_and_place_dispenser.</span></span><span class="sig-name descname"><span class="pre">PhaseMotion</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">q_trajectory</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">PiecewisePolynomial</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gripper_trajectory</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">PiecewisePolynomial</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/brom_drake/motion_planning/systems/open_loop_dispensers/pick_and_place_dispenser.html#PhaseMotion"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.motion_planning.systems.open_loop_dispensers.pick_and_place_dispenser.PhaseMotion" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>The motion planned for one state of a pick-and-place script.</p>
+<p><em>Attributes</em></p>
+<dl class="simple">
+<dt>q_trajectory: PiecewisePolynomial</dt><dd><p>The arm’s joint positions, from time 0 (when the state starts).</p>
+</dd>
+<dt>gripper_trajectory: PiecewisePolynomial</dt><dd><p>The gripper command (0 open, 1 closed), from time 0.</p>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.motion_planning.systems.open_loop_dispensers.pick_and_place_dispenser.PhaseMotion.hold">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">hold</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">q</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gripper</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#brom_drake.motion_planning.systems.open_loop_dispensers.pick_and_place_dispenser.PhaseMotion" title="brom_drake.motion_planning.systems.open_loop_dispensers.pick_and_place_dispenser.PhaseMotion"><span class="pre">PhaseMotion</span></a></span></span><a class="reference internal" href="../../../../_modules/brom_drake/motion_planning/systems/open_loop_dispensers/pick_and_place_dispenser.html#PhaseMotion.hold"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.motion_planning.systems.open_loop_dispensers.pick_and_place_dispenser.PhaseMotion.hold" title="Link to this definition">¶</a></dt>
+<dd><p>A motion that holds the arm at <code class="docutils literal notranslate"><span class="pre">q</span></code> and the gripper at <code class="docutils literal notranslate"><span class="pre">gripper</span></code>.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="brom_drake.motion_planning.systems.open_loop_dispensers.pick_and_place_dispenser.PickAndPlaceDispenser">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.motion_planning.systems.open_loop_dispensers.pick_and_place_dispenser.</span></span><span class="sig-name descname"><span class="pre">PickAndPlaceDispenser</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">motions</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#brom_drake.motion_planning.systems.open_loop_dispensers.pick_and_place_dispenser.PhaseMotion" title="brom_drake.motion_planning.systems.open_loop_dispensers.pick_and_place_dispenser.PhaseMotion"><span class="pre">PhaseMotion</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">initial_state</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">period</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.001</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/brom_drake/motion_planning/systems/open_loop_dispensers/pick_and_place_dispenser.html#PickAndPlaceDispenser"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.motion_planning.systems.open_loop_dispensers.pick_and_place_dispenser.PickAndPlaceDispenser" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>Plays the motion of the script’s active state from the time that state
+started, and holds the motion’s last point once it ends. States with no
+motion (e.g., <code class="docutils literal notranslate"><span class="pre">kDone</span></code> or <code class="docutils literal notranslate"><span class="pre">kFailed</span></code>) hold where the previous state’s
+motion was when it ended.</p>
+<p><strong>Block Diagram</strong></p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>                 <span class="o">|---------------|</span>
+                 <span class="o">|</span> <span class="n">PickAndPlace</span>  <span class="o">|---&gt;</span> <span class="n">desired_joint_positions</span> <span class="p">(</span><span class="n">n</span><span class="p">)</span>
+<span class="n">fsm_state</span> <span class="o">------&gt;|</span> <span class="n">Dispenser</span>     <span class="o">|---&gt;</span> <span class="n">gripper_target</span> <span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+<span class="p">(</span><span class="mi">1</span><span class="p">)</span>              <span class="o">|</span>               <span class="o">|---&gt;</span> <span class="n">script_state</span> <span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+                 <span class="o">|---------------|</span>
+</pre></div>
+</div>
+<p>The script’s state is read every <code class="docutils literal notranslate"><span class="pre">period</span></code> seconds, so a state’s start
+time is known to within <code class="docutils literal notranslate"><span class="pre">period</span></code>. Every change of state is appended to
+<code class="docutils literal notranslate"><span class="pre">state_log</span></code> as (time, state).</p>
+<p><em>Parameters</em></p>
+<dl class="simple">
+<dt>motions: Dict[int, PhaseMotion]</dt><dd><p>The motion for each state (by the state’s integer value).</p>
+</dd>
+<dt>initial_state: int</dt><dd><p>The script’s first state.</p>
+</dd>
+<dt>period: float, optional</dt><dd><p>How often the script’s state is read, by default 1 ms.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
 <dt class="sig sig-object py" id="brom_drake.motion_planning.systems.open_loop_dispensers.pose.OpenLoopPosePlanDispenser">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.motion_planning.systems.open_loop_dispensers.pose.</span></span><span class="sig-name descname"><span class="pre">OpenLoopPosePlanDispenser</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">speed</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.5</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/brom_drake/motion_planning/systems/open_loop_dispensers/pose.html#OpenLoopPosePlanDispenser"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.motion_planning.systems.open_loop_dispensers.pose.OpenLoopPosePlanDispenser" title="Link to this definition">¶</a></dt>
 <dd><p><strong>Description</strong></p>
@@ -825,6 +875,11 @@ calls to get the plan.</p>
 <li><a class="reference internal" href="#brom_drake.motion_planning.systems.open_loop_dispensers.open_loop_plan_dispenser.OpenLoopPlanDispenser.initialize_system_for_new_plan"><code class="docutils literal notranslate"><span class="pre">OpenLoopPlanDispenser.initialize_system_for_new_plan()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#brom_drake.motion_planning.systems.open_loop_dispensers.pick_and_place_dispenser.PhaseMotion"><code class="docutils literal notranslate"><span class="pre">PhaseMotion</span></code></a><ul>
+<li><a class="reference internal" href="#brom_drake.motion_planning.systems.open_loop_dispensers.pick_and_place_dispenser.PhaseMotion.hold"><code class="docutils literal notranslate"><span class="pre">PhaseMotion.hold()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#brom_drake.motion_planning.systems.open_loop_dispensers.pick_and_place_dispenser.PickAndPlaceDispenser"><code class="docutils literal notranslate"><span class="pre">PickAndPlaceDispenser</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.motion_planning.systems.open_loop_dispensers.pose.OpenLoopPosePlanDispenser"><code class="docutils literal notranslate"><span class="pre">OpenLoopPosePlanDispenser</span></code></a><ul>
 <li><a class="reference internal" href="#brom_drake.motion_planning.systems.open_loop_dispensers.pose.OpenLoopPosePlanDispenser.GetStateOfPlanInMemory"><code class="docutils literal notranslate"><span class="pre">OpenLoopPosePlanDispenser.GetStateOfPlanInMemory()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.motion_planning.systems.open_loop_dispensers.pose.OpenLoopPosePlanDispenser.define_output_ports"><code class="docutils literal notranslate"><span class="pre">OpenLoopPosePlanDispenser.define_output_ports()</span></code></a></li>
@@ -848,7 +903,7 @@ calls to get the plan.</p>
       
     </aside>
   </div>
-</div><script src="../../../../_static/documentation_options.js?v=36f53d34"></script>
+</div><script src="../../../../_static/documentation_options.js?v=010db75e"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>

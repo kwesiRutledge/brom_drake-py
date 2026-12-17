@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.productions.catalog - brom_drake-py 1.2.5 documentation</title>
+        <title>brom_drake.productions.catalog - brom_drake-py 1.2.6 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../index.html"><div class="brand">brom_drake-py 1.2.5 documentation</div></a>
+      <a href="../../../index.html"><div class="brand">brom_drake-py 1.2.6 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.5 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.6 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -1176,11 +1176,20 @@
             <span class="s2">"A warehouse cell (conveyor, tote, shelf rack) for pick and place, "</span>
             <span class="s2">"with the arm chosen when the production is built."</span>
         <span class="p">),</span>
-        <span class="n">user_provides</span><span class="o">=</span><span class="s2">"The arm to use (arm=...); planning comes in a later version."</span><span class="p">,</span>
+        <span class="n">user_provides</span><span class="o">=</span><span class="p">(</span>
+            <span class="s2">"The arm to use (arm=..., or the scenario's arm field), a grasp "</span>
+            <span class="s2">"selection algorithm and a motion planning algorithm "</span>
+            <span class="s2">"(easy_cast_and_build)."</span>
+        <span class="p">),</span>
         <span class="n">arms</span><span class="o">=</span><span class="p">(</span><span class="n">ArmChoice</span><span class="o">.</span><span class="n">kUR10e</span><span class="p">,)</span> <span class="o">+</span> <span class="n">_KINOVA_GEN3</span><span class="p">,</span>
         <span class="n">hardware</span><span class="o">=</span><span class="s2">"Any arm in ArmChoice, on the same pedestal."</span><span class="p">,</span>
         <span class="n">status</span><span class="o">=</span><span class="n">ProductionStatus</span><span class="o">.</span><span class="n">kExperimental</span><span class="p">,</span>
-        <span class="n">notes</span><span class="o">=</span><span class="s2">"The scene builds, but planning and running the pick-and-place task are not implemented yet."</span><span class="p">,</span>
+        <span class="n">notes</span><span class="o">=</span><span class="p">(</span>
+            <span class="s2">"Plans and runs the whole task (grasp, carry, place) and reports "</span>
+            <span class="s2">"placement_success; tested with a top-down grasp of the sugar box. "</span>
+            <span class="s2">"Scenario fields set the arm, pedestal, object and placement region, "</span>
+            <span class="s2">"and are checked against each other (e.g., reach and joint count)."</span>
+        <span class="p">),</span>
     <span class="p">),</span>
 <span class="p">):</span>
     <span class="n">register_production</span><span class="p">(</span><span class="n">_info</span><span class="p">)</span>
@@ -1456,7 +1465,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=36f53d34"></script>
+</div><script src="../../../_static/documentation_options.js?v=010db75e"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -11,9 +11,17 @@ Submodules
 Classes
 -------
 
+.. autoclass:: brom_drake.productions.types.pick_and_place.conditions.PickAndPlaceConditions
+   :members:
 .. autoclass:: brom_drake.productions.types.pick_and_place.mp_and_grasping.MotionPlanningAndGraspingProduction
    :members:
+.. autoclass:: brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript
+   :members:
+.. autoclass:: brom_drake.productions.types.pick_and_place.script.PickAndPlaceScriptState
+   :members:
 .. autoclass:: brom_drake.productions.types.pick_and_place.script.Script
+   :members:
+.. autoclass:: brom_drake.productions.types.pick_and_place.script.ScriptEdge
    :members:
 
 Functions
@@ -25,4 +33,8 @@ Variables
 ---------
 
 .. autodata:: brom_drake.productions.types.pick_and_place.mp_and_grasping.DEFAULT_PLANNER_COLLISION_THRESHOLD
+.. autodata:: brom_drake.productions.types.pick_and_place.script._STATE_PHASES
+.. autodata:: brom_drake.productions.types.pick_and_place.script.CONDITION_PRIORITY
+.. autodata:: brom_drake.productions.types.pick_and_place.script.FAILURE_PRIORITY
+.. autodata:: brom_drake.productions.types.pick_and_place.script.TIMEOUT_PRIORITY
 

@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../genindex.html"><link rel="search" title="Search" href="../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.motion_planning.systems.prototypical_planner - brom_drake-py 1.2.5 documentation</title>
+        <title>brom_drake.motion_planning.systems.prototypical_planner - brom_drake-py 1.2.6 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.5 documentation</div></a>
+      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.6 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.5 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.6 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -919,57 +919,76 @@
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Description</span>
 <span class="sd">        -----------</span>
-<span class="sd">        This function converts the planning result to an array.</span>
+<span class="sd">        This function converts the planning result to an array</span>
+<span class="sd">        (see :py:func:`planning_result_to_array`).</span>
 
 <span class="sd">        Arguments</span>
 <span class="sd">        ---------</span>
 <span class="sd">        planning_result : MotionPlanningResult</span>
 <span class="sd">            The plan that we are converting to an array.</span>
 <span class="sd">        """</span>
-        <span class="c1"># Input Processing</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">planning_result</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">):</span>
-            <span class="n">plan_in</span><span class="p">,</span> <span class="n">goal_node_index</span> <span class="o">=</span> <span class="n">planning_result</span>
-
-            <span class="k">if</span> <span class="n">goal_node_index</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
-                    <span class="s2">"No path found! Try increasing the number of iterations or checking your problem!"</span>
-                <span class="p">)</span>
-
-        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">planning_result</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
-            <span class="n">plan_in</span> <span class="o">=</span> <span class="n">planning_result</span>
-            <span class="n">goal_node_index</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="o">-</span><span class="mi">1</span>
-            <span class="p">)</span>  <span class="c1"># Assume that the last configuration is the one we're trying to get to!</span>
-
-        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">planning_result</span><span class="p">,</span> <span class="n">nx</span><span class="o">.</span><span class="n">DiGraph</span><span class="p">):</span>
-            <span class="n">plan_in</span> <span class="o">=</span> <span class="n">planning_result</span>
-            <span class="n">all_node_ids</span> <span class="o">=</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">node</span><span class="p">)</span> <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">plan_in</span><span class="o">.</span><span class="n">nodes</span><span class="p">]</span>
-            <span class="n">goal_node_index</span> <span class="o">=</span> <span class="n">all_node_ids</span><span class="p">[</span>
-                <span class="o">-</span><span class="mi">1</span>
-            <span class="p">]</span>  <span class="c1"># Assume that the last configuration is the one we're trying to get to!</span>
-
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s1">'Unknown planning result type: "</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">planning_result</span><span class="p">)</span><span class="si">}</span><span class="s1">"!'</span>
-            <span class="p">)</span>
-
-        <span class="c1"># Setup</span>
-
-        <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">plan_in</span><span class="p">)</span> <span class="o">==</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">plan_in</span>
-        <span class="k">elif</span> <span class="nb">type</span><span class="p">(</span><span class="n">plan_in</span><span class="p">)</span> <span class="o">==</span> <span class="n">nx</span><span class="o">.</span><span class="n">DiGraph</span><span class="p">:</span>
-            <span class="n">path</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">shortest_path</span><span class="p">(</span>
-                <span class="n">plan_in</span><span class="p">,</span>
-                <span class="n">source</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
-                <span class="n">target</span><span class="o">=</span><span class="n">goal_node_index</span><span class="p">,</span>
-            <span class="p">)</span>
-            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">plan_in</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="n">node</span><span class="p">][</span><span class="s2">"q"</span><span class="p">]</span> <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">path</span><span class="p">])</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Unknown plan type: "</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">plan_in</span><span class="p">)</span><span class="si">}</span><span class="s1">"!'</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="n">planning_result_to_array</span><span class="p">(</span><span class="n">planning_result</span><span class="p">)</span></div>
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">set_internal_root_context</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">root_context_in</span><span class="p">:</span> <span class="n">Context</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">root_context</span> <span class="o">=</span> <span class="n">root_context_in</span></div>
+
+
+
+<div class="viewcode-block" id="planning_result_to_array">
+<a class="viewcode-back" href="../../../../generated/motion_planning/systems/systems.html#brom_drake.motion_planning.systems.prototypical_planner.planning_result_to_array">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">planning_result_to_array</span><span class="p">(</span><span class="n">planning_result</span><span class="p">:</span> <span class="n">MotionPlanningResult</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    *Description*</span>
+
+<span class="sd">    Converts a planning algorithm's result to an array of configurations</span>
+<span class="sd">    (one per row), from the start to the goal. The result may be an array,</span>
+<span class="sd">    a tree (nx.DiGraph, with the goal as its last node), or a (tree, goal</span>
+<span class="sd">    node index) pair as returned by the RRT planners.</span>
+
+<span class="sd">    *Raises*</span>
+
+<span class="sd">    RuntimeError</span>
+<span class="sd">        If the planner reports that it found no path (goal node index -1).</span>
+<span class="sd">    """</span>
+    <span class="c1"># Input Processing</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">planning_result</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">):</span>
+        <span class="n">plan_in</span><span class="p">,</span> <span class="n">goal_node_index</span> <span class="o">=</span> <span class="n">planning_result</span>
+
+        <span class="k">if</span> <span class="n">goal_node_index</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
+                <span class="s2">"No path found! Try increasing the number of iterations or checking your problem!"</span>
+            <span class="p">)</span>
+
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">planning_result</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
+        <span class="n">plan_in</span> <span class="o">=</span> <span class="n">planning_result</span>
+        <span class="n">goal_node_index</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="o">-</span><span class="mi">1</span>
+        <span class="p">)</span>  <span class="c1"># Assume that the last configuration is the one we're trying to get to!</span>
+
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">planning_result</span><span class="p">,</span> <span class="n">nx</span><span class="o">.</span><span class="n">DiGraph</span><span class="p">):</span>
+        <span class="n">plan_in</span> <span class="o">=</span> <span class="n">planning_result</span>
+        <span class="n">all_node_ids</span> <span class="o">=</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">node</span><span class="p">)</span> <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">plan_in</span><span class="o">.</span><span class="n">nodes</span><span class="p">]</span>
+        <span class="n">goal_node_index</span> <span class="o">=</span> <span class="n">all_node_ids</span><span class="p">[</span>
+            <span class="o">-</span><span class="mi">1</span>
+        <span class="p">]</span>  <span class="c1"># Assume that the last configuration is the one we're trying to get to!</span>
+
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Unknown planning result type: "</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">planning_result</span><span class="p">)</span><span class="si">}</span><span class="s1">"!'</span><span class="p">)</span>
+
+    <span class="c1"># Setup</span>
+
+    <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">plan_in</span><span class="p">)</span> <span class="o">==</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">plan_in</span>
+    <span class="k">elif</span> <span class="nb">type</span><span class="p">(</span><span class="n">plan_in</span><span class="p">)</span> <span class="o">==</span> <span class="n">nx</span><span class="o">.</span><span class="n">DiGraph</span><span class="p">:</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">shortest_path</span><span class="p">(</span>
+            <span class="n">plan_in</span><span class="p">,</span>
+            <span class="n">source</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+            <span class="n">target</span><span class="o">=</span><span class="n">goal_node_index</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">plan_in</span><span class="o">.</span><span class="n">nodes</span><span class="p">[</span><span class="n">node</span><span class="p">][</span><span class="s2">"q"</span><span class="p">]</span> <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">path</span><span class="p">])</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Unknown plan type: "</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">plan_in</span><span class="p">)</span><span class="si">}</span><span class="s1">"!'</span><span class="p">)</span></div>
 
 </pre></div>
         </article>
@@ -1003,7 +1022,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../_static/documentation_options.js?v=36f53d34"></script>
+</div><script src="../../../../_static/documentation_options.js?v=010db75e"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>

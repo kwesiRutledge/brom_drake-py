@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="Recording Videos" href="../recording_videos.html"><link rel="prev" title="Show Me This Static Grasp" href="debug/show_me_this_static_grasp.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>Scenarios - brom_drake-py 1.2.5 documentation</title>
+        <title>Scenarios - brom_drake-py 1.2.6 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">brom_drake-py 1.2.5 documentation</div></a>
+      <a href="../../index.html"><div class="brand">brom_drake-py 1.2.6 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.5 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.6 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -847,6 +847,41 @@ Scenario and re-declare the start and goal fields with your arm’s preset:</p>
 production with a Scenario: each field must be a constructor keyword argument
 with the same default (or the default <code class="docutils literal notranslate"><span class="pre">None</span></code> for a required argument).</p>
 </section>
+<section id="checks-that-compare-fields">
+<h2>Checks that compare fields<a class="headerlink" href="#checks-that-compare-fields" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">validate</span></code> checks each field on its own, against its type and range. Some
+values are only wrong together: a start configuration with the wrong number
+of joints for the chosen arm, or an object out of the arm’s reach from where
+its pedestal stands. For these, override <code class="docutils literal notranslate"><span class="pre">check_fields_together</span></code>. It is
+called at the end of <code class="docutils literal notranslate"><span class="pre">validate</span></code>, once every field has passed its own check,
+and what it appends to <code class="docutils literal notranslate"><span class="pre">problems</span></code> is reported with the other problems in
+the <code class="docutils literal notranslate"><span class="pre">ScenarioError</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Scenario</span><span class="p">(</span><span class="n">MotionPlanningAndGraspingProduction</span><span class="o">.</span><span class="n">Scenario</span><span class="p">):</span>
+    <span class="n">arm</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span><span class="n">ARM_CHOICES</span><span class="p">,</span> <span class="s2">"ur10e"</span><span class="p">)</span>
+    <span class="n">start_configuration</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span><span class="n">VectorParam</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="o">-</span><span class="mf">6.3</span><span class="p">,</span> <span class="mf">6.3</span><span class="p">,</span> <span class="s2">"rad"</span><span class="p">))</span>
+
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">check_fields_together</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">problems</span><span class="p">):</span>
+        <span class="n">spec</span> <span class="o">=</span> <span class="n">ARM_SPECS</span><span class="p">[</span><span class="n">ArmChoice</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="s2">"arm"</span><span class="p">])]</span>
+        <span class="n">q</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="s2">"start_configuration"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">q</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">q</span><span class="p">)</span> <span class="o">!=</span> <span class="n">spec</span><span class="o">.</span><span class="n">num_dofs</span><span class="p">:</span>
+            <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"start_configuration has </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">q</span><span class="p">)</span><span class="si">}</span><span class="s2"> joints; "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">values</span><span class="p">[</span><span class="s1">'arm'</span><span class="p">]</span><span class="si">}</span><span class="s2"> has </span><span class="si">{</span><span class="n">spec</span><span class="o">.</span><span class="n">num_dofs</span><span class="si">}</span><span class="s2">."</span>
+            <span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">values</span></code> holds every field, in the wire format: the values being validated,
+and the defaults of the fields that were not given
+(<code class="docutils literal notranslate"><span class="pre">Scenario.values_with_defaults</span></code>). A default of <code class="docutils literal notranslate"><span class="pre">None</span></code> still means “use the
+constructor’s own default”, so look that default up where a check needs it.</p>
+<p><code class="docutils literal notranslate"><span class="pre">WarehouseLogistics1.Scenario</span></code> checks its start configuration against the
+chosen arm’s joint count and limits, the pedestal against the conveyor and
+the shelf rack, the object’s pose against the tote, the placement region
+against the shelves, and the object and the placement region against the
+arm’s reach from the pedestal.</p>
+</section>
 <section id="reading-the-schema">
 <h2>Reading the schema<a class="headerlink" href="#reading-the-schema" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">Scenario.schema()</span></code> returns JSON with one entry per field (<code class="docutils literal notranslate"><span class="pre">name</span></code>,
@@ -948,6 +983,7 @@ arguments:</p>
 </li>
 <li><a class="reference internal" href="#pose-orientation-convention">Pose orientation convention</a></li>
 <li><a class="reference internal" href="#shared-presets">Shared presets</a></li>
+<li><a class="reference internal" href="#checks-that-compare-fields">Checks that compare fields</a></li>
 <li><a class="reference internal" href="#reading-the-schema">Reading the schema</a></li>
 <li><a class="reference internal" href="#building-a-production-from-scenario-values">Building a production from scenario values</a></li>
 </ul>
@@ -961,7 +997,7 @@ arguments:</p>
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=36f53d34"></script>
+</div><script src="../../_static/documentation_options.js?v=010db75e"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

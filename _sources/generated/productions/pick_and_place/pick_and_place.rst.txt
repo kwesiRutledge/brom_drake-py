@@ -17,6 +17,14 @@ Classes
    :members:
 .. autoclass:: brom_drake.productions.pick_and_place.grasp_to_arm.GraspPlanningProduction
    :members:
+.. autoclass:: brom_drake.productions.pick_and_place.phase_motions.MotionPlanningProduction
+   :members:
+.. autoclass:: brom_drake.productions.pick_and_place.phase_motions.MotionSpeeds
+   :members:
+.. autoclass:: brom_drake.productions.pick_and_place.phase_motions.PickAndPlaceMotionPlan
+   :members:
+.. autoclass:: brom_drake.productions.pick_and_place.phase_motions.SceneCollisionCheck
+   :members:
 .. autoclass:: brom_drake.productions.pick_and_place.placement_to_arm.PlacementPlan
    :members:
 .. autoclass:: brom_drake.productions.pick_and_place.placement_to_arm.PlacementPlanningProduction
@@ -25,15 +33,34 @@ Classes
    :members:
 .. autoclass:: brom_drake.productions.pick_and_place.warehouse_logistics1.WarehouseLogistics1
    :members:
+.. autoclass:: brom_drake.productions.pick_and_place.warehouse_logistics1_script.WarehouseLogistics1Script
+   :members:
 
 Functions
 ---------
 
 .. autofunction:: brom_drake.productions.pick_and_place.grasp_to_arm._wrist_turned_seeds
 .. autofunction:: brom_drake.productions.pick_and_place.grasp_to_arm.plan_grasp_for_arm
+.. autofunction:: brom_drake.productions.pick_and_place.phase_motions._constant
+.. autofunction:: brom_drake.productions.pick_and_place.phase_motions._held
+.. autofunction:: brom_drake.productions.pick_and_place.phase_motions._path_clearance
+.. autofunction:: brom_drake.productions.pick_and_place.phase_motions._ramp
+.. autofunction:: brom_drake.productions.pick_and_place.phase_motions._segment_is_free
+.. autofunction:: brom_drake.productions.pick_and_place.phase_motions._segment_points
+.. autofunction:: brom_drake.productions.pick_and_place.phase_motions._shortcut
+.. autofunction:: brom_drake.productions.pick_and_place.phase_motions._timed_path
+.. autofunction:: brom_drake.productions.pick_and_place.phase_motions._vertical_in_gripper
+.. autofunction:: brom_drake.productions.pick_and_place.phase_motions.held_object_tilt
+.. autofunction:: brom_drake.productions.pick_and_place.phase_motions.plan_pick_and_place_motions
+.. autofunction:: brom_drake.productions.pick_and_place.phase_motions.rrt_connect_with_shortcuts
+.. autofunction:: brom_drake.productions.pick_and_place.phase_motions.with_collision_margin
+.. autofunction:: brom_drake.productions.pick_and_place.phase_motions.with_shortcuts
+.. autofunction:: brom_drake.productions.pick_and_place.phase_motions.with_tilt_limit
 .. autofunction:: brom_drake.productions.pick_and_place.placement_to_arm._no_place_pose_message
 .. autofunction:: brom_drake.productions.pick_and_place.placement_to_arm._seeds_toward
 .. autofunction:: brom_drake.productions.pick_and_place.placement_to_arm.plan_placement_for_arm
+.. autofunction:: brom_drake.productions.pick_and_place.warehouse_logistics1._fmt_point
+.. autofunction:: brom_drake.productions.pick_and_place.warehouse_logistics1._fmt_range
 
 Variables
 ---------
@@ -48,8 +75,15 @@ Variables
 .. autodata:: brom_drake.productions.pick_and_place.placement_to_arm.DEFAULT_PRE_PLACE_HEIGHT
 .. autodata:: brom_drake.productions.pick_and_place.placement_to_arm.DEFAULT_RETREAT_DISTANCE
 .. autodata:: brom_drake.productions.pick_and_place.placement_to_arm.GRIPPER_FINGER_PADS
+.. autodata:: brom_drake.productions.pick_and_place.warehouse_logistics1.ARM_SPECS
 .. autodata:: brom_drake.productions.pick_and_place.warehouse_logistics1.DEFAULT_LIFT_HEIGHT
 .. autodata:: brom_drake.productions.pick_and_place.warehouse_logistics1.DEFAULT_OBJECT_ORIENTATIONS
 .. autodata:: brom_drake.productions.pick_and_place.warehouse_logistics1.DEFAULT_PRE_GRASP_DISTANCE
+.. autodata:: brom_drake.productions.pick_and_place.warehouse_logistics1.DRAKE_YCB_OBJECT_URLS
+.. autodata:: brom_drake.productions.pick_and_place.warehouse_logistics1.GRIPPER_FINGER_PADS
+.. autodata:: brom_drake.productions.pick_and_place.warehouse_logistics1.PLACEMENT_FACES
+.. autodata:: brom_drake.productions.pick_and_place.warehouse_logistics1.SHELF_TOLERANCE
 .. autodata:: brom_drake.productions.pick_and_place.warehouse_logistics1.SUGAR_BOX_URL
+.. autodata:: brom_drake.productions.pick_and_place.warehouse_logistics1.TERMINAL_SCRIPT_STATES
+.. autodata:: brom_drake.productions.pick_and_place.warehouse_logistics1.WAREHOUSE_OBJECT_URLS
 

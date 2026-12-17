@@ -29,7 +29,7 @@ Classes
 Functions
 ---------
 
-(None found)
+.. autofunction:: brom_drake.motion_planning.systems.prototypical_planner.planning_result_to_array
 
 Variables
 ---------

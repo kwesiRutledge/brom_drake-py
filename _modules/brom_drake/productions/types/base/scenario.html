@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../../genindex.html"><link rel="search" title="Search" href="../../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.productions.types.base.scenario - brom_drake-py 1.2.5 documentation</title>
+        <title>brom_drake.productions.types.base.scenario - brom_drake-py 1.2.6 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.2.5 documentation</div></a>
+      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.2.6 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.5 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.6 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -1358,6 +1358,12 @@
 <span class="sd">        Groups of field names of which at most one may be set (not ``None``)</span>
 <span class="sd">        in a single call to :meth:`validate`, for example</span>
 <span class="sd">        ``(("start_configuration", "start_pose"),)``.</span>
+
+<span class="sd">    *Checks that compare fields*</span>
+
+<span class="sd">    :meth:`validate` checks each field on its own. To check fields against</span>
+<span class="sd">    each other (for example, a joint vector's length against the chosen</span>
+<span class="sd">    arm), override :meth:`check_fields_together`.</span>
 <span class="sd">    """</span>
 
     <span class="n">mutually_exclusive</span><span class="p">:</span> <span class="n">ClassVar</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="o">...</span><span class="p">]]</span> <span class="o">=</span> <span class="p">()</span>
@@ -1502,9 +1508,60 @@
             <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">given</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
                 <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"at most one of </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">group</span><span class="p">)</span><span class="si">}</span><span class="s2"> may be set, got </span><span class="si">{</span><span class="n">given</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
+        <span class="c1"># Fields are compared only once each is valid on its own.</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">problems</span><span class="p">:</span>
+            <span class="bp">cls</span><span class="o">.</span><span class="n">check_fields_together</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">values_with_defaults</span><span class="p">(</span><span class="n">overrides</span><span class="p">),</span> <span class="n">problems</span><span class="p">)</span>
+
         <span class="k">if</span> <span class="n">problems</span><span class="p">:</span>
             <span class="k">raise</span> <span class="n">ScenarioError</span><span class="p">(</span><span class="n">problems</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">overrides</span></div>
+
+
+<div class="viewcode-block" id="Scenario.values_with_defaults">
+<a class="viewcode-back" href="../../../../../generated/productions/types/base/base.html#brom_drake.productions.types.base.scenario.Scenario.values_with_defaults">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">values_with_defaults</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">overrides</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        Every field's value: the override if one was given, else the field's</span>
+<span class="sd">        default. Values are in the wire format, and ``None`` means "use the</span>
+<span class="sd">        constructor's own default".</span>
+
+<span class="sd">        *Parameters*</span>
+
+<span class="sd">        overrides: dict</span>
+<span class="sd">            Validated override values, as :meth:`validate` returns them.</span>
+<span class="sd">        """</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="p">{</span><span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="n">_field_default</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="bp">cls</span><span class="o">.</span><span class="n">param_fields</span><span class="p">()}</span>
+        <span class="n">values</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">overrides</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">values</span></div>
+
+
+<div class="viewcode-block" id="Scenario.check_fields_together">
+<a class="viewcode-back" href="../../../../../generated/productions/types/base/base.html#brom_drake.productions.types.base.scenario.Scenario.check_fields_together">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">check_fields_together</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">values</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">problems</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        A hook for checks that compare fields, for example a joint vector's</span>
+<span class="sd">        length against the chosen arm. :meth:`validate` calls it after every</span>
+<span class="sd">        field has passed its own check (so each value is well formed), and</span>
+<span class="sd">        reports what it appends to ``problems`` with the other problems.</span>
+<span class="sd">        The base class checks nothing.</span>
+
+<span class="sd">        *Parameters*</span>
+
+<span class="sd">        values: dict</span>
+<span class="sd">            Every field's value (see :meth:`values_with_defaults`): the</span>
+<span class="sd">            overrides being validated, and the defaults of the other fields,</span>
+<span class="sd">            in the wire format. ``None`` means "use the constructor's own</span>
+<span class="sd">            default", which an override should look up where it needs it.</span>
+
+<span class="sd">        problems: list[str]</span>
+<span class="sd">            Append a message for each problem found.</span>
+<span class="sd">        """</span></div>
 
 
 <div class="viewcode-block" id="Scenario.constructor_kwargs">
@@ -1580,7 +1637,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=36f53d34"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=010db75e"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

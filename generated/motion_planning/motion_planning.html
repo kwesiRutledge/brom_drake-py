@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="algorithms" href="algorithms/algorithms.html"><link rel="prev" title="simple_writer" href="../file_manipulation/urdf/simple_writer/simple_writer.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>motion_planning - brom_drake-py 1.2.5 documentation</title>
+        <title>motion_planning - brom_drake-py 1.2.6 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">brom_drake-py 1.2.5 documentation</div></a>
+      <a href="../../index.html"><div class="brand">brom_drake-py 1.2.6 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.5 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.6 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -624,7 +624,46 @@
 </section>
 <section id="functions">
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">¶</a></h2>
-<p>(None found)</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="brom_drake.motion_planning.paths._max_distance_to_segment">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.motion_planning.paths.</span></span><span class="sig-name descname"><span class="pre">_max_distance_to_segment</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">points</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">a</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">b</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">float</span></span></span><a class="reference internal" href="../../_modules/brom_drake/motion_planning/paths.html#_max_distance_to_segment"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.motion_planning.paths._max_distance_to_segment" title="Link to this definition">¶</a></dt>
+<dd><p>The largest distance from <code class="docutils literal notranslate"><span class="pre">points</span></code> (one per row) to the segment a-b.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="brom_drake.motion_planning.paths.merge_collinear_waypoints">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.motion_planning.paths.</span></span><span class="sig-name descname"><span class="pre">merge_collinear_waypoints</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tolerance</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">1e-08</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span></span></span><a class="reference internal" href="../../_modules/brom_drake/motion_planning/paths.html#merge_collinear_waypoints"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.motion_planning.paths.merge_collinear_waypoints" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>Removes the waypoints of a path that lie on the straight segment between
+their neighbours, so the path has fewer waypoints but (up to
+<code class="docutils literal notranslate"><span class="pre">tolerance</span></code>) the same shape. Repeated waypoints are removed too.</p>
+<p>Planners such as RRT-Connect return long runs of short steps along one
+direction. A trajectory that stops at every waypoint (as the
+pick-and-place motions do) is then slow and jerky; with the runs merged,
+it stops only where the path turns.</p>
+<p>The first and last waypoints are always kept. A waypoint is removed only
+if it is within <code class="docutils literal notranslate"><span class="pre">tolerance</span></code> of the segment that replaces it, so a path
+that turns back along the same line keeps the waypoint where it turns.</p>
+<p><em>Parameters</em></p>
+<dl class="simple">
+<dt>path: np.ndarray</dt><dd><p>The waypoints, one per row (shape (n, n_joints)).</p>
+</dd>
+<dt>tolerance: float, optional</dt><dd><p>The largest distance (in the path’s units, e.g., rad; Euclidean over
+all joints) between a removed waypoint and the segment that replaces
+it, by default 1e-8. The default only merges waypoints that are on
+one line up to rounding error, so the path keeps its shape and the
+collision checks of its segments still hold. A larger tolerance
+removes more waypoints but moves the path, and the new segments are
+not checked for collisions.</p>
+</dd>
+</dl>
+<p><em>Returns</em></p>
+<dl class="simple">
+<dt>merged: np.ndarray</dt><dd><p>The waypoints that are kept, in order (shape (m, n_joints), m &lt;= n).</p>
+</dd>
+</dl>
+</dd></dl>
+
 </section>
 <section id="variables">
 <h2>Variables<a class="headerlink" href="#variables" title="Link to this heading">¶</a></h2>
@@ -693,7 +732,11 @@
 <li><a class="reference internal" href="#brom_drake.motion_planning.planning_node.PlanningNode"><code class="docutils literal notranslate"><span class="pre">PlanningNode</span></code></a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#functions">Functions</a></li>
+<li><a class="reference internal" href="#functions">Functions</a><ul>
+<li><a class="reference internal" href="#brom_drake.motion_planning.paths._max_distance_to_segment"><code class="docutils literal notranslate"><span class="pre">_max_distance_to_segment()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.motion_planning.paths.merge_collinear_waypoints"><code class="docutils literal notranslate"><span class="pre">merge_collinear_waypoints()</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#variables">Variables</a></li>
 </ul>
 </li>
@@ -706,7 +749,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=36f53d34"></script>
+</div><script src="../../_static/documentation_options.js?v=010db75e"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

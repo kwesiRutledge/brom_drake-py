@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="Show Me This Model" href="../../features/productions/debug/show_me_this_model.html"><link rel="prev" title="ChemLab3" href="ChemLab3.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>WarehouseLogistics1 - brom_drake-py 1.2.5 documentation</title>
+        <title>WarehouseLogistics1 - brom_drake-py 1.2.6 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">brom_drake-py 1.2.5 documentation</div></a>
+      <a href="../../index.html"><div class="brand">brom_drake-py 1.2.6 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.5 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.6 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -607,7 +607,7 @@
 <h1>WarehouseLogistics1<a class="headerlink" href="#warehouselogistics1" title="Link to this heading">¶</a></h1>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>This production is <strong>experimental</strong>. The scene builds, but planning and running the pick-and-place task are not implemented yet.</p>
+<p>This production is <strong>experimental</strong>. Plans and runs the whole task (grasp, carry, place) and reports placement_success; tested with a top-down grasp of the sugar box. Scenario fields set the arm, pedestal, object and placement region, and are checked against each other (e.g., reach and joint count).</p>
 </div>
 <p>A warehouse cell (conveyor, tote, shelf rack) for pick and place, with the arm chosen when the production is built.</p>
 <dl class="field-list simple">
@@ -627,7 +627,7 @@
 <dd class="field-odd"><p>Any arm in ArmChoice, on the same pedestal.</p>
 </dd>
 <dt class="field-even">You provide<span class="colon">:</span></dt>
-<dd class="field-even"><p>The arm to use (arm=…); planning comes in a later version.</p>
+<dd class="field-even"><p>The arm to use (arm=…, or the scenario’s arm field), a grasp selection algorithm and a motion planning algorithm (easy_cast_and_build).</p>
 </dd>
 <dt class="field-odd">Roles to fill<span class="colon">:</span></dt>
 <dd class="field-odd"><p>OfflineMotionPlanner</p>
@@ -660,7 +660,11 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">path_to_object</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pedestal_position</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pedestal_yaw</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">placement_center</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">placement_faces</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">placement_region</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">placement_size</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">placement_yaw_range</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">start_configuration</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">start_pose</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">time_step</span></code></p></li>
@@ -685,11 +689,51 @@
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">start_configuration</span></code></p></td>
 <td><p>vector of values in [-6.283, 6.283] rad</p></td>
-<td><p>Joint positions of the arm at the start.</p></td>
+<td><p>Joint positions of the arm at the start: one per joint of the chosen arm, within its joint limits.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">start_pose</span></code></p></td>
-<td><p>pose, xyz in (-2, -2, -0.5) to (2, 2, 2.5) m</p></td>
-<td><p>Pose of the robot’s target frame (for example its gripper) at the start, in the world frame.</p></td>
+<td><p>pose, xyz in (-1.5, -1.5, 0) to (1.5, 1.5, 2.5) m</p></td>
+<td><p>Pose of the arm’s end_effector frame at the start, in the world frame.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">arm</span></code></p></td>
+<td><p>one of: kinova_gen3_6dof, kinova_gen3_7dof, ur10e</p></td>
+<td><p>Which arm is mounted on the pedestal.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">pedestal_position</span></code></p></td>
+<td><p>vector of 3 values in [(-1, -1, 0.3), (1, 1, 1.2)] m</p></td>
+<td><p>Center of the pedestal’s top, where the arm’s base is welded (None: [0.0, 0.0, 0.70]).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">pedestal_yaw</span></code></p></td>
+<td><p>float in [-3.142, 3.142] rad</p></td>
+<td><p>Rotation of the pedestal about world z.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">path_to_object</span></code></p></td>
+<td><p>one of: ycb_004_sugar_box, ycb_005_tomato_soup_can, ycb_009_gelatin_box, ycb_010_potted_meat_can</p></td>
+<td><p>The object to move. A required constructor argument, so None keeps the object in the caller’s script.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">X_WorldObject</span></code></p></td>
+<td><p>pose, xyz in (-1, -1, 0) to (1, 1, 2) m</p></td>
+<td><p>Pose of the object at the start, inside the tote (None: centered in the tote, resting on its floor).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">placement_center</span></code></p></td>
+<td><p>vector of 3 values in [(-1, 0, 0.3), (1, 1, 1.7)] m</p></td>
+<td><p>Center of the placement region, a box whose bottom rests on a shelf (None: on the middle shelf, at x = 0.0, y = 0.55).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">placement_size</span></code></p></td>
+<td><p>vector of 3 values in [(0.05, 0.05, 0.05), (0.8, 0.4, 0.6)] m</p></td>
+<td><p>Size of the placement region (None: 0.30 x 0.20 m, tall enough for the object on any face).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">placement_faces</span></code></p></td>
+<td><p>one of: all, tote_face</p></td>
+<td><p>Which stable faces the object may rest on: all, or only the face it rests on in the tote.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">placement_yaw_range</span></code></p></td>
+<td><p>vector of 2 values in [(-3.142, -3.142), (3.142, 3.142)] rad</p></td>
+<td><p>The yaw (about world z) the object may rest at, as [min, max] (None: any yaw).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">grasp_gripper_command</span></code></p></td>
+<td><p>vector of 1 values in [(0), (1)]</p></td>
+<td><p>Gripper command that closes the gripper on the object, from 0 (open) to 1 (closed) (None: 0.7).</p></td>
 </tr>
 </tbody>
 </table>
@@ -773,7 +817,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=36f53d34"></script>
+</div><script src="../../_static/documentation_options.js?v=010db75e"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

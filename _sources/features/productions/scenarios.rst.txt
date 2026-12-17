@@ -239,6 +239,45 @@ A test in Brom (``tests/productions/scenario_contract_test.py``) checks every
 production with a Scenario: each field must be a constructor keyword argument
 with the same default (or the default ``None`` for a required argument).
 
+Checks that compare fields
+--------------------------
+
+``validate`` checks each field on its own, against its type and range. Some
+values are only wrong together: a start configuration with the wrong number
+of joints for the chosen arm, or an object out of the arm's reach from where
+its pedestal stands. For these, override ``check_fields_together``. It is
+called at the end of ``validate``, once every field has passed its own check,
+and what it appends to ``problems`` is reported with the other problems in
+the ``ScenarioError``:
+
+.. code-block:: python
+
+    @dataclass
+    class Scenario(MotionPlanningAndGraspingProduction.Scenario):
+        arm: str = param(ARM_CHOICES, "ur10e")
+        start_configuration: list = param(VectorParam(None, -6.3, 6.3, "rad"))
+
+        @classmethod
+        def check_fields_together(cls, values, problems):
+            spec = ARM_SPECS[ArmChoice(values["arm"])]
+            q = values["start_configuration"]
+            if q is not None and len(q) != spec.num_dofs:
+                problems.append(
+                    f"start_configuration has {len(q)} joints; "
+                    f"{values['arm']} has {spec.num_dofs}."
+                )
+
+``values`` holds every field, in the wire format: the values being validated,
+and the defaults of the fields that were not given
+(``Scenario.values_with_defaults``). A default of ``None`` still means "use the
+constructor's own default", so look that default up where a check needs it.
+
+``WarehouseLogistics1.Scenario`` checks its start configuration against the
+chosen arm's joint count and limits, the pedestal against the conveyor and
+the shelf rack, the object's pose against the tote, the placement region
+against the shelves, and the object and the placement region against the
+arm's reach from the pedestal.
+
 Reading the schema
 ------------------
 

@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="Productions" href="productions/index.html"><link rel="prev" title="DiagramWatcher" href="diagram_watcher.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>“Drakeify”-My-URDF - brom_drake-py 1.2.5 documentation</title>
+        <title>“Drakeify”-My-URDF - brom_drake-py 1.2.6 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">brom_drake-py 1.2.5 documentation</div></a>
+      <a href="../index.html"><div class="brand">brom_drake-py 1.2.6 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.5 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.6 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -719,6 +719,38 @@ A collision element that contains no mesh is copied unchanged.</p></li>
 </ul>
 <p><code class="docutils literal notranslate"><span class="pre">kDoNotReplace</span></code> is not supported for collision elements: passing it raises a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> when the conversion runs.</p>
 </section>
+<section id="transmissions-and-a-custom-output-path">
+<h2>Transmissions and a Custom Output Path<a class="headerlink" href="#transmissions-and-a-custom-output-path" title="Link to this heading">¶</a></h2>
+<p><a class="reference internal" href="../generated/file_manipulation/urdf/urdf.html#brom_drake.file_manipulation.urdf.drakeify.drakeify_my_urdf" title="brom_drake.file_manipulation.urdf.drakeify.drakeify_my_urdf"><code class="xref py py-func docutils literal notranslate"><span class="pre">drakeify_my_urdf()</span></code></a> does not expose every conversion option.
+The remaining ones are fields of
+<a class="reference internal" href="../generated/file_manipulation/urdf/drake_ready_urdf_converter/drake_ready_urdf_converter.html#brom_drake.file_manipulation.urdf.drake_ready_urdf_converter.config.DrakeReadyURDFConverterConfig" title="brom_drake.file_manipulation.urdf.drake_ready_urdf_converter.config.DrakeReadyURDFConverterConfig"><code class="xref py py-class docutils literal notranslate"><span class="pre">DrakeReadyURDFConverterConfig</span></code></a>,
+which you pass to <a class="reference internal" href="../generated/file_manipulation/urdf/drake_ready_urdf_converter/drake_ready_urdf_converter.html#brom_drake.file_manipulation.urdf.drake_ready_urdf_converter.converter.DrakeReadyURDFConverter" title="brom_drake.file_manipulation.urdf.drake_ready_urdf_converter.converter.DrakeReadyURDFConverter"><code class="xref py py-class docutils literal notranslate"><span class="pre">DrakeReadyURDFConverter</span></code></a>
+directly:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.file_manipulation.urdf.drake_ready_urdf_converter.config</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">DrakeReadyURDFConverterConfig</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.file_manipulation.urdf.drake_ready_urdf_converter.converter</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">DrakeReadyURDFConverter</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="n">config</span> <span class="o">=</span> <span class="n">DrakeReadyURDFConverterConfig</span><span class="p">(</span>
+    <span class="n">output_urdf_file_path</span><span class="o">=</span><span class="s2">"./brom/resources/my_robot.urdf"</span><span class="p">,</span>
+    <span class="n">add_missing_actuators</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">new_urdf_path</span> <span class="o">=</span> <span class="n">DrakeReadyURDFConverter</span><span class="p">(</span><span class="n">urdf_file_path</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">)</span><span class="o">.</span><span class="n">convert_urdf</span><span class="p">()</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">add_missing_actuators</span></code> (default <code class="docutils literal notranslate"><span class="pre">True</span></code>): every joint whose <code class="docutils literal notranslate"><span class="pre">type</span></code> is present and is not <code class="docutils literal notranslate"><span class="pre">fixed</span></code> is treated as actuated.
+If the URDF has no <code class="docutils literal notranslate"><span class="pre">&lt;transmission&gt;</span></code> for such a joint, the converter appends a <code class="docutils literal notranslate"><span class="pre">SimpleTransmission</span></code> for it.
+Joints that already have a transmission are left alone. Set this to <code class="docutils literal notranslate"><span class="pre">False</span></code> to add no transmissions.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">output_urdf_file_path</span></code> (default <code class="docutils literal notranslate"><span class="pre">None</span></code>): where the converted URDF is written.
+When it is <code class="docutils literal notranslate"><span class="pre">None</span></code>, the file goes to the default location described in “Where the Output Goes” above.
+The log file is written to the directory that contains the converted URDF.</p></li>
+<li><p>Visual meshes are always converted to OBJ files (<code class="docutils literal notranslate"><span class="pre">MeshReplacementStrategies.visual_meshes</span></code> defaults to <code class="docutils literal notranslate"><span class="pre">kWithObj</span></code>,
+the only value the converter accepts for visual meshes). Any other value raises a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> when the conversion reaches a visual mesh.</p></li>
+</ul>
+</section>
 </section>
 
         </article>
@@ -782,6 +814,7 @@ A collision element that contains no mesh is copied unchanged.</p></li>
 <li><a class="reference internal" href="#replacing-colors">Replacing Colors</a></li>
 <li><a class="reference internal" href="#where-the-output-goes">Where the Output Goes</a></li>
 <li><a class="reference internal" href="#choosing-a-collision-mesh-strategy">Choosing a Collision Mesh Strategy</a></li>
+<li><a class="reference internal" href="#transmissions-and-a-custom-output-path">Transmissions and a Custom Output Path</a></li>
 </ul>
 </li>
 </ul>
@@ -793,7 +826,7 @@ A collision element that contains no mesh is copied unchanged.</p></li>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=36f53d34"></script>
+</div><script src="../_static/documentation_options.js?v=010db75e"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

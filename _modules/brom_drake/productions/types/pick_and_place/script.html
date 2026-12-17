@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../../genindex.html"><link rel="search" title="Search" href="../../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.productions.types.pick_and_place.script - brom_drake-py 1.2.5 documentation</title>
+        <title>brom_drake.productions.types.pick_and_place.script - brom_drake-py 1.2.6 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.2.5 documentation</div></a>
+      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.2.6 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.5 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.6 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -598,13 +598,17 @@
         <article role="main" id="furo-main-content">
           <h1>Source code for brom_drake.productions.types.pick_and_place.script</h1><div class="highlight"><pre>
 <span></span><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">IntEnum</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">networkx</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">nx</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">List</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Sequence</span>
 
 <span class="c1"># Internal Imports</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.systems.network_fsm</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">NetworkXFSM</span><span class="p">,</span>
     <span class="n">FSMOutputDefinition</span><span class="p">,</span>
+    <span class="n">FSMTransitionCondition</span><span class="p">,</span>
+    <span class="n">FSMTransitionConditionType</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.utils.pick_and_place.phase</span><span class="w"> </span><span class="kn">import</span> <span class="n">PickAndPlacePhase</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.utils.pick_and_place.target_description</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -688,6 +692,289 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">to_networkx_fsm</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NetworkXFSM</span><span class="p">:</span>
         <span class="k">pass</span></div>
 
+
+
+<div class="viewcode-block" id="PickAndPlaceScriptState">
+<a class="viewcode-back" href="../../../../../generated/productions/types/pick_and_place/pick_and_place.html#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScriptState">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">PickAndPlaceScriptState</span><span class="p">(</span><span class="n">IntEnum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    *Description*</span>
+
+<span class="sd">    The states of a :py:class:`PickAndPlaceScript`. The six pick-and-place</span>
+<span class="sd">    phases each have a state; closing and opening the gripper are separate</span>
+<span class="sd">    states (``kGraspClosing`` and ``kReleasing``) because NetworkXFSM's</span>
+<span class="sd">    timers count from the start of a state. ``kDone`` and ``kFailed`` are</span>
+<span class="sd">    terminal.</span>
+<span class="sd">    """</span>
+
+    <span class="n">kSettling</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">kPreGrasp</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="n">kGrasp</span> <span class="o">=</span> <span class="mi">2</span>
+    <span class="n">kGraspClosing</span> <span class="o">=</span> <span class="mi">3</span>
+    <span class="n">kPostGrasp</span> <span class="o">=</span> <span class="mi">4</span>
+    <span class="n">kPrePlace</span> <span class="o">=</span> <span class="mi">5</span>
+    <span class="n">kPlace</span> <span class="o">=</span> <span class="mi">6</span>
+    <span class="n">kReleasing</span> <span class="o">=</span> <span class="mi">7</span>
+    <span class="n">kPostPlace</span> <span class="o">=</span> <span class="mi">8</span>
+    <span class="n">kDone</span> <span class="o">=</span> <span class="mi">9</span>
+    <span class="n">kFailed</span> <span class="o">=</span> <span class="mi">10</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">phase</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">PickAndPlacePhase</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""The pick-and-place phase this state belongs to (None for the others)."""</span>
+        <span class="k">return</span> <span class="n">_STATE_PHASES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">phase_output</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The value of the script's ``phase`` output in this state (0 outside the phases)."""</span>
+        <span class="n">phase</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">phase</span>
+        <span class="k">return</span> <span class="mf">0.0</span> <span class="k">if</span> <span class="n">phase</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">phase</span><span class="o">.</span><span class="n">value</span><span class="p">)</span></div>
+
+
+
+<span class="n">_STATE_PHASES</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="n">PickAndPlaceScriptState</span><span class="o">.</span><span class="n">kPreGrasp</span><span class="p">:</span> <span class="n">PickAndPlacePhase</span><span class="o">.</span><span class="n">kPreGrasp</span><span class="p">,</span>
+    <span class="n">PickAndPlaceScriptState</span><span class="o">.</span><span class="n">kGrasp</span><span class="p">:</span> <span class="n">PickAndPlacePhase</span><span class="o">.</span><span class="n">kGrasp</span><span class="p">,</span>
+    <span class="n">PickAndPlaceScriptState</span><span class="o">.</span><span class="n">kGraspClosing</span><span class="p">:</span> <span class="n">PickAndPlacePhase</span><span class="o">.</span><span class="n">kGrasp</span><span class="p">,</span>
+    <span class="n">PickAndPlaceScriptState</span><span class="o">.</span><span class="n">kPostGrasp</span><span class="p">:</span> <span class="n">PickAndPlacePhase</span><span class="o">.</span><span class="n">kPostGrasp</span><span class="p">,</span>
+    <span class="n">PickAndPlaceScriptState</span><span class="o">.</span><span class="n">kPrePlace</span><span class="p">:</span> <span class="n">PickAndPlacePhase</span><span class="o">.</span><span class="n">kPrePlace</span><span class="p">,</span>
+    <span class="n">PickAndPlaceScriptState</span><span class="o">.</span><span class="n">kPlace</span><span class="p">:</span> <span class="n">PickAndPlacePhase</span><span class="o">.</span><span class="n">kPlace</span><span class="p">,</span>
+    <span class="n">PickAndPlaceScriptState</span><span class="o">.</span><span class="n">kReleasing</span><span class="p">:</span> <span class="n">PickAndPlacePhase</span><span class="o">.</span><span class="n">kPlace</span><span class="p">,</span>
+    <span class="n">PickAndPlaceScriptState</span><span class="o">.</span><span class="n">kPostPlace</span><span class="p">:</span> <span class="n">PickAndPlacePhase</span><span class="o">.</span><span class="n">kPostPlace</span><span class="p">,</span>
+<span class="p">}</span>
+
+
+<span class="c1">#: The priorities of a PickAndPlaceScript's edges (lower numbers are taken first)</span>
+<span class="n">FAILURE_PRIORITY</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="n">CONDITION_PRIORITY</span> <span class="o">=</span> <span class="mi">1</span>
+<span class="n">TIMEOUT_PRIORITY</span> <span class="o">=</span> <span class="mi">2</span>
+
+
+<div class="viewcode-block" id="ScriptEdge">
+<a class="viewcode-back" href="../../../../../generated/productions/types/pick_and_place/pick_and_place.html#brom_drake.productions.types.pick_and_place.script.ScriptEdge">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ScriptEdge</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    *Description*</span>
+
+<span class="sd">    An edge of a :py:class:`PickAndPlaceScript`: the script moves from</span>
+<span class="sd">    ``src`` to ``dst`` when every condition port is True (and, if</span>
+<span class="sd">    ``wait`` is set, at least ``wait`` seconds after ``src`` started).</span>
+
+<span class="sd">    *Attributes*</span>
+
+<span class="sd">    src, dst: PickAndPlaceScriptState</span>
+<span class="sd">        The states the edge leaves and enters.</span>
+
+<span class="sd">    condition_ports: Sequence[str]</span>
+<span class="sd">        Names of boolean input ports that must all be True (see</span>
+<span class="sd">        :py:class:`~brom_drake.productions.types.pick_and_place.conditions.PickAndPlaceConditions`).</span>
+
+<span class="sd">    wait: float, optional</span>
+<span class="sd">        Seconds since ``src`` started that must also have passed.</span>
+<span class="sd">    """</span>
+
+    <span class="n">src</span><span class="p">:</span> <span class="n">PickAndPlaceScriptState</span>
+    <span class="n">dst</span><span class="p">:</span> <span class="n">PickAndPlaceScriptState</span>
+    <span class="n">condition_ports</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+    <span class="n">wait</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span></div>
+
+
+
+<div class="viewcode-block" id="PickAndPlaceScript">
+<a class="viewcode-back" href="../../../../../generated/productions/types/pick_and_place/pick_and_place.html#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript">[docs]</a>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">PickAndPlaceScript</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    *Description*</span>
+
+<span class="sd">    The sequence of a single-object pick-and-place task, as a state machine</span>
+<span class="sd">    that a :py:class:`~brom_drake.systems.network_fsm.NetworkXFSM` runs.</span>
+<span class="sd">    Each state starts when its edge's conditions hold; those conditions are</span>
+<span class="sd">    computed outside the FSM (by ``PickAndPlaceConditions``) and arrive as</span>
+<span class="sd">    boolean inputs. Every non-terminal state also has a timeout edge to</span>
+<span class="sd">    ``kFailed``. While the object is carried (``kPostGrasp``, ``kPrePlace``</span>
+<span class="sd">    and ``kPlace``), a failure edge also leads to ``kFailed`` as soon as the</span>
+<span class="sd">    object is no longer in the gripper (see ``failure_edges()``).</span>
+
+<span class="sd">    If several edges hold in the same step, the FSM takes the one with the</span>
+<span class="sd">    lowest priority: failure edges (``FAILURE_PRIORITY``, 0) before the</span>
+<span class="sd">    condition edges (``CONDITION_PRIORITY``, 1), and those before the</span>
+<span class="sd">    timeouts (``TIMEOUT_PRIORITY``, 2). Two states can be joined by several</span>
+<span class="sd">    edges (a timeout and a failure edge both lead to ``kFailed``), so the</span>
+<span class="sd">    graph is an ``nx.MultiDiGraph``.</span>
+
+<span class="sd">    Subclasses (one per production) choose the conditions by overriding</span>
+<span class="sd">    ``edges()`` and ``failure_edges()``.</span>
+
+<span class="sd">    *Attributes*</span>
+
+<span class="sd">    durations: Dict[PickAndPlaceScriptState, float]</span>
+<span class="sd">        The planned duration (s) of each state's motion. A state's timeout is</span>
+<span class="sd">        ``timeout_factor`` times its duration, plus its edge's ``wait``, and</span>
+<span class="sd">        at least ``min_timeout``.</span>
+
+<span class="sd">    settling_timeout: float, optional</span>
+<span class="sd">        How long (s) to wait for the object to settle before failing, by</span>
+<span class="sd">        default 5 s.</span>
+
+<span class="sd">    gripper_settle_time: float, optional</span>
+<span class="sd">        How long (s) after the gripper starts closing or opening before the</span>
+<span class="sd">        script checks that it has stopped, by default 0.5 s. Each gripper</span>
+<span class="sd">        state's ``wait`` is this plus its planned duration.</span>
+
+<span class="sd">    timeout_factor: float, optional</span>
+<span class="sd">        By default 2.</span>
+
+<span class="sd">    min_timeout: float, optional</span>
+<span class="sd">        By default 2 s.</span>
+<span class="sd">    """</span>
+
+    <span class="n">durations</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">PickAndPlaceScriptState</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>
+    <span class="n">settling_timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">5.0</span>
+    <span class="n">gripper_settle_time</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span>
+    <span class="n">timeout_factor</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2.0</span>
+    <span class="n">min_timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2.0</span>
+
+<div class="viewcode-block" id="PickAndPlaceScript.edges">
+<a class="viewcode-back" href="../../../../../generated/productions/types/pick_and_place/pick_and_place.html#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript.edges">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">edges</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">ScriptEdge</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        The condition edges, from ``kSettling`` to ``kDone``. The default</span>
+<span class="sd">        uses the ports of ``PickAndPlaceConditions``.</span>
+<span class="sd">        """</span>
+        <span class="n">S</span> <span class="o">=</span> <span class="n">PickAndPlaceScriptState</span>
+        <span class="n">closing_wait</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">durations</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">S</span><span class="o">.</span><span class="n">kGraspClosing</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">gripper_settle_time</span>
+        <span class="p">)</span>
+        <span class="n">releasing_wait</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">durations</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">S</span><span class="o">.</span><span class="n">kReleasing</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">gripper_settle_time</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="p">[</span>
+            <span class="n">ScriptEdge</span><span class="p">(</span><span class="n">S</span><span class="o">.</span><span class="n">kSettling</span><span class="p">,</span> <span class="n">S</span><span class="o">.</span><span class="n">kPreGrasp</span><span class="p">,</span> <span class="p">[</span><span class="s2">"object_settled"</span><span class="p">]),</span>
+            <span class="n">ScriptEdge</span><span class="p">(</span><span class="n">S</span><span class="o">.</span><span class="n">kPreGrasp</span><span class="p">,</span> <span class="n">S</span><span class="o">.</span><span class="n">kGrasp</span><span class="p">,</span> <span class="p">[</span><span class="s2">"reached_pre_grasp"</span><span class="p">]),</span>
+            <span class="n">ScriptEdge</span><span class="p">(</span><span class="n">S</span><span class="o">.</span><span class="n">kGrasp</span><span class="p">,</span> <span class="n">S</span><span class="o">.</span><span class="n">kGraspClosing</span><span class="p">,</span> <span class="p">[</span><span class="s2">"reached_grasp"</span><span class="p">]),</span>
+            <span class="n">ScriptEdge</span><span class="p">(</span><span class="n">S</span><span class="o">.</span><span class="n">kGraspClosing</span><span class="p">,</span> <span class="n">S</span><span class="o">.</span><span class="n">kPostGrasp</span><span class="p">,</span> <span class="p">[</span><span class="s2">"gripper_still"</span><span class="p">],</span> <span class="n">closing_wait</span><span class="p">),</span>
+            <span class="n">ScriptEdge</span><span class="p">(</span><span class="n">S</span><span class="o">.</span><span class="n">kPostGrasp</span><span class="p">,</span> <span class="n">S</span><span class="o">.</span><span class="n">kPrePlace</span><span class="p">,</span> <span class="p">[</span><span class="s2">"reached_lift"</span><span class="p">,</span> <span class="s2">"object_held"</span><span class="p">]),</span>
+            <span class="n">ScriptEdge</span><span class="p">(</span><span class="n">S</span><span class="o">.</span><span class="n">kPrePlace</span><span class="p">,</span> <span class="n">S</span><span class="o">.</span><span class="n">kPlace</span><span class="p">,</span> <span class="p">[</span><span class="s2">"reached_pre_place"</span><span class="p">]),</span>
+            <span class="n">ScriptEdge</span><span class="p">(</span><span class="n">S</span><span class="o">.</span><span class="n">kPlace</span><span class="p">,</span> <span class="n">S</span><span class="o">.</span><span class="n">kReleasing</span><span class="p">,</span> <span class="p">[</span><span class="s2">"reached_place"</span><span class="p">]),</span>
+            <span class="n">ScriptEdge</span><span class="p">(</span><span class="n">S</span><span class="o">.</span><span class="n">kReleasing</span><span class="p">,</span> <span class="n">S</span><span class="o">.</span><span class="n">kPostPlace</span><span class="p">,</span> <span class="p">[</span><span class="s2">"gripper_still"</span><span class="p">],</span> <span class="n">releasing_wait</span><span class="p">),</span>
+            <span class="n">ScriptEdge</span><span class="p">(</span><span class="n">S</span><span class="o">.</span><span class="n">kPostPlace</span><span class="p">,</span> <span class="n">S</span><span class="o">.</span><span class="n">kDone</span><span class="p">,</span> <span class="p">[</span><span class="s2">"reached_retreat"</span><span class="p">]),</span>
+        <span class="p">]</span></div>
+
+
+<div class="viewcode-block" id="PickAndPlaceScript.failure_edges">
+<a class="viewcode-back" href="../../../../../generated/productions/types/pick_and_place/pick_and_place.html#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript.failure_edges">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">failure_edges</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">ScriptEdge</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        The edges to ``kFailed`` that fire on a condition rather than a</span>
+<span class="sd">        timeout. By default the run fails if the object leaves the gripper</span>
+<span class="sd">        while it is carried: the ``object_dropped`` port of</span>
+<span class="sd">        ``PickAndPlaceConditions``, checked in ``kPostGrasp``, ``kPrePlace``</span>
+<span class="sd">        and ``kPlace``.</span>
+<span class="sd">        """</span>
+        <span class="n">S</span> <span class="o">=</span> <span class="n">PickAndPlaceScriptState</span>
+        <span class="k">return</span> <span class="p">[</span>
+            <span class="n">ScriptEdge</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="n">S</span><span class="o">.</span><span class="n">kFailed</span><span class="p">,</span> <span class="p">[</span><span class="s2">"object_dropped"</span><span class="p">])</span>
+            <span class="k">for</span> <span class="n">state</span> <span class="ow">in</span> <span class="p">(</span><span class="n">S</span><span class="o">.</span><span class="n">kPostGrasp</span><span class="p">,</span> <span class="n">S</span><span class="o">.</span><span class="n">kPrePlace</span><span class="p">,</span> <span class="n">S</span><span class="o">.</span><span class="n">kPlace</span><span class="p">)</span>
+        <span class="p">]</span></div>
+
+
+<div class="viewcode-block" id="PickAndPlaceScript.timeout">
+<a class="viewcode-back" href="../../../../../generated/productions/types/pick_and_place/pick_and_place.html#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript.timeout">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">timeout</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">state</span><span class="p">:</span> <span class="n">PickAndPlaceScriptState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The time (s) after which ``state`` fails."""</span>
+        <span class="k">if</span> <span class="n">state</span> <span class="o">==</span> <span class="n">PickAndPlaceScriptState</span><span class="o">.</span><span class="n">kSettling</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">settling_timeout</span>
+        <span class="n">wait</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span>
+            <span class="p">(</span><span class="n">edge</span><span class="o">.</span><span class="n">wait</span> <span class="ow">or</span> <span class="mf">0.0</span> <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">edges</span><span class="p">()</span> <span class="k">if</span> <span class="n">edge</span><span class="o">.</span><span class="n">src</span> <span class="o">==</span> <span class="n">state</span><span class="p">),</span>
+            <span class="n">default</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="nb">max</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">min_timeout</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">timeout_factor</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">durations</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">+</span> <span class="n">wait</span><span class="p">,</span>
+        <span class="p">)</span></div>
+
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">condition_ports</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""Every condition port the edges use, in order."""</span>
+        <span class="n">names</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">edges</span><span class="p">()</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">failure_edges</span><span class="p">():</span>
+            <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">edge</span><span class="o">.</span><span class="n">condition_ports</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
+                    <span class="n">names</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">names</span>
+
+<div class="viewcode-block" id="PickAndPlaceScript.to_networkx_graph">
+<a class="viewcode-back" href="../../../../../generated/productions/types/pick_and_place/pick_and_place.html#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript.to_networkx_graph">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_networkx_graph</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">nx</span><span class="o">.</span><span class="n">MultiDiGraph</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        The script as a graph for NetworkXFSM. Each node outputs ``phase``</span>
+<span class="sd">        (the ``PickAndPlacePhase`` value, or 0 outside the phases). Each edge</span>
+<span class="sd">        has a ``priority`` (see the class description).</span>
+<span class="sd">        """</span>
+        <span class="n">graph</span> <span class="o">=</span> <span class="n">nx</span><span class="o">.</span><span class="n">MultiDiGraph</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">state</span> <span class="ow">in</span> <span class="n">PickAndPlaceScriptState</span><span class="p">:</span>
+            <span class="n">graph</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span>
+                <span class="n">state</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+                <span class="n">outputs</span><span class="o">=</span><span class="p">[</span><span class="n">FSMOutputDefinition</span><span class="p">(</span><span class="s2">"phase"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">state</span><span class="o">.</span><span class="n">phase_output</span><span class="p">]))],</span>
+            <span class="p">)</span>
+
+        <span class="n">edges</span> <span class="o">=</span> <span class="p">[(</span><span class="n">edge</span><span class="p">,</span> <span class="n">CONDITION_PRIORITY</span><span class="p">)</span> <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">edges</span><span class="p">()]</span>
+        <span class="n">edges</span> <span class="o">+=</span> <span class="p">[(</span><span class="n">edge</span><span class="p">,</span> <span class="n">FAILURE_PRIORITY</span><span class="p">)</span> <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">failure_edges</span><span class="p">()]</span>
+        <span class="k">for</span> <span class="n">edge</span><span class="p">,</span> <span class="n">priority</span> <span class="ow">in</span> <span class="n">edges</span><span class="p">:</span>
+            <span class="n">conditions</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="n">FSMTransitionCondition</span><span class="p">(</span>
+                    <span class="n">input_port_name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span>
+                    <span class="n">condition_type</span><span class="o">=</span><span class="n">FSMTransitionConditionType</span><span class="o">.</span><span class="n">kEqual</span><span class="p">,</span>
+                    <span class="n">condition_value</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                <span class="p">)</span>
+                <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">edge</span><span class="o">.</span><span class="n">condition_ports</span>
+            <span class="p">]</span>
+            <span class="k">if</span> <span class="n">edge</span><span class="o">.</span><span class="n">wait</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">edge</span><span class="o">.</span><span class="n">wait</span> <span class="o">&gt;</span> <span class="mf">0.0</span><span class="p">:</span>
+                <span class="n">conditions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="n">FSMTransitionCondition</span><span class="o">.</span><span class="n">ForAfterThisManySeconds</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">edge</span><span class="o">.</span><span class="n">wait</span><span class="p">))</span>
+                <span class="p">)</span>
+            <span class="n">graph</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span>
+                <span class="n">edge</span><span class="o">.</span><span class="n">src</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+                <span class="n">edge</span><span class="o">.</span><span class="n">dst</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+                <span class="n">conditions</span><span class="o">=</span><span class="n">conditions</span><span class="p">,</span>
+                <span class="n">priority</span><span class="o">=</span><span class="n">priority</span><span class="p">,</span>
+            <span class="p">)</span>
+
+        <span class="k">for</span> <span class="n">state</span> <span class="ow">in</span> <span class="n">PickAndPlaceScriptState</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">state</span> <span class="ow">in</span> <span class="p">(</span>
+                <span class="n">PickAndPlaceScriptState</span><span class="o">.</span><span class="n">kDone</span><span class="p">,</span>
+                <span class="n">PickAndPlaceScriptState</span><span class="o">.</span><span class="n">kFailed</span><span class="p">,</span>
+            <span class="p">):</span>
+                <span class="k">continue</span>
+            <span class="n">graph</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span>
+                <span class="n">state</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+                <span class="n">PickAndPlaceScriptState</span><span class="o">.</span><span class="n">kFailed</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+                <span class="n">conditions</span><span class="o">=</span><span class="p">[</span>
+                    <span class="n">FSMTransitionCondition</span><span class="o">.</span><span class="n">ForAfterThisManySeconds</span><span class="p">(</span>
+                        <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">timeout</span><span class="p">(</span><span class="n">state</span><span class="p">))</span>
+                    <span class="p">)</span>
+                <span class="p">],</span>
+                <span class="n">priority</span><span class="o">=</span><span class="n">TIMEOUT_PRIORITY</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="n">graph</span></div>
+
+
+<div class="viewcode-block" id="PickAndPlaceScript.to_networkx_fsm">
+<a class="viewcode-back" href="../../../../../generated/productions/types/pick_and_place/pick_and_place.html#brom_drake.productions.types.pick_and_place.script.PickAndPlaceScript.to_networkx_fsm">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_networkx_fsm</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NetworkXFSM</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The script as a NetworkXFSM system."""</span>
+        <span class="k">return</span> <span class="n">NetworkXFSM</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">to_networkx_graph</span><span class="p">())</span></div>
+</div>
+
 </pre></div>
         </article>
       </div>
@@ -720,7 +1007,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=36f53d34"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=010db75e"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>
