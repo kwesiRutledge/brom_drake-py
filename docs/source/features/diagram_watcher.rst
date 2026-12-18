@@ -159,6 +159,42 @@ If a port produces several logged components (such as a list of values), the com
 to these paths, after the port name (for example, :code:`system_zoh/port_y/<component>/...`).
 Characters before the last ``/`` in a system name are dropped, and spaces become underscores.
 
+Turning Plots or Raw Data Off
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+For more control than the keyword arguments give you, pass a
+:py:class:`~brom_drake.watchers.diagram_watcher.diagram_watcher_options.DiagramWatcherOptions`
+as :code:`options` to :py:func:`~brom_drake.watchers.diagram_watcher.add_watcher.add_watcher_and_build`
+(or :py:func:`~brom_drake.watchers.diagram_watcher.add_watcher.add_watcher`).
+When :code:`options` is given, it replaces :code:`plot_arrangement`, :code:`figure_naming_convention` and :code:`file_format`
+(those arguments are only used to build a default set of options), although an explicit :code:`watcher_dir` still overrides
+:code:`options.base_directory`.
+
+.. code-block:: python
+
+    from brom_drake.watchers.diagram_watcher import DiagramWatcherOptions
+    from brom_drake.watchers.port_watcher.port_watcher_options import (
+        PortWatcherPlottingOptions,
+    )
+
+    # Keep the raw data, but skip the plots
+    options = DiagramWatcherOptions(
+        plotting_options=PortWatcherPlottingOptions(save_to_file=False),
+    )
+    watcher, diagram, diagram_context = add_watcher_and_build(builder, options=options)
+
+The fields of :py:class:`~brom_drake.watchers.diagram_watcher.diagram_watcher_options.DiagramWatcherOptions` are:
+
+- :code:`base_directory`: the parent directory described in :ref:`diagram-watcher-output-location`.
+- :code:`plotting_options`: a :code:`PortWatcherPlottingOptions` with :code:`plot_arrangement`,
+  :code:`figure_naming_convention`, :code:`file_format` (default :code:`"png"`), :code:`plot_dpi` (default :code:`300`)
+  and :code:`save_to_file` (default :code:`True`). With :code:`save_to_file=False`, no plots are saved,
+  but the raw data still is.
+- :code:`raw_data_options`: a :code:`PortWatcherRawDataOptions`. With its :code:`save_to_file` set to :code:`False`,
+  the raw data is not saved.
+- :code:`hide_messages`: a :code:`SuppressDiagramWatcherRules`. If its :code:`during_port_watcher_connection` is :code:`True`,
+  the watcher records nothing in its log about ports to which it failed to attach a watcher.
+
 Watching Specific Systems
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
