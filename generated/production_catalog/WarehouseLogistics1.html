@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="Show Me This Model" href="../../features/productions/debug/show_me_this_model.html"><link rel="prev" title="ChemLab3" href="ChemLab3.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>WarehouseLogistics1 - brom_drake-py 1.2.6 documentation</title>
+        <title>WarehouseLogistics1 - brom_drake-py 1.2.7 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">brom_drake-py 1.2.6 documentation</div></a>
+      <a href="../../index.html"><div class="brand">brom_drake-py 1.2.7 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.6 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.7 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -744,6 +744,178 @@
 <h2>Example<a class="headerlink" href="#example" title="Link to this heading">¶</a></h2>
 <p>There is no example script for this production yet.</p>
 </section>
+<section id="starter-script">
+<h2>Starter script<a class="headerlink" href="#starter-script" title="Link to this heading">¶</a></h2>
+<p>A short, headless script that runs as written with a built-in algorithm. Copy it, then replace the function it marks with your own. Run it with <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">brom_drake.productions.starters.warehouse_logistics1</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""</span>
+<span class="sd">A starter script for the WarehouseLogistics1 production (pick and place).</span>
+
+<span class="sd">A UR10e on a pedestal picks a YCB sugar box out of a tote, carries it to the</span>
+<span class="sd">shelf rack and places it in the placement region, without Meshcat. The grasp</span>
+<span class="sd">comes from a simple top-down grasp selection algorithm, and the arm's moves</span>
+<span class="sd">from brom_drake's built-in RRT-Connect planner. The script stops when the</span>
+<span class="sd">pick-and-place script ends, then prints whether the box was placed.</span>
+
+<span class="sd">To test your own algorithms, replace ``make_planner`` (it must return a</span>
+<span class="sd">function ``(q_start, q_goal, is_colliding) -&gt; plan``) and</span>
+<span class="sd">``make_grasp_selection`` (it must return a grasp selection algorithm) below.</span>
+
+<span class="sd">The first run downloads Drake's models (the YCB objects) from github.com and</span>
+<span class="sd">caches them in ~/.cache/drake.</span>
+<span class="sd">"""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">List</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydrake.all</span><span class="w"> </span><span class="kn">import</span> <span class="n">Box</span><span class="p">,</span> <span class="n">Cylinder</span><span class="p">,</span> <span class="n">RigidTransform</span><span class="p">,</span> <span class="n">RotationMatrix</span><span class="p">,</span> <span class="n">Simulator</span><span class="p">,</span> <span class="n">Sphere</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.all</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">GRIPPER_FINGER_PADS</span><span class="p">,</span>
+    <span class="n">BidirectionalRRTConnectPlanner</span><span class="p">,</span>
+    <span class="n">BidirectionalRRTConnectPlannerConfig</span><span class="p">,</span>
+    <span class="n">GripperType</span><span class="p">,</span>
+    <span class="n">ObjectDescription</span><span class="p">,</span>
+    <span class="n">WarehouseLogistics1</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="c1"># Not exported by brom_drake.all: the sugar box's model URL, and the wrappers</span>
+<span class="c1"># that add a clearance and a tilt limit to a planner's collision check.</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.pick_and_place</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">with_collision_margin</span><span class="p">,</span>
+    <span class="n">with_tilt_limit</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.pick_and_place.warehouse_logistics1</span><span class="w"> </span><span class="kn">import</span> <span class="n">SUGAR_BOX_URL</span>
+
+<span class="c1"># Distance from the gripper's base frame to the center of its open finger pads,</span>
+<span class="c1"># along the gripper's approach (z) axis. The fingers close along the gripper's y axis.</span>
+<span class="n">PAD_DEPTH</span> <span class="o">=</span> <span class="n">GRIPPER_FINGER_PADS</span><span class="p">[</span><span class="n">GripperType</span><span class="o">.</span><span class="n">Robotiq_2f_85</span><span class="p">]</span><span class="o">.</span><span class="n">p_BaseGraspPoint_open</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">make_planner</span><span class="p">(</span><span class="n">production</span><span class="p">:</span> <span class="n">WarehouseLogistics1</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Replace this with your own planner. Return a function</span>
+<span class="sd">    ``(q_start, q_goal, is_colliding) -&gt; plan``; the built-in RRT-Connect</span>
+<span class="sd">    planner below lets the first run pass before you do.</span>
+
+<span class="sd">    The production's collision check only reports overlaps with the scene,</span>
+<span class="sd">    so this planner keeps a 5 mm margin from it (``with_collision_margin``).</span>
+<span class="sd">    It returns the planner for the moves to the pre-grasp and pre-place</span>
+<span class="sd">    configurations, and one for the carry that also keeps the held box</span>
+<span class="sd">    within 5 degrees of upright (``with_tilt_limit``): a tilted box slips</span>
+<span class="sd">    out of the gripper.</span>
+<span class="sd">    """</span>
+    <span class="n">planner</span> <span class="o">=</span> <span class="n">BidirectionalRRTConnectPlanner</span><span class="p">(</span>
+        <span class="n">production</span><span class="o">.</span><span class="n">arm</span><span class="p">,</span>
+        <span class="n">production</span><span class="o">.</span><span class="n">plant</span><span class="p">,</span>
+        <span class="n">production</span><span class="o">.</span><span class="n">scene_graph</span><span class="p">,</span>
+        <span class="n">config</span><span class="o">=</span><span class="n">BidirectionalRRTConnectPlannerConfig</span><span class="p">(</span><span class="n">random_seed</span><span class="o">=</span><span class="mi">23</span><span class="p">),</span>
+    <span class="p">)</span>
+    <span class="n">planning_algorithm</span> <span class="o">=</span> <span class="n">with_collision_margin</span><span class="p">(</span><span class="n">planner</span><span class="o">.</span><span class="n">plan</span><span class="p">,</span> <span class="mf">0.005</span><span class="p">)</span>
+    <span class="n">carry_planning_algorithm</span> <span class="o">=</span> <span class="n">with_collision_margin</span><span class="p">(</span>
+        <span class="n">with_tilt_limit</span><span class="p">(</span><span class="n">planner</span><span class="o">.</span><span class="n">plan</span><span class="p">,</span> <span class="n">production</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">deg2rad</span><span class="p">(</span><span class="mf">5.0</span><span class="p">)),</span> <span class="mf">0.005</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">planning_algorithm</span><span class="p">,</span> <span class="n">carry_planning_algorithm</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_shape_corners</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""The 8 corners of a shape's bounding box, in the shape's frame."""</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">shape</span><span class="p">,</span> <span class="n">Box</span><span class="p">):</span>
+        <span class="n">half</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">shape</span><span class="o">.</span><span class="n">width</span><span class="p">(),</span> <span class="n">shape</span><span class="o">.</span><span class="n">depth</span><span class="p">(),</span> <span class="n">shape</span><span class="o">.</span><span class="n">height</span><span class="p">()])</span> <span class="o">/</span> <span class="mf">2.0</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">shape</span><span class="p">,</span> <span class="n">Cylinder</span><span class="p">):</span>
+        <span class="n">half</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">shape</span><span class="o">.</span><span class="n">radius</span><span class="p">(),</span> <span class="n">shape</span><span class="o">.</span><span class="n">radius</span><span class="p">(),</span> <span class="n">shape</span><span class="o">.</span><span class="n">length</span><span class="p">()</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">])</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">shape</span><span class="p">,</span> <span class="n">Sphere</span><span class="p">):</span>
+        <span class="n">half</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="n">shape</span><span class="o">.</span><span class="n">radius</span><span class="p">())</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unexpected collision shape </span><span class="si">{</span><span class="n">shape</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">signs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">]</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">z</span> <span class="ow">in</span> <span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)])</span>
+    <span class="k">return</span> <span class="n">signs</span> <span class="o">*</span> <span class="n">half</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">make_grasp_selection</span><span class="p">(</span><span class="n">production</span><span class="p">:</span> <span class="n">WarehouseLogistics1</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Replace this with your own grasp selection algorithm. Return a function</span>
+<span class="sd">    that takes the object's ObjectDescription and returns the waypoints of</span>
+<span class="sd">    the gripper's base frame with respect to the object; the last one is the</span>
+<span class="sd">    grasp pose.</span>
+
+<span class="sd">    The one below comes straight down from above (in the world, using the</span>
+<span class="sd">    object's orientation in the tote) and closes across the narrower</span>
+<span class="sd">    horizontal side of the object's bounding box, with the finger pads</span>
+<span class="sd">    2.5 cm below its top.</span>
+<span class="sd">    """</span>
+    <span class="n">R_WorldObject</span> <span class="o">=</span> <span class="n">production</span><span class="o">.</span><span class="n">X_WorldObject</span><span class="o">.</span><span class="n">rotation</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">top_down_grasp</span><span class="p">(</span><span class="n">object_description</span><span class="p">:</span> <span class="n">ObjectDescription</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">RigidTransform</span><span class="p">]:</span>
+        <span class="n">geometry</span> <span class="o">=</span> <span class="n">object_description</span><span class="o">.</span><span class="n">geometry</span>
+        <span class="n">points_Object</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span>
+            <span class="p">[</span>
+                <span class="n">c</span><span class="o">.</span><span class="n">X_ObjectShape</span><span class="o">.</span><span class="n">multiply</span><span class="p">(</span><span class="n">_shape_corners</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span><span class="o">.</span><span class="n">T</span><span class="p">)</span><span class="o">.</span><span class="n">T</span>
+                <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">geometry</span><span class="o">.</span><span class="n">collision_shapes</span>
+            <span class="p">]</span>
+        <span class="p">)</span>
+        <span class="c1"># The bounding box in a frame at the object's origin, with the world's axes</span>
+        <span class="n">points</span> <span class="o">=</span> <span class="p">(</span><span class="n">R_WorldObject</span><span class="o">.</span><span class="n">matrix</span><span class="p">()</span> <span class="o">@</span> <span class="n">points_Object</span><span class="o">.</span><span class="n">T</span><span class="p">)</span><span class="o">.</span><span class="n">T</span>
+        <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="n">points</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">),</span> <span class="n">points</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">center</span> <span class="o">=</span> <span class="p">(</span><span class="n">lo</span> <span class="o">+</span> <span class="n">hi</span><span class="p">)</span> <span class="o">/</span> <span class="mf">2.0</span>
+
+        <span class="c1"># Gripper z (approach) points down, gripper x along the world's -x, and</span>
+        <span class="c1"># the fingers close along gripper y (the world's y). The gripper is</span>
+        <span class="c1"># symmetric, so the yaw turned 180 degrees grasps the same way, but it</span>
+        <span class="c1"># changes the arm's configurations: with the planner above, that yaw</span>
+        <span class="c1"># dropped the sugar box during the carry.</span>
+        <span class="n">R_Gripper</span> <span class="o">=</span> <span class="n">RotationMatrix</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">([</span><span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.0</span><span class="p">]))</span>
+        <span class="k">if</span> <span class="n">hi</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">lo</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="n">hi</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">lo</span><span class="p">[</span><span class="mi">1</span><span class="p">]:</span>
+            <span class="c1"># Close along the world's x axis instead.</span>
+            <span class="n">R_Gripper</span> <span class="o">=</span> <span class="n">RotationMatrix</span><span class="o">.</span><span class="n">MakeZRotation</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">)</span> <span class="o">@</span> <span class="n">R_Gripper</span>
+
+        <span class="c1"># Put the pads near the top of the object (no lower than its middle).</span>
+        <span class="n">p_Pads</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">center</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">center</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="nb">max</span><span class="p">(</span><span class="n">center</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">hi</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">-</span> <span class="mf">0.025</span><span class="p">)])</span>
+        <span class="n">approach</span> <span class="o">=</span> <span class="n">R_Gripper</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+
+        <span class="c1"># Back to the object's frame</span>
+        <span class="n">R_ObjectWorld</span> <span class="o">=</span> <span class="n">R_WorldObject</span><span class="o">.</span><span class="n">inverse</span><span class="p">()</span>
+        <span class="n">R_ObjectGripper</span> <span class="o">=</span> <span class="n">R_ObjectWorld</span> <span class="o">@</span> <span class="n">R_Gripper</span>
+        <span class="n">X_ObjectGrasp</span> <span class="o">=</span> <span class="n">RigidTransform</span><span class="p">(</span>
+            <span class="n">R_ObjectGripper</span><span class="p">,</span> <span class="n">R_ObjectWorld</span> <span class="o">@</span> <span class="p">(</span><span class="n">p_Pads</span> <span class="o">-</span> <span class="n">PAD_DEPTH</span> <span class="o">*</span> <span class="n">approach</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="n">X_ObjectPreGrasp</span> <span class="o">=</span> <span class="n">RigidTransform</span><span class="p">(</span>
+            <span class="n">R_ObjectGripper</span><span class="p">,</span> <span class="n">R_ObjectWorld</span> <span class="o">@</span> <span class="p">(</span><span class="n">p_Pads</span> <span class="o">-</span> <span class="p">(</span><span class="n">PAD_DEPTH</span> <span class="o">+</span> <span class="mf">0.1</span><span class="p">)</span> <span class="o">*</span> <span class="n">approach</span><span class="p">)</span>
+        <span class="p">)</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">X_ObjectPreGrasp</span><span class="p">,</span> <span class="n">X_ObjectGrasp</span><span class="p">]</span>
+
+    <span class="k">return</span> <span class="n">top_down_grasp</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+    <span class="n">production</span> <span class="o">=</span> <span class="n">WarehouseLogistics1</span><span class="p">(</span>
+        <span class="n">path_to_object</span><span class="o">=</span><span class="n">SUGAR_BOX_URL</span><span class="p">,</span>
+        <span class="n">arm</span><span class="o">=</span><span class="s2">"ur10e"</span><span class="p">,</span>
+        <span class="n">meshcat_port_number</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>  <span class="c1"># headless</span>
+    <span class="p">)</span>
+    <span class="n">planning_algorithm</span><span class="p">,</span> <span class="n">carry_planning_algorithm</span> <span class="o">=</span> <span class="n">make_planner</span><span class="p">(</span><span class="n">production</span><span class="p">)</span>
+    <span class="n">diagram</span><span class="p">,</span> <span class="n">diagram_context</span> <span class="o">=</span> <span class="n">production</span><span class="o">.</span><span class="n">easy_cast_and_build</span><span class="p">(</span>
+        <span class="n">planning_algorithm</span><span class="p">,</span>
+        <span class="n">make_grasp_selection</span><span class="p">(</span><span class="n">production</span><span class="p">),</span>
+        <span class="n">with_watcher</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="n">carry_planning_algorithm</span><span class="o">=</span><span class="n">carry_planning_algorithm</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="c1"># Stops when the script ends (kDone with the box at rest, or kFailed)</span>
+    <span class="n">simulator</span> <span class="o">=</span> <span class="n">Simulator</span><span class="p">(</span><span class="n">diagram</span><span class="p">,</span> <span class="n">diagram_context</span><span class="p">)</span>
+    <span class="n">production</span><span class="o">.</span><span class="n">add_termination_monitor</span><span class="p">(</span><span class="n">simulator</span><span class="p">)</span>
+    <span class="n">simulator</span><span class="o">.</span><span class="n">AdvanceTo</span><span class="p">(</span><span class="n">production</span><span class="o">.</span><span class="n">time_limit</span><span class="p">)</span>
+    <span class="n">placement_success</span> <span class="o">=</span> <span class="n">production</span><span class="o">.</span><span class="n">evaluate_placement</span><span class="p">(</span><span class="n">diagram_context</span><span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"placement_success: </span><span class="si">{</span><span class="n">placement_success</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">production</span><span class="o">.</span><span class="n">failed_state</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"The script failed in </span><span class="si">{</span><span class="n">production</span><span class="o">.</span><span class="n">failed_state</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">main</span><span class="p">()</span>
+</pre></div>
+</div>
+</section>
 </section>
 
         </article>
@@ -806,6 +978,7 @@
 <li><a class="reference internal" href="#constructor-arguments">Constructor arguments</a></li>
 <li><a class="reference internal" href="#scenario-fields">Scenario fields</a></li>
 <li><a class="reference internal" href="#example">Example</a></li>
+<li><a class="reference internal" href="#starter-script">Starter script</a></li>
 </ul>
 </li>
 </ul>
@@ -817,7 +990,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=010db75e"></script>
+</div><script src="../../_static/documentation_options.js?v=a5753347"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

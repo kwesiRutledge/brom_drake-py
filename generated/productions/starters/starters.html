@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html"><link rel="next" title="types" href="../types/types.html"><link rel="prev" title="motion_planners" href="../roles/motion_planners/motion_planners.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>starters - brom_drake-py 1.2.6 documentation</title>
+        <title>starters - brom_drake-py 1.2.7 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../index.html"><div class="brand">brom_drake-py 1.2.6 documentation</div></a>
+      <a href="../../../index.html"><div class="brand">brom_drake-py 1.2.7 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.6 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.7 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -690,6 +690,44 @@ in GraspSelection1’s scenario catalog.</p>
 planner below lets the first run pass before you do.</p>
 </dd></dl>
 
+<dl class="py function">
+<dt class="sig sig-object py" id="brom_drake.productions.starters.warehouse_logistics1._shape_corners">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.productions.starters.warehouse_logistics1.</span></span><span class="sig-name descname"><span class="pre">_shape_corners</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">shape</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span></span></span><a class="reference internal" href="../../../_modules/brom_drake/productions/starters/warehouse_logistics1.html#_shape_corners"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.starters.warehouse_logistics1._shape_corners" title="Link to this definition">¶</a></dt>
+<dd><p>The 8 corners of a shape’s bounding box, in the shape’s frame.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="brom_drake.productions.starters.warehouse_logistics1.main">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.productions.starters.warehouse_logistics1.</span></span><span class="sig-name descname"><span class="pre">main</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/productions/starters/warehouse_logistics1.html#main"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.starters.warehouse_logistics1.main" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="brom_drake.productions.starters.warehouse_logistics1.make_grasp_selection">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.productions.starters.warehouse_logistics1.</span></span><span class="sig-name descname"><span class="pre">make_grasp_selection</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">production</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../pick_and_place/pick_and_place.html#brom_drake.productions.pick_and_place.warehouse_logistics1.WarehouseLogistics1" title="brom_drake.productions.pick_and_place.warehouse_logistics1.WarehouseLogistics1"><span class="pre">WarehouseLogistics1</span></a></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/productions/starters/warehouse_logistics1.html#make_grasp_selection"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.starters.warehouse_logistics1.make_grasp_selection" title="Link to this definition">¶</a></dt>
+<dd><p>Replace this with your own grasp selection algorithm. Return a function
+that takes the object’s ObjectDescription and returns the waypoints of
+the gripper’s base frame with respect to the object; the last one is the
+grasp pose.</p>
+<p>The one below comes straight down from above (in the world, using the
+object’s orientation in the tote) and closes across the narrower
+horizontal side of the object’s bounding box, with the finger pads
+2.5 cm below its top.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="brom_drake.productions.starters.warehouse_logistics1.make_planner">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.productions.starters.warehouse_logistics1.</span></span><span class="sig-name descname"><span class="pre">make_planner</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">production</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../pick_and_place/pick_and_place.html#brom_drake.productions.pick_and_place.warehouse_logistics1.WarehouseLogistics1" title="brom_drake.productions.pick_and_place.warehouse_logistics1.WarehouseLogistics1"><span class="pre">WarehouseLogistics1</span></a></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/productions/starters/warehouse_logistics1.html#make_planner"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.starters.warehouse_logistics1.make_planner" title="Link to this definition">¶</a></dt>
+<dd><p>Replace this with your own planner. Return a function
+<code class="docutils literal notranslate"><span class="pre">(q_start,</span> <span class="pre">q_goal,</span> <span class="pre">is_colliding)</span> <span class="pre">-&gt;</span> <span class="pre">plan</span></code>; the built-in RRT-Connect
+planner below lets the first run pass before you do.</p>
+<p>The production’s collision check only reports overlaps with the scene,
+so this planner keeps a 5 mm margin from it (<code class="docutils literal notranslate"><span class="pre">with_collision_margin</span></code>).
+It returns the planner for the moves to the pre-grasp and pre-place
+configurations, and one for the carry that also keeps the held box
+within 5 degrees of upright (<code class="docutils literal notranslate"><span class="pre">with_tilt_limit</span></code>): a tilted box slips
+out of the gripper.</p>
+</dd></dl>
+
 </section>
 <section id="variables">
 <h2>Variables<a class="headerlink" href="#variables" title="Link to this heading">¶</a></h2>
@@ -717,6 +755,46 @@ for k, v in iterable:</p>
 <dt class="sig sig-object py" id="brom_drake.productions.starters.grasp_selection1.PAD_DEPTH">
 <span class="sig-prename descclassname"><span class="pre">brom_drake.productions.starters.grasp_selection1.</span></span><span class="sig-name descname"><span class="pre">PAD_DEPTH</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.13</span></span><a class="headerlink" href="#brom_drake.productions.starters.grasp_selection1.PAD_DEPTH" title="Link to this definition">¶</a></dt>
 <dd><p>Convert a string or number to a floating-point number, if possible.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="brom_drake.productions.starters.warehouse_logistics1.GRIPPER_FINGER_PADS">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.productions.starters.warehouse_logistics1.</span></span><span class="sig-name descname"><span class="pre">GRIPPER_FINGER_PADS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{GripperType.Robotiq_2f_85:</span> <span class="pre">GripperFingerPads(base_link='robotiq_arg2f_base_link',</span> <span class="pre">pad_bodies=('left_inner_finger_pad',</span> <span class="pre">'right_inner_finger_pad'),</span> <span class="pre">p_BaseGraspPoint_open=(0.0,</span> <span class="pre">0.0,</span> <span class="pre">0.13),</span> <span class="pre">closing_axis='y')}</span></span><a class="headerlink" href="#brom_drake.productions.starters.warehouse_logistics1.GRIPPER_FINGER_PADS" title="Link to this definition">¶</a></dt>
+<dd><p>dict() -&gt; new empty dictionary
+dict(mapping) -&gt; new dictionary initialized from a mapping object’s</p>
+<blockquote>
+<div><p>(key, value) pairs</p>
+</div></blockquote>
+<dl>
+<dt>dict(iterable) -&gt; new dictionary initialized as if via:</dt><dd><p>d = {}
+for k, v in iterable:</p>
+<blockquote>
+<div><p>d[k] = v</p>
+</div></blockquote>
+</dd>
+<dt>dict(<a href="#id3"><span class="problematic" id="id4">**</span></a>kwargs) -&gt; new dictionary initialized with the name=value pairs</dt><dd><p>in the keyword argument list.  For example:  dict(one=1, two=2)</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="brom_drake.productions.starters.warehouse_logistics1.PAD_DEPTH">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.productions.starters.warehouse_logistics1.</span></span><span class="sig-name descname"><span class="pre">PAD_DEPTH</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.13</span></span><a class="headerlink" href="#brom_drake.productions.starters.warehouse_logistics1.PAD_DEPTH" title="Link to this definition">¶</a></dt>
+<dd><p>Convert a string or number to a floating-point number, if possible.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="brom_drake.productions.starters.warehouse_logistics1.SUGAR_BOX_URL">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.productions.starters.warehouse_logistics1.</span></span><span class="sig-name descname"><span class="pre">SUGAR_BOX_URL</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'package://drake_models/ycb/004_sugar_box.sdf'</span></span><a class="headerlink" href="#brom_drake.productions.starters.warehouse_logistics1.SUGAR_BOX_URL" title="Link to this definition">¶</a></dt>
+<dd><p>str(object=’’) -&gt; str
+str(bytes_or_buffer[, encoding[, errors]]) -&gt; str</p>
+<p>Create a new string object from the given object. If encoding or
+errors is specified, then the object must expose a data buffer
+that will be decoded using the given encoding and error handler.
+Otherwise, returns the result of object.__str__() (if defined)
+or repr(object).
+encoding defaults to ‘utf-8’.
+errors defaults to ‘strict’.</p>
 </dd></dl>
 
 </section>
@@ -792,11 +870,18 @@ for k, v in iterable:</p>
 <li><a class="reference internal" href="#brom_drake.productions.starters.grasp_selection1.top_down_grasp"><code class="docutils literal notranslate"><span class="pre">top_down_grasp()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.starters.shelf_planning1.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.starters.shelf_planning1.make_planner"><code class="docutils literal notranslate"><span class="pre">make_planner()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.starters.warehouse_logistics1._shape_corners"><code class="docutils literal notranslate"><span class="pre">_shape_corners()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.starters.warehouse_logistics1.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.starters.warehouse_logistics1.make_grasp_selection"><code class="docutils literal notranslate"><span class="pre">make_grasp_selection()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.starters.warehouse_logistics1.make_planner"><code class="docutils literal notranslate"><span class="pre">make_planner()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#variables">Variables</a><ul>
 <li><a class="reference internal" href="#brom_drake.productions.starters.grasp_selection1.GRIPPER_FINGER_PADS"><code class="docutils literal notranslate"><span class="pre">GRIPPER_FINGER_PADS</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.starters.grasp_selection1.PAD_DEPTH"><code class="docutils literal notranslate"><span class="pre">PAD_DEPTH</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.starters.warehouse_logistics1.GRIPPER_FINGER_PADS"><code class="docutils literal notranslate"><span class="pre">GRIPPER_FINGER_PADS</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.starters.warehouse_logistics1.PAD_DEPTH"><code class="docutils literal notranslate"><span class="pre">PAD_DEPTH</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.starters.warehouse_logistics1.SUGAR_BOX_URL"><code class="docutils literal notranslate"><span class="pre">SUGAR_BOX_URL</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -810,7 +895,7 @@ for k, v in iterable:</p>
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=010db75e"></script>
+</div><script src="../../../_static/documentation_options.js?v=a5753347"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

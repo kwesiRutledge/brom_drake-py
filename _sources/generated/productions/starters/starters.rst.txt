@@ -27,10 +27,17 @@ Functions
 .. autofunction:: brom_drake.productions.starters.grasp_selection1.top_down_grasp
 .. autofunction:: brom_drake.productions.starters.shelf_planning1.main
 .. autofunction:: brom_drake.productions.starters.shelf_planning1.make_planner
+.. autofunction:: brom_drake.productions.starters.warehouse_logistics1._shape_corners
+.. autofunction:: brom_drake.productions.starters.warehouse_logistics1.main
+.. autofunction:: brom_drake.productions.starters.warehouse_logistics1.make_grasp_selection
+.. autofunction:: brom_drake.productions.starters.warehouse_logistics1.make_planner
 
 Variables
 ---------
 
 .. autodata:: brom_drake.productions.starters.grasp_selection1.GRIPPER_FINGER_PADS
 .. autodata:: brom_drake.productions.starters.grasp_selection1.PAD_DEPTH
+.. autodata:: brom_drake.productions.starters.warehouse_logistics1.GRIPPER_FINGER_PADS
+.. autodata:: brom_drake.productions.starters.warehouse_logistics1.PAD_DEPTH
+.. autodata:: brom_drake.productions.starters.warehouse_logistics1.SUGAR_BOX_URL
 

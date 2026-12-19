@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../genindex.html"><link rel="search" title="Search" href="../search.html"><link rel="next" title="“Drakeify”-My-URDF" href="drakeify_my_urdf.html"><link rel="prev" title="Features" href="index.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>DiagramWatcher - brom_drake-py 1.2.6 documentation</title>
+        <title>DiagramWatcher - brom_drake-py 1.2.7 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../index.html"><div class="brand">brom_drake-py 1.2.6 documentation</div></a>
+      <a href="../index.html"><div class="brand">brom_drake-py 1.2.7 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.6 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.7 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -755,6 +755,40 @@ If a port produces several logged components (such as a list of values), the com
 to these paths, after the port name (for example, <code class="code docutils literal notranslate"><span class="pre">system_zoh/port_y/&lt;component&gt;/...</span></code>).
 Characters before the last <code class="docutils literal notranslate"><span class="pre">/</span></code> in a system name are dropped, and spaces become underscores.</p>
 </section>
+<section id="turning-plots-or-raw-data-off">
+<h3>Turning Plots or Raw Data Off<a class="headerlink" href="#turning-plots-or-raw-data-off" title="Link to this heading">¶</a></h3>
+<p>For more control than the keyword arguments give you, pass a
+<a class="reference internal" href="../generated/watchers/diagram_watcher/diagram_watcher.html#brom_drake.watchers.diagram_watcher.diagram_watcher_options.DiagramWatcherOptions" title="brom_drake.watchers.diagram_watcher.diagram_watcher_options.DiagramWatcherOptions"><code class="xref py py-class docutils literal notranslate"><span class="pre">DiagramWatcherOptions</span></code></a>
+as <code class="code docutils literal notranslate"><span class="pre">options</span></code> to <a class="reference internal" href="../generated/watchers/diagram_watcher/diagram_watcher.html#brom_drake.watchers.diagram_watcher.add_watcher.add_watcher_and_build" title="brom_drake.watchers.diagram_watcher.add_watcher.add_watcher_and_build"><code class="xref py py-func docutils literal notranslate"><span class="pre">add_watcher_and_build()</span></code></a>
+(or <a class="reference internal" href="../generated/watchers/diagram_watcher/diagram_watcher.html#brom_drake.watchers.diagram_watcher.add_watcher.add_watcher" title="brom_drake.watchers.diagram_watcher.add_watcher.add_watcher"><code class="xref py py-func docutils literal notranslate"><span class="pre">add_watcher()</span></code></a>).
+When <code class="code docutils literal notranslate"><span class="pre">options</span></code> is given, it replaces <code class="code docutils literal notranslate"><span class="pre">plot_arrangement</span></code>, <code class="code docutils literal notranslate"><span class="pre">figure_naming_convention</span></code> and <code class="code docutils literal notranslate"><span class="pre">file_format</span></code>
+(those arguments are only used to build a default set of options), although an explicit <code class="code docutils literal notranslate"><span class="pre">watcher_dir</span></code> still overrides
+<code class="code docutils literal notranslate"><span class="pre">options.base_directory</span></code>.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.watchers.diagram_watcher</span><span class="w"> </span><span class="kn">import</span> <span class="n">DiagramWatcherOptions</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.watchers.port_watcher.port_watcher_options</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">PortWatcherPlottingOptions</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="c1"># Keep the raw data, but skip the plots</span>
+<span class="n">options</span> <span class="o">=</span> <span class="n">DiagramWatcherOptions</span><span class="p">(</span>
+    <span class="n">plotting_options</span><span class="o">=</span><span class="n">PortWatcherPlottingOptions</span><span class="p">(</span><span class="n">save_to_file</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+<span class="p">)</span>
+<span class="n">watcher</span><span class="p">,</span> <span class="n">diagram</span><span class="p">,</span> <span class="n">diagram_context</span> <span class="o">=</span> <span class="n">add_watcher_and_build</span><span class="p">(</span><span class="n">builder</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The fields of <a class="reference internal" href="../generated/watchers/diagram_watcher/diagram_watcher.html#brom_drake.watchers.diagram_watcher.diagram_watcher_options.DiagramWatcherOptions" title="brom_drake.watchers.diagram_watcher.diagram_watcher_options.DiagramWatcherOptions"><code class="xref py py-class docutils literal notranslate"><span class="pre">DiagramWatcherOptions</span></code></a> are:</p>
+<ul class="simple">
+<li><p><code class="code docutils literal notranslate"><span class="pre">base_directory</span></code>: the parent directory described in <a class="reference internal" href="#diagram-watcher-output-location"><span class="std std-ref">Where the Watcher Saves Its Output</span></a>.</p></li>
+<li><p><code class="code docutils literal notranslate"><span class="pre">plotting_options</span></code>: a <code class="code docutils literal notranslate"><span class="pre">PortWatcherPlottingOptions</span></code> with <code class="code docutils literal notranslate"><span class="pre">plot_arrangement</span></code>,
+<code class="code docutils literal notranslate"><span class="pre">figure_naming_convention</span></code>, <code class="code docutils literal notranslate"><span class="pre">file_format</span></code> (default <code class="code docutils literal notranslate"><span class="pre">&quot;png&quot;</span></code>), <code class="code docutils literal notranslate"><span class="pre">plot_dpi</span></code> (default <code class="code docutils literal notranslate"><span class="pre">300</span></code>)
+and <code class="code docutils literal notranslate"><span class="pre">save_to_file</span></code> (default <code class="code docutils literal notranslate"><span class="pre">True</span></code>). With <code class="code docutils literal notranslate"><span class="pre">save_to_file=False</span></code>, no plots are saved,
+but the raw data still is.</p></li>
+<li><p><code class="code docutils literal notranslate"><span class="pre">raw_data_options</span></code>: a <code class="code docutils literal notranslate"><span class="pre">PortWatcherRawDataOptions</span></code>. With its <code class="code docutils literal notranslate"><span class="pre">save_to_file</span></code> set to <code class="code docutils literal notranslate"><span class="pre">False</span></code>,
+the raw data is not saved.</p></li>
+<li><p><code class="code docutils literal notranslate"><span class="pre">hide_messages</span></code>: a <code class="code docutils literal notranslate"><span class="pre">SuppressDiagramWatcherRules</span></code>. If its <code class="code docutils literal notranslate"><span class="pre">during_port_watcher_connection</span></code> is <code class="code docutils literal notranslate"><span class="pre">True</span></code>,
+the watcher records nothing in its log about ports to which it failed to attach a watcher.</p></li>
+</ul>
+</section>
 <section id="watching-specific-systems">
 <h3>Watching Specific Systems<a class="headerlink" href="#watching-specific-systems" title="Link to this heading">¶</a></h3>
 <p>If you only want to watch a specific system, then you can do so by passing in information to the “targets” argument:</p>
@@ -848,6 +882,7 @@ so they will not have plots or raw data.</p>
 <li><a class="reference internal" href="#easily-log-your-diagram-s-signals">Easily Log Your Diagram’s Signals</a></li>
 <li><a class="reference internal" href="#where-the-watcher-saves-its-output">Where the Watcher Saves Its Output</a></li>
 <li><a class="reference internal" href="#file-names-inside-the-output-directory">File Names Inside the Output Directory</a></li>
+<li><a class="reference internal" href="#turning-plots-or-raw-data-off">Turning Plots or Raw Data Off</a></li>
 <li><a class="reference internal" href="#watching-specific-systems">Watching Specific Systems</a></li>
 <li><a class="reference internal" href="#systems-that-are-never-watched">Systems that are never watched</a></li>
 </ul>
@@ -863,7 +898,7 @@ so they will not have plots or raw data.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=010db75e"></script>
+</div><script src="../_static/documentation_options.js?v=a5753347"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

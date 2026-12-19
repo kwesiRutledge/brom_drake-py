@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../../genindex.html"><link rel="search" title="Search" href="../../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.motion_planning.systems.open_loop_dispensers.open_loop_plan_dispenser - brom_drake-py 1.2.6 documentation</title>
+        <title>brom_drake.motion_planning.systems.open_loop_dispensers.open_loop_plan_dispenser - brom_drake-py 1.2.7 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.2.6 documentation</div></a>
+      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.2.7 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.6 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.7 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -641,6 +641,26 @@
 <span class="sd">        expressed as a numpy array.</span>
 <span class="sd">    - plan_is_set is an AbstractOutputPort whose value is a StateOfPlanInMemory.</span>
 
+<span class="sd">    **Behavior**</span>
+
+<span class="sd">    - While plan_ready is False (or unconnected), or no plan is connected, point_in_plan</span>
+<span class="sd">      holds the first row of the plan. If there is no plan to hold, it is the zero vector.</span>
+<span class="sd">    - Once plan_ready is True, the time of that evaluation becomes the start of the plan.</span>
+<span class="sd">      Consecutive rows are joined by straight lines (a first-order hold) in configuration</span>
+<span class="sd">      space, and the time spent on each segment is the Euclidean distance between its rows</span>
+<span class="sd">      divided by speed. Rows that repeat the previous row are skipped.</span>
+<span class="sd">    - Before the start time, point_in_plan is the first row of the plan; after the last</span>
+<span class="sd">      row has been reached, it holds the last row. A plan with a single row is held.</span>
+<span class="sd">    - The plan is latched when plan_ready first becomes True; later changes to the</span>
+<span class="sd">      plan input are not picked up.</span>
+
+<span class="sd">    :param n_dof: Number of degrees of freedom n (the length of each row of the plan and</span>
+<span class="sd">        of point_in_plan).</span>
+<span class="sd">    :type n_dof: int</span>
+<span class="sd">    :param speed: Rate at which the plan is traversed, in units of configuration-space</span>
+<span class="sd">        distance (the 2-norm of the difference between rows) per second of simulation time.</span>
+<span class="sd">        It must be positive.</span>
+<span class="sd">    :type speed: float</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
@@ -850,7 +870,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=010db75e"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=a5753347"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>
