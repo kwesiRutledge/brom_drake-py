@@ -555,6 +555,7 @@ for _info in (
         arms=(ArmChoice.kUR10e,) + _KINOVA_GEN3,
         hardware="Any arm in ArmChoice, on the same pedestal.",
         status=ProductionStatus.kExperimental,
+        starter="warehouse_logistics1.py",
         notes=(
             "Plans and runs the whole task (grasp, carry, place) and reports "
             "placement_success; tested with a top-down grasp of the sugar box. "
