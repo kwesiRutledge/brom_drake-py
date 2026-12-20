@@ -1,5 +1,6 @@
 import ast
 import importlib
+import inspect
 import json
 import unittest
 from importlib import resources as impresources
@@ -324,6 +325,50 @@ class ProductionCatalogStarterTest(unittest.TestCase):
                 self.assertEqual(len(ports), 1)
                 self.assertIsInstance(ports[0].value, ast.Constant)
                 self.assertIsNone(ports[0].value.value)
+
+    def test_starters_build_with_watcher1(self):
+        for info in self.starters():
+            with self.subTest(name=info.name):
+                tree = ast.parse(info.starter_text())
+                calls = [
+                    node
+                    for node in ast.walk(tree)
+                    if isinstance(node, ast.Call)
+                    and isinstance(node.func, ast.Attribute)
+                    and node.func.attr == "easy_cast_and_build"
+                ]
+                self.assertTrue(calls)
+                parameters = list(
+                    inspect.signature(info.production_class.easy_cast_and_build)
+                    .parameters.values()
+                )
+                watcher = next(p for p in parameters if p.name == "with_watcher")
+                positional = [
+                    p
+                    for p in parameters
+                    if p.name != "self"
+                    and p.kind
+                    in (
+                        inspect.Parameter.POSITIONAL_ONLY,
+                        inspect.Parameter.POSITIONAL_OR_KEYWORD,
+                    )
+                ]
+                for call in calls:
+                    self.assertFalse(
+                        any(isinstance(arg, ast.Starred) for arg in call.args)
+                    )
+                    self.assertFalse(any(k.arg is None for k in call.keywords))
+                    values = [k.value for k in call.keywords if k.arg == "with_watcher"]
+                    if watcher in positional and len(call.args) > positional.index(
+                        watcher
+                    ):
+                        values.append(call.args[positional.index(watcher)])
+                    if values:
+                        self.assertEqual(len(values), 1)
+                        self.assertIsInstance(values[0], ast.Constant)
+                        self.assertIs(values[0].value, True)
+                    else:
+                        self.assertIs(watcher.default, True)
 
 
 if __name__ == "__main__":
