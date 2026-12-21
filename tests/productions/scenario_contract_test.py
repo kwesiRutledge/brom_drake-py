@@ -123,6 +123,36 @@ class ScenarioContractTest(unittest.TestCase):
                         continue
                     self.assertEqual(field["default"], expected)
 
+    def test_subjects1(self):
+        """
+        Description
+        -----------
+        What each field changes, which callers use to vary only the robot or
+        only the manipulated object. Every field not listed is part of the
+        environment, so add a new robot or object field here.
+        """
+        robot = {
+            "arm",
+            "start_configuration",
+            "start_pose",
+            "goal_configuration",
+            "goal_pose",
+            "pedestal_position",
+            "pedestal_yaw",
+            "grasp_gripper_command",
+        }
+        manipulated_object = {"path_to_object", "X_WorldObject"}
+        for production in self.productions:
+            for field in production.Scenario.schema()["fields"]:
+                with self.subTest(production=production.__name__, field=field["name"]):
+                    if field["name"] in robot:
+                        expected = "robot"
+                    elif field["name"] in manipulated_object:
+                        expected = "object"
+                    else:
+                        expected = "environment"
+                    self.assertEqual(field["subject"], expected)
+
 
 if __name__ == "__main__":
     unittest.main()

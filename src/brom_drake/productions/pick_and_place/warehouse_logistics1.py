@@ -323,6 +323,7 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             ARM_CHOICES,
             "ur10e",
             description="Which arm is mounted on the pedestal.",
+            subject="robot",
         )
         start_configuration: list = param(
             VectorParam(None, -2.0 * np.pi, 2.0 * np.pi, "rad"),
@@ -344,11 +345,13 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
                 "Center of the pedestal's top, where the arm's base is welded "
                 "(None: [0.0, 0.0, 0.70])."
             ),
+            subject="robot",
         )
         pedestal_yaw: float = param(
             FloatParam(-np.pi, np.pi, "rad"),
             0.0,
             description="Rotation of the pedestal about world z.",
+            subject="robot",
         )
         path_to_object: str = param(
             ChoiceParam(WAREHOUSE_OBJECT_URLS),
@@ -356,6 +359,7 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
                 "The object to move. A required constructor argument, so None "
                 "keeps the object in the caller's script."
             ),
+            subject="object",
         )
         X_WorldObject: dict = param(
             PoseParam(xyz_min=(-1.0, -1.0, 0.0), xyz_max=(1.0, 1.0, 2.0)),
@@ -363,6 +367,7 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
                 "Pose of the object at the start, inside the tote (None: "
                 "centered in the tote, resting on its floor)."
             ),
+            subject="object",
         )
         placement_center: list = param(
             VectorParam(3, (-1.0, 0.0, 0.3), (1.0, 1.0, 1.7), "m"),
@@ -399,6 +404,7 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
                 "Gripper command that closes the gripper on the object, from 0 "
                 "(open) to 1 (closed) (None: 0.7)."
             ),
+            subject="robot",
         )
 
         @classmethod

@@ -566,6 +566,7 @@ class ScenarioSchemaTest(unittest.TestCase):
                 "default": 0.1,
                 "units": "m",
                 "description": "",
+                "subject": "environment",
                 "min": 0.05,
                 "max": 0.5,
             },
@@ -580,6 +581,36 @@ class ScenarioSchemaTest(unittest.TestCase):
         self.assertEqual(pose["orientation_keys"], ["rpy", "wxyz"])
         self.assertEqual(pose["xyz_min"], [-1.0, -1.0, 0.0])
         self.assertEqual(pose["rpy_max"], [math.pi] * 3)
+
+    def test_subject_is_included_and_inherited1(self):
+        """
+        Description
+        -----------
+        A re-declared field keeps its parent's subject unless it gives one,
+        and a field nobody tagged is part of the environment.
+        """
+
+        @dataclass
+        class Parent(Scenario):
+            start: float = param(FloatParam(0.0, 1.0), subject="robot")
+            item: float = param(FloatParam(0.0, 1.0), subject="robot")
+            table: float = param(FloatParam(0.0, 1.0))
+
+        @dataclass
+        class Child(Parent):
+            start: float = param(FloatParam(0.0, 0.5))
+            item: float = param(FloatParam(0.0, 0.5), subject="object")
+
+        self.assertEqual(
+            {f["name"]: f["subject"] for f in Child.schema()["fields"]},
+            {"start": "robot", "item": "object", "table": "environment"},
+        )
+        self.assertEqual(Parent.subject_of("item"), "robot")
+
+    def test_unknown_subject_is_refused1(self):
+        with self.assertRaises(ValueError) as ctx:
+            param(FloatParam(0.0, 1.0), subject="gripper")
+        self.assertIn("'robot', 'object', 'environment'", str(ctx.exception))
 
     def test_description_is_included1(self):
         @dataclass

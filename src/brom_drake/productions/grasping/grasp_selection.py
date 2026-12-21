@@ -326,6 +326,7 @@ class GraspSelection1(BasicGraspingDebuggingProduction):
                 "Object to grasp, from Drake's YCB models (None: the script's own "
                 "object)."
             ),
+            subject="object",
         )
         grasp_gripper_command: list = param(
             VectorParam(1, (0.0,), (1.0,), ""),
@@ -334,6 +335,7 @@ class GraspSelection1(BasicGraspingDebuggingProduction):
                 "larger values close the gripper further (None: the script's own "
                 "command)."
             ),
+            subject="robot",
         )
 
     def __init__(
