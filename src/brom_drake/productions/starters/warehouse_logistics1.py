@@ -147,7 +147,7 @@ def main():
     diagram, diagram_context = production.easy_cast_and_build(
         planning_algorithm,
         make_grasp_selection(production),
-        with_watcher=False,
+        with_watcher=True,
         carry_planning_algorithm=carry_planning_algorithm,
     )
 
