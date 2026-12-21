@@ -339,8 +339,9 @@ class ProductionCatalogStarterTest(unittest.TestCase):
                 ]
                 self.assertTrue(calls)
                 parameters = list(
-                    inspect.signature(info.production_class.easy_cast_and_build)
-                    .parameters.values()
+                    inspect.signature(
+                        info.production_class.easy_cast_and_build
+                    ).parameters.values()
                 )
                 watcher = next(p for p in parameters if p.name == "with_watcher")
                 positional = [
