@@ -50,8 +50,11 @@ Variables
 .. autodata:: brom_drake.productions.types.base.scenario._ANGLE_TOLERANCE
 .. autodata:: brom_drake.productions.types.base.scenario.ANGLE_NAMES
 .. autodata:: brom_drake.productions.types.base.scenario.CHOICE_ID_PATTERN
+.. autodata:: brom_drake.productions.types.base.scenario.DEFAULT_SUBJECT
 .. autodata:: brom_drake.productions.types.base.scenario.PARAM_METADATA_KEY
 .. autodata:: brom_drake.productions.types.base.scenario.POSE_CONVENTION_DOCS_URL
 .. autodata:: brom_drake.productions.types.base.scenario.QUATERNION_NORM_TOLERANCE
 .. autodata:: brom_drake.productions.types.base.scenario.SCENARIO_DOCS_URL
+.. autodata:: brom_drake.productions.types.base.scenario.SCENARIO_SUBJECTS
+.. autodata:: brom_drake.productions.types.base.scenario.SUBJECT_METADATA_KEY
 

@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../../../genindex.html"><link rel="search" title="Search" href="../../../../search.html"><link rel="next" title="debug" href="../debug/debug.html"><link rel="prev" title="types" href="../types.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>base - brom_drake-py 1.2.7 documentation</title>
+        <title>base - brom_drake-py 1.2.8 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.7 documentation</div></a>
+      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.2.8 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.7 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.8 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -1035,11 +1035,21 @@ class is declared correctly (raises <code class="docutils literal notranslate"><
 <dt>schema: dict</dt><dd><p><code class="docutils literal notranslate"><span class="pre">{&quot;fields&quot;:</span> <span class="pre">[...],</span> <span class="pre">&quot;mutually_exclusive&quot;:</span> <span class="pre">[[...],</span> <span class="pre">...]}</span></code>, with one
 entry per field: <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">kind</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;float&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;vector&quot;</span></code>,
 <code class="docutils literal notranslate"><span class="pre">&quot;pose&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;choice&quot;</span></code>), <code class="docutils literal notranslate"><span class="pre">default</span></code>, <code class="docutils literal notranslate"><span class="pre">units</span></code>,
-<code class="docutils literal notranslate"><span class="pre">description</span></code> and the kind’s bounds (<code class="docutils literal notranslate"><span class="pre">min</span></code>/<code class="docutils literal notranslate"><span class="pre">max</span></code>, plus
+<code class="docutils literal notranslate"><span class="pre">description</span></code>, <code class="docutils literal notranslate"><span class="pre">subject</span></code> (see <a class="reference internal" href="#brom_drake.productions.types.base.scenario.Scenario.subject_of" title="brom_drake.productions.types.base.scenario.Scenario.subject_of"><code class="xref py py-meth docutils literal notranslate"><span class="pre">subject_of()</span></code></a>) and the kind’s bounds (<code class="docutils literal notranslate"><span class="pre">min</span></code>/<code class="docutils literal notranslate"><span class="pre">max</span></code>, plus
 <code class="docutils literal notranslate"><span class="pre">length</span></code> for a vector; <code class="docutils literal notranslate"><span class="pre">xyz_min</span></code>/<code class="docutils literal notranslate"><span class="pre">xyz_max</span></code>/<code class="docutils literal notranslate"><span class="pre">rpy_min</span></code>/
 <code class="docutils literal notranslate"><span class="pre">rpy_max</span></code> for a pose; <code class="docutils literal notranslate"><span class="pre">choices</span></code>, the sorted IDs, for a choice).</p>
 </dd>
 </dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.productions.types.base.scenario.Scenario.subject_of">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">subject_of</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">str</span></span></span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/base/scenario.html#Scenario.subject_of"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.base.scenario.Scenario.subject_of" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>What the field <code class="docutils literal notranslate"><span class="pre">name</span></code> changes: <code class="docutils literal notranslate"><span class="pre">&quot;robot&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;object&quot;</span></code> or
+<code class="docutils literal notranslate"><span class="pre">&quot;environment&quot;</span></code>. It is the subject given to <a class="reference internal" href="#brom_drake.productions.types.base.scenario.param" title="brom_drake.productions.types.base.scenario.param"><code class="xref py py-func docutils literal notranslate"><span class="pre">param()</span></code></a> by this
+class or the nearest parent that gives one, so re-declaring a field to
+narrow its range keeps its subject.</p>
 </dd></dl>
 
 <dl class="py method">
@@ -1183,7 +1193,7 @@ range into [-pi, pi] when it stays one interval, or say that it cannot.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="brom_drake.productions.types.base.scenario.param">
-<span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.base.scenario.</span></span><span class="sig-name descname"><span class="pre">param</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spec</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#brom_drake.productions.types.base.scenario.FloatParam" title="brom_drake.productions.types.base.scenario.FloatParam"><span class="pre">FloatParam</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#brom_drake.productions.types.base.scenario.VectorParam" title="brom_drake.productions.types.base.scenario.VectorParam"><span class="pre">VectorParam</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#brom_drake.productions.types.base.scenario.PoseParam" title="brom_drake.productions.types.base.scenario.PoseParam"><span class="pre">PoseParam</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#brom_drake.productions.types.base.scenario.ChoiceParam" title="brom_drake.productions.types.base.scenario.ChoiceParam"><span class="pre">ChoiceParam</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">default</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">description</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Any</span></span></span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/base/scenario.html#param"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.base.scenario.param" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.base.scenario.</span></span><span class="sig-name descname"><span class="pre">param</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">spec</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#brom_drake.productions.types.base.scenario.FloatParam" title="brom_drake.productions.types.base.scenario.FloatParam"><span class="pre">FloatParam</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#brom_drake.productions.types.base.scenario.VectorParam" title="brom_drake.productions.types.base.scenario.VectorParam"><span class="pre">VectorParam</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#brom_drake.productions.types.base.scenario.PoseParam" title="brom_drake.productions.types.base.scenario.PoseParam"><span class="pre">PoseParam</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="#brom_drake.productions.types.base.scenario.ChoiceParam" title="brom_drake.productions.types.base.scenario.ChoiceParam"><span class="pre">ChoiceParam</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">default</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">description</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subject</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Any</span></span></span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/base/scenario.html#param"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.base.scenario.param" title="Link to this definition">¶</a></dt>
 <dd><p><em>Description</em></p>
 <p>Declare a <code class="docutils literal notranslate"><span class="pre">Scenario</span></code> field. Use it as the field’s default value:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nd">@dataclass</span>
@@ -1200,6 +1210,11 @@ format. <code class="docutils literal notranslate"><span class="pre">None</span>
 own default”.</p>
 </dd>
 <dt>description: str, optional</dt><dd><p>A short human-readable description, included in <a class="reference internal" href="#brom_drake.productions.types.base.scenario.Scenario.schema" title="brom_drake.productions.types.base.scenario.Scenario.schema"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Scenario.schema()</span></code></a>.</p>
+</dd>
+<dt>subject: str, optional</dt><dd><p>What the field changes: <code class="docutils literal notranslate"><span class="pre">&quot;robot&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;object&quot;</span></code> (the object the robot
+manipulates) or <code class="docutils literal notranslate"><span class="pre">&quot;environment&quot;</span></code> (everything else). A field that
+re-declares a parent Scenario’s field keeps the parent’s subject unless
+it gives its own. Otherwise the default is <code class="docutils literal notranslate"><span class="pre">&quot;environment&quot;</span></code>.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1225,6 +1240,20 @@ If iterable is specified the tuple is initialized from iterable’s items.</p>
 <dl class="py data">
 <dt class="sig sig-object py" id="brom_drake.productions.types.base.scenario.CHOICE_ID_PATTERN">
 <span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.base.scenario.</span></span><span class="sig-name descname"><span class="pre">CHOICE_ID_PATTERN</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'^[a-z0-9][a-z0-9_]{0,63}$'</span></span><a class="headerlink" href="#brom_drake.productions.types.base.scenario.CHOICE_ID_PATTERN" title="Link to this definition">¶</a></dt>
+<dd><p>str(object=’’) -&gt; str
+str(bytes_or_buffer[, encoding[, errors]]) -&gt; str</p>
+<p>Create a new string object from the given object. If encoding or
+errors is specified, then the object must expose a data buffer
+that will be decoded using the given encoding and error handler.
+Otherwise, returns the result of object.__str__() (if defined)
+or repr(object).
+encoding defaults to ‘utf-8’.
+errors defaults to ‘strict’.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="brom_drake.productions.types.base.scenario.DEFAULT_SUBJECT">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.base.scenario.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_SUBJECT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'environment'</span></span><a class="headerlink" href="#brom_drake.productions.types.base.scenario.DEFAULT_SUBJECT" title="Link to this definition">¶</a></dt>
 <dd><p>str(object=’’) -&gt; str
 str(bytes_or_buffer[, encoding[, errors]]) -&gt; str</p>
 <p>Create a new string object from the given object. If encoding or
@@ -1273,6 +1302,29 @@ errors defaults to ‘strict’.</p>
 <dl class="py data">
 <dt class="sig sig-object py" id="brom_drake.productions.types.base.scenario.SCENARIO_DOCS_URL">
 <span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.base.scenario.</span></span><span class="sig-name descname"><span class="pre">SCENARIO_DOCS_URL</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'https://kwesirutledge.github.io/brom_drake-py/features/productions/scenarios.html'</span></span><a class="headerlink" href="#brom_drake.productions.types.base.scenario.SCENARIO_DOCS_URL" title="Link to this definition">¶</a></dt>
+<dd><p>str(object=’’) -&gt; str
+str(bytes_or_buffer[, encoding[, errors]]) -&gt; str</p>
+<p>Create a new string object from the given object. If encoding or
+errors is specified, then the object must expose a data buffer
+that will be decoded using the given encoding and error handler.
+Otherwise, returns the result of object.__str__() (if defined)
+or repr(object).
+encoding defaults to ‘utf-8’.
+errors defaults to ‘strict’.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="brom_drake.productions.types.base.scenario.SCENARIO_SUBJECTS">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.base.scenario.</span></span><span class="sig-name descname"><span class="pre">SCENARIO_SUBJECTS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('robot',</span> <span class="pre">'object',</span> <span class="pre">'environment')</span></span><a class="headerlink" href="#brom_drake.productions.types.base.scenario.SCENARIO_SUBJECTS" title="Link to this definition">¶</a></dt>
+<dd><p>Built-in immutable sequence.</p>
+<p>If no argument is given, the constructor returns an empty tuple.
+If iterable is specified the tuple is initialized from iterable’s items.</p>
+<p>If the argument is a tuple, the return value is the same object.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="brom_drake.productions.types.base.scenario.SUBJECT_METADATA_KEY">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.base.scenario.</span></span><span class="sig-name descname"><span class="pre">SUBJECT_METADATA_KEY</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'brom_subject'</span></span><a class="headerlink" href="#brom_drake.productions.types.base.scenario.SUBJECT_METADATA_KEY" title="Link to this definition">¶</a></dt>
 <dd><p>str(object=’’) -&gt; str
 str(bytes_or_buffer[, encoding[, errors]]) -&gt; str</p>
 <p>Create a new string object from the given object. If encoding or
@@ -1379,6 +1431,7 @@ errors defaults to ‘strict’.</p>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.Scenario.constructor_kwargs"><code class="docutils literal notranslate"><span class="pre">Scenario.constructor_kwargs()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.Scenario.param_fields"><code class="docutils literal notranslate"><span class="pre">Scenario.param_fields()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.Scenario.schema"><code class="docutils literal notranslate"><span class="pre">Scenario.schema()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.Scenario.subject_of"><code class="docutils literal notranslate"><span class="pre">Scenario.subject_of()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.Scenario.validate"><code class="docutils literal notranslate"><span class="pre">Scenario.validate()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.Scenario.values_with_defaults"><code class="docutils literal notranslate"><span class="pre">Scenario.values_with_defaults()</span></code></a></li>
 </ul>
@@ -1409,10 +1462,13 @@ errors defaults to ‘strict’.</p>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario._ANGLE_TOLERANCE"><code class="docutils literal notranslate"><span class="pre">_ANGLE_TOLERANCE</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.ANGLE_NAMES"><code class="docutils literal notranslate"><span class="pre">ANGLE_NAMES</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.CHOICE_ID_PATTERN"><code class="docutils literal notranslate"><span class="pre">CHOICE_ID_PATTERN</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.DEFAULT_SUBJECT"><code class="docutils literal notranslate"><span class="pre">DEFAULT_SUBJECT</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.PARAM_METADATA_KEY"><code class="docutils literal notranslate"><span class="pre">PARAM_METADATA_KEY</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.POSE_CONVENTION_DOCS_URL"><code class="docutils literal notranslate"><span class="pre">POSE_CONVENTION_DOCS_URL</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.QUATERNION_NORM_TOLERANCE"><code class="docutils literal notranslate"><span class="pre">QUATERNION_NORM_TOLERANCE</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.SCENARIO_DOCS_URL"><code class="docutils literal notranslate"><span class="pre">SCENARIO_DOCS_URL</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.SCENARIO_SUBJECTS"><code class="docutils literal notranslate"><span class="pre">SCENARIO_SUBJECTS</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.SUBJECT_METADATA_KEY"><code class="docutils literal notranslate"><span class="pre">SUBJECT_METADATA_KEY</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -1426,7 +1482,7 @@ errors defaults to ‘strict’.</p>
       
     </aside>
   </div>
-</div><script src="../../../../_static/documentation_options.js?v=a5753347"></script>
+</div><script src="../../../../_static/documentation_options.js?v=4d6f9085"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>

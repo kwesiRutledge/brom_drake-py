@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../../genindex.html"><link rel="search" title="Search" href="../../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.productions.types.base.scenario - brom_drake-py 1.2.7 documentation</title>
+        <title>brom_drake.productions.types.base.scenario - brom_drake-py 1.2.8 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.2.7 documentation</div></a>
+      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.2.8 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.2.7 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.2.8 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -631,6 +631,13 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
 <span class="n">PARAM_METADATA_KEY</span> <span class="o">=</span> <span class="s2">"brom_param"</span>
+<span class="n">SUBJECT_METADATA_KEY</span> <span class="o">=</span> <span class="s2">"brom_subject"</span>
+
+<span class="c1"># What part of the scene a field changes: the robot (its arm, base, start, goal</span>
+<span class="c1"># or gripper command), the object it manipulates, or everything else. Callers</span>
+<span class="c1"># such as Saphira use it to vary only one part.</span>
+<span class="n">SCENARIO_SUBJECTS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"robot"</span><span class="p">,</span> <span class="s2">"object"</span><span class="p">,</span> <span class="s2">"environment"</span><span class="p">)</span>
+<span class="n">DEFAULT_SUBJECT</span> <span class="o">=</span> <span class="s2">"environment"</span>
 
 <span class="c1"># How far a quaternion's norm may be from 1 (hand-typed values such as</span>
 <span class="c1"># [0.7071, 0, 0, 0.7071] are accepted and renormalized; [1, 0, 0, 1] is not).</span>
@@ -1295,7 +1302,12 @@
 
 <div class="viewcode-block" id="param">
 <a class="viewcode-back" href="../../../../../generated/productions/types/base/base.html#brom_drake.productions.types.base.scenario.param">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">param</span><span class="p">(</span><span class="n">spec</span><span class="p">:</span> <span class="n">ParamSpec</span><span class="p">,</span> <span class="n">default</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">description</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">param</span><span class="p">(</span>
+    <span class="n">spec</span><span class="p">:</span> <span class="n">ParamSpec</span><span class="p">,</span>
+    <span class="n">default</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">description</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
+    <span class="n">subject</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    *Description*</span>
 
@@ -1317,13 +1329,27 @@
 
 <span class="sd">    description: str, optional</span>
 <span class="sd">        A short human-readable description, included in :meth:`Scenario.schema`.</span>
+
+<span class="sd">    subject: str, optional</span>
+<span class="sd">        What the field changes: ``"robot"``, ``"object"`` (the object the robot</span>
+<span class="sd">        manipulates) or ``"environment"`` (everything else). A field that</span>
+<span class="sd">        re-declares a parent Scenario's field keeps the parent's subject unless</span>
+<span class="sd">        it gives its own. Otherwise the default is ``"environment"``.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="p">(</span><span class="n">FloatParam</span><span class="p">,</span> <span class="n">VectorParam</span><span class="p">,</span> <span class="n">PoseParam</span><span class="p">,</span> <span class="n">ChoiceParam</span><span class="p">)):</span>
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
             <span class="s2">"param() expects a FloatParam, VectorParam, PoseParam or ChoiceParam, "</span>
             <span class="sa">f</span><span class="s2">"got </span><span class="si">{</span><span class="n">spec</span><span class="si">!r}</span><span class="s2">"</span>
         <span class="p">)</span>
-    <span class="n">metadata</span> <span class="o">=</span> <span class="p">{</span><span class="n">PARAM_METADATA_KEY</span><span class="p">:</span> <span class="n">spec</span><span class="p">,</span> <span class="s2">"description"</span><span class="p">:</span> <span class="n">description</span><span class="p">}</span>
+    <span class="k">if</span> <span class="n">subject</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">subject</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">SCENARIO_SUBJECTS</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"param() subject must be one of </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">SCENARIO_SUBJECTS</span><span class="p">)</span><span class="si">}</span><span class="s2">, got </span><span class="si">{</span><span class="n">subject</span><span class="si">!r}</span><span class="s2">"</span>
+        <span class="p">)</span>
+    <span class="n">metadata</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">PARAM_METADATA_KEY</span><span class="p">:</span> <span class="n">spec</span><span class="p">,</span>
+        <span class="n">SUBJECT_METADATA_KEY</span><span class="p">:</span> <span class="n">subject</span><span class="p">,</span>
+        <span class="s2">"description"</span><span class="p">:</span> <span class="n">description</span><span class="p">,</span>
+    <span class="p">}</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">default</span><span class="p">,</span> <span class="p">(</span><span class="nb">dict</span><span class="p">,</span> <span class="nb">list</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)):</span>
         <span class="c1"># Mutable defaults (poses, vectors) need a factory in a dataclass.</span>
         <span class="n">frozen_default</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span>
@@ -1410,6 +1436,26 @@
         <span class="k">return</span> <span class="n">out</span></div>
 
 
+<div class="viewcode-block" id="Scenario.subject_of">
+<a class="viewcode-back" href="../../../../../generated/productions/types/base/base.html#brom_drake.productions.types.base.scenario.Scenario.subject_of">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">subject_of</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        What the field ``name`` changes: ``"robot"``, ``"object"`` or</span>
+<span class="sd">        ``"environment"``. It is the subject given to :func:`param` by this</span>
+<span class="sd">        class or the nearest parent that gives one, so re-declaring a field to</span>
+<span class="sd">        narrow its range keeps its subject.</span>
+<span class="sd">        """</span>
+        <span class="k">for</span> <span class="n">klass</span> <span class="ow">in</span> <span class="bp">cls</span><span class="o">.</span><span class="vm">__mro__</span><span class="p">:</span>
+            <span class="n">field</span> <span class="o">=</span> <span class="n">klass</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"__dataclass_fields__"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+            <span class="n">subject</span> <span class="o">=</span> <span class="n">field</span> <span class="ow">and</span> <span class="n">field</span><span class="o">.</span><span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">SUBJECT_METADATA_KEY</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">subject</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">subject</span>
+        <span class="k">return</span> <span class="n">DEFAULT_SUBJECT</span></div>
+
+
 <div class="viewcode-block" id="Scenario.schema">
 <a class="viewcode-back" href="../../../../../generated/productions/types/base/base.html#brom_drake.productions.types.base.scenario.Scenario.schema">[docs]</a>
     <span class="nd">@classmethod</span>
@@ -1425,7 +1471,7 @@
 <span class="sd">            ``{"fields": [...], "mutually_exclusive": [[...], ...]}``, with one</span>
 <span class="sd">            entry per field: ``name``, ``kind`` (``"float"``, ``"vector"``,</span>
 <span class="sd">            ``"pose"`` or ``"choice"``), ``default``, ``units``,</span>
-<span class="sd">            ``description`` and the kind's bounds (``min``/``max``, plus</span>
+<span class="sd">            ``description``, ``subject`` (see :meth:`subject_of`) and the kind's bounds (``min``/``max``, plus</span>
 <span class="sd">            ``length`` for a vector; ``xyz_min``/``xyz_max``/``rpy_min``/</span>
 <span class="sd">            ``rpy_max`` for a pose; ``choices``, the sorted IDs, for a choice).</span>
 <span class="sd">        """</span>
@@ -1437,6 +1483,7 @@
                 <span class="s2">"default"</span><span class="p">:</span> <span class="n">_field_default</span><span class="p">(</span><span class="n">f</span><span class="p">),</span>
                 <span class="s2">"units"</span><span class="p">:</span> <span class="n">spec</span><span class="o">.</span><span class="n">units</span><span class="p">,</span>
                 <span class="s2">"description"</span><span class="p">:</span> <span class="n">f</span><span class="o">.</span><span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"description"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span>
+                <span class="s2">"subject"</span><span class="p">:</span> <span class="bp">cls</span><span class="o">.</span><span class="n">subject_of</span><span class="p">(</span><span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="p">),</span>
             <span class="p">}</span>
             <span class="n">entry</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">spec</span><span class="o">.</span><span class="n">bounds</span><span class="p">())</span>
             <span class="n">entries</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span>
@@ -1637,7 +1684,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=a5753347"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=4d6f9085"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>
