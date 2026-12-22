@@ -32,6 +32,13 @@ from typing import Any, ClassVar, Dict, List, Mapping, Optional, Sequence, Tuple
 import numpy as np
 
 PARAM_METADATA_KEY = "brom_param"
+SUBJECT_METADATA_KEY = "brom_subject"
+
+# What part of the scene a field changes: the robot (its arm, base, start, goal
+# or gripper command), the object it manipulates, or everything else. Callers
+# such as Saphira use it to vary only one part.
+SCENARIO_SUBJECTS = ("robot", "object", "environment")
+DEFAULT_SUBJECT = "environment"
 
 # How far a quaternion's norm may be from 1 (hand-typed values such as
 # [0.7071, 0, 0, 0.7071] are accepted and renormalized; [1, 0, 0, 1] is not).
@@ -637,7 +644,12 @@ class ChoiceParam:
 ParamSpec = Union[FloatParam, VectorParam, PoseParam, ChoiceParam]
 
 
-def param(spec: ParamSpec, default: Any = None, description: str = "") -> Any:
+def param(
+    spec: ParamSpec,
+    default: Any = None,
+    description: str = "",
+    subject: Optional[str] = None,
+) -> Any:
     """
     *Description*
 
@@ -659,13 +671,27 @@ def param(spec: ParamSpec, default: Any = None, description: str = "") -> Any:
 
     description: str, optional
         A short human-readable description, included in :meth:`Scenario.schema`.
+
+    subject: str, optional
+        What the field changes: ``"robot"``, ``"object"`` (the object the robot
+        manipulates) or ``"environment"`` (everything else). A field that
+        re-declares a parent Scenario's field keeps the parent's subject unless
+        it gives its own. Otherwise the default is ``"environment"``.
     """
     if not isinstance(spec, (FloatParam, VectorParam, PoseParam, ChoiceParam)):
         raise TypeError(
             "param() expects a FloatParam, VectorParam, PoseParam or ChoiceParam, "
             f"got {spec!r}"
         )
-    metadata = {PARAM_METADATA_KEY: spec, "description": description}
+    if subject is not None and subject not in SCENARIO_SUBJECTS:
+        raise ValueError(
+            f"param() subject must be one of {list(SCENARIO_SUBJECTS)}, got {subject!r}"
+        )
+    metadata = {
+        PARAM_METADATA_KEY: spec,
+        SUBJECT_METADATA_KEY: subject,
+        "description": description,
+    }
     if isinstance(default, (dict, list, np.ndarray)):
         # Mutable defaults (poses, vectors) need a factory in a dataclass.
         frozen_default = copy.deepcopy(
@@ -747,6 +773,23 @@ class Scenario:
         return out
 
     @classmethod
+    def subject_of(cls, name: str) -> str:
+        """
+        *Description*
+
+        What the field ``name`` changes: ``"robot"``, ``"object"`` or
+        ``"environment"``. It is the subject given to :func:`param` by this
+        class or the nearest parent that gives one, so re-declaring a field to
+        narrow its range keeps its subject.
+        """
+        for klass in cls.__mro__:
+            field = klass.__dict__.get("__dataclass_fields__", {}).get(name)
+            subject = field and field.metadata.get(SUBJECT_METADATA_KEY)
+            if subject:
+                return subject
+        return DEFAULT_SUBJECT
+
+    @classmethod
     def schema(cls) -> Dict[str, Any]:
         """
         *Description*
@@ -759,7 +802,7 @@ class Scenario:
             ``{"fields": [...], "mutually_exclusive": [[...], ...]}``, with one
             entry per field: ``name``, ``kind`` (``"float"``, ``"vector"``,
             ``"pose"`` or ``"choice"``), ``default``, ``units``,
-            ``description`` and the kind's bounds (``min``/``max``, plus
+            ``description``, ``subject`` (see :meth:`subject_of`) and the kind's bounds (``min``/``max``, plus
             ``length`` for a vector; ``xyz_min``/``xyz_max``/``rpy_min``/
             ``rpy_max`` for a pose; ``choices``, the sorted IDs, for a choice).
         """
@@ -771,6 +814,7 @@ class Scenario:
                 "default": _field_default(f),
                 "units": spec.units,
                 "description": f.metadata.get("description", ""),
+                "subject": cls.subject_of(f.name),
             }
             entry.update(spec.bounds())
             entries.append(entry)

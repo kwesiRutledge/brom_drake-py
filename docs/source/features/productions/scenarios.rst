@@ -45,6 +45,39 @@ Rules:
   ``None`` on to the constructor for such a field.
 - Use ``mutually_exclusive`` for arguments that are alternatives, for example
   ``mutually_exclusive = (("start_configuration", "start_pose"),)``.
+- Use ``subject`` to say what the field changes; see below.
+
+Subjects
+--------
+
+Each field has a subject, so a caller can vary only one part of the scene:
+
+.. list-table::
+   :header-rows: 1
+
+   * - ``subject``
+     - What the field changes
+     - Examples
+   * - ``"robot"``
+     - the arm, its base, start, goal or gripper command
+     - ``start_configuration``, ``goal_pose``, ``pedestal_yaw``
+   * - ``"object"``
+     - the object the robot manipulates
+     - ``path_to_object``, ``X_WorldObject``
+   * - ``"environment"`` (the default)
+     - everything else in the scene, and where objects may be placed
+     - ``table_height``, ``shelf_pose``, ``placement_center``
+
+.. code-block:: python
+
+    X_WorldObject: dict = param(OBJECT_POSE, subject="object")
+
+A field that re-declares a parent Scenario's field, for example to narrow its
+range, keeps the parent's subject unless it gives its own. The start and goal
+fields of the base production types are already ``"robot"``.
+:py:meth:`Scenario.schema
+<brom_drake.productions.types.base.scenario.Scenario.schema>` lists each
+field's ``subject``.
 
 Parameter types
 ---------------

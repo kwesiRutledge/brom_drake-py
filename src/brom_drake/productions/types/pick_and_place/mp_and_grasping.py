@@ -84,6 +84,7 @@ class MotionPlanningAndGraspingProduction(BaseProduction):
         start_configuration: list = param(
             VectorParam(None, -2.0 * np.pi, 2.0 * np.pi, "rad"),
             description="Joint positions of the arm at the start.",
+            subject="robot",
         )
         start_pose: dict = param(
             PoseParam(xyz_min=(-2.0, -2.0, -0.5), xyz_max=(2.0, 2.0, 2.5)),
@@ -91,6 +92,7 @@ class MotionPlanningAndGraspingProduction(BaseProduction):
                 "Pose of the robot's target frame (for example its gripper) at "
                 "the start, in the world frame."
             ),
+            subject="robot",
         )
 
     def __init__(

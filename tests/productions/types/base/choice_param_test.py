@@ -140,6 +140,7 @@ class ChoiceParamSchemaTest(unittest.TestCase):
                     "default": None,
                     "units": "",
                     "description": "Which fruit.",
+                    "subject": "environment",
                     "choices": ["apple", "banana_2"],
                 }
             ],
