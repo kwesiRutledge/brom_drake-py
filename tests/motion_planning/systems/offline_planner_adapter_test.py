@@ -114,6 +114,17 @@ class TimePathTest(unittest.TestCase):
             self.trajectory.EvalDerivative(end, 1).ravel(), 0, atol=1e-9
         )
 
+    def test_start_time_shifts_the_path(self):
+        """Test that a later start time delays the same path."""
+        shifted = time_path(
+            self.waypoints, self.plant, self.v_max, self.a_max, start_time=2.0
+        )
+        self.assertAlmostEqual(shifted.start_time(), 2.0)
+        for t in [0.0, 0.3 * self.trajectory.end_time(), self.trajectory.end_time()]:
+            np.testing.assert_allclose(
+                shifted.value(t + 2.0), self.trajectory.value(t), atol=1e-9
+            )
+
     def test_one_waypoint_holds_still(self):
         """Test that repeated waypoints give a trajectory that stays put."""
         trajectory = time_path(
@@ -231,7 +242,7 @@ class OfflinePlannerAdapterTest(unittest.TestCase):
             Q_START, np.vstack([Q_MIDDLE, Q_GOAL])
         )
         self.assertTrue(succeeded)
-        middle = trajectory.offsets[1]
+        middle = trajectory.segment(0).end_time()
         np.testing.assert_allclose(
             trajectory.value(middle).ravel(), Q_MIDDLE, atol=1e-9
         )
@@ -241,6 +252,18 @@ class OfflinePlannerAdapterTest(unittest.TestCase):
         np.testing.assert_allclose(
             trajectory.value(trajectory.end_time()).ravel(), Q_GOAL, atol=1e-9
         )
+
+    def test_goal_at_start_is_skipped(self):
+        """Test that a goal the arm is already at adds no leg."""
+        adapter = OfflinePlannerAdapter(self.station.controller_plant)
+        trajectory, succeeded = adapter.plan_and_time(
+            Q_START, np.vstack([Q_START, Q_GOAL])
+        )
+        self.assertTrue(succeeded)
+        self.assertEqual(trajectory.get_number_of_segments(), 1)
+        trajectory, succeeded = adapter.plan_and_time(Q_START, Q_START)
+        self.assertTrue(succeeded)
+        np.testing.assert_allclose(trajectory.value(1.0).ravel(), Q_START)
 
     def test_planner_is_called_once_per_goal(self):
         """Test that each leg starts where the previous goal was."""

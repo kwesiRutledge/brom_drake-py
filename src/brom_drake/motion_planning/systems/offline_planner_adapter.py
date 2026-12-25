@@ -4,7 +4,7 @@ Description:
     role: it plans once, times the path, then plays the timed path to the tracker.
 """
 
-from typing import Callable, List, Tuple
+from typing import Callable, Tuple
 
 import numpy as np
 from pydrake.common.value import AbstractValue
@@ -12,6 +12,7 @@ from pydrake.multibody.optimization import CalcGridPointsOptions, Toppra
 from pydrake.multibody.plant import MultibodyPlant
 from pydrake.multibody.tree import ModelInstanceIndex
 from pydrake.trajectories import (
+    CompositeTrajectory,
     PathParameterizedTrajectory,
     PiecewisePolynomial,
     Trajectory,
@@ -51,6 +52,7 @@ def time_path(
     plant: MultibodyPlant,
     velocity_limits: np.ndarray,
     acceleration_limits: np.ndarray,
+    start_time: float = 0.0,
 ) -> Trajectory:
     """
     *Description*
@@ -70,6 +72,9 @@ def time_path(
         controller plant).
     velocity_limits, acceleration_limits: np.ndarray
         Symmetric limits for each joint (size n).
+    start_time: float, optional
+        When the trajectory starts. Lets timed legs be joined end to end in a
+        Drake CompositeTrajectory.
     """
     # Repeated waypoints do not move the arm; drop them so the path parameter grows.
     keep = np.concatenate(
@@ -100,9 +105,10 @@ def time_path(
         time_scaling = toppra.SolvePathParameterization()
         if time_scaling is None:
             raise RuntimeError("TOPPRA could not time the path within the limits.")
+        time_scaling.shiftRight(start_time)
         trajectory = PathParameterizedTrajectory(path, time_scaling)
 
-        times = np.linspace(0.0, trajectory.end_time(), 20 * len(grid))
+        times = np.linspace(start_time, trajectory.end_time(), 20 * len(grid))
         overshoot = max(
             np.max(np.abs(trajectory.EvalDerivative(t, 1).ravel()) / velocity_limits)
             for t in times
@@ -121,43 +127,6 @@ def time_path(
             return trajectory
         scale *= 0.98 / overshoot
     raise RuntimeError("Could not time the path within the joint limits.")
-
-
-class TrajectorySequence:
-    """
-    *Description*
-
-    Trajectories played one after another, each starting where (and when) the one
-    before it ends. Offers the parts of Drake's Trajectory interface that
-    :py:class:`OfflinePlannerAdapter` uses.
-    """
-
-    def __init__(self, trajectories: List[Trajectory]):
-        self.trajectories = trajectories
-        durations = [tr.end_time() - tr.start_time() for tr in trajectories]
-        self.offsets = np.concatenate([[0.0], np.cumsum(durations)])
-
-    def start_time(self) -> float:
-        return 0.0
-
-    def end_time(self) -> float:
-        return float(self.offsets[-1])
-
-    def _locate(self, t: float):
-        i = int(np.searchsorted(self.offsets, t, side="right")) - 1
-        i = min(max(i, 0), len(self.trajectories) - 1)
-        trajectory = self.trajectories[i]
-        return trajectory, trajectory.start_time() + t - self.offsets[i]
-
-    def value(self, t: float) -> np.ndarray:
-        trajectory, local_t = self._locate(t)
-        return trajectory.value(local_t)
-
-    def EvalDerivative(self, t: float, derivative: int) -> np.ndarray:
-        trajectory, local_t = self._locate(t)
-        if trajectory.end_time() <= trajectory.start_time():
-            return np.zeros_like(trajectory.value(local_t))
-        return trajectory.EvalDerivative(local_t, derivative)
 
 
 class OfflinePlannerAdapter(LeafSystem):
@@ -285,21 +254,28 @@ class OfflinePlannerAdapter(LeafSystem):
         False.
         """
         goals = np.asarray(goals, dtype=float).reshape(-1, self.n)
+        q_start = np.asarray(q_start, dtype=float)
         try:
-            legs, q_from = [], np.asarray(q_start, dtype=float)
+            legs, q_from = [], q_start
             for q_goal in goals:
                 result = self.planning_algorithm(q_from, q_goal, self.collision_check)
                 waypoints = planning_result_to_array(result)
-                legs.append(
-                    time_path(
-                        np.asarray(waypoints, dtype=float).reshape(-1, self.n),
-                        self.plant,
-                        self.velocity_limits,
-                        self.acceleration_limits,
-                    )
+                leg = time_path(
+                    np.asarray(waypoints, dtype=float).reshape(-1, self.n),
+                    self.plant,
+                    self.velocity_limits,
+                    self.acceleration_limits,
+                    start_time=legs[-1].end_time() if legs else 0.0,
                 )
+                # A leg that does not move (goal already reached) is a constant
+                # with no duration; leave it out.
+                if np.isfinite(leg.end_time()):
+                    legs.append(leg)
                 q_from = q_goal
-            return TrajectorySequence(legs), True
+            if not legs:
+                return PiecewisePolynomial(q_from.reshape(-1, 1)), True
+            # Each leg starts when the one before it ends
+            return CompositeTrajectory(legs), True
         except RuntimeError:
             return PiecewisePolynomial(np.asarray(q_start).reshape(-1, 1)), False
 
