@@ -4,7 +4,7 @@ Description:
     role: it plans once, times the path, then plays the timed path to the tracker.
 """
 
-from typing import Callable, Tuple
+from typing import Callable, List, Tuple
 
 import numpy as np
 from pydrake.common.value import AbstractValue
@@ -123,15 +123,57 @@ def time_path(
     raise RuntimeError("Could not time the path within the joint limits.")
 
 
+class TrajectorySequence:
+    """
+    *Description*
+
+    Trajectories played one after another, each starting where (and when) the one
+    before it ends. Offers the parts of Drake's Trajectory interface that
+    :py:class:`OfflinePlannerAdapter` uses.
+    """
+
+    def __init__(self, trajectories: List[Trajectory]):
+        self.trajectories = trajectories
+        durations = [tr.end_time() - tr.start_time() for tr in trajectories]
+        self.offsets = np.concatenate([[0.0], np.cumsum(durations)])
+
+    def start_time(self) -> float:
+        return 0.0
+
+    def end_time(self) -> float:
+        return float(self.offsets[-1])
+
+    def _locate(self, t: float):
+        i = int(np.searchsorted(self.offsets, t, side="right")) - 1
+        i = min(max(i, 0), len(self.trajectories) - 1)
+        trajectory = self.trajectories[i]
+        return trajectory, trajectory.start_time() + t - self.offsets[i]
+
+    def value(self, t: float) -> np.ndarray:
+        trajectory, local_t = self._locate(t)
+        return trajectory.value(local_t)
+
+    def EvalDerivative(self, t: float, derivative: int) -> np.ndarray:
+        trajectory, local_t = self._locate(t)
+        if trajectory.end_time() <= trajectory.start_time():
+            return np.zeros_like(trajectory.value(local_t))
+        return trajectory.EvalDerivative(local_t, derivative)
+
+
 class OfflinePlannerAdapter(LeafSystem):
     """
     *Description*
 
     A performer of the OnlineMotionPlanner role that wraps any offline planning
     algorithm. When the simulation starts, it plans from the arm's measured position
-    to the goal, times the path within the joint limits (see :py:func:`time_path`),
-    and then sends the timed path to the tracker. It never replans. If planning
-    fails, it holds the arm where it started and reports it on "planning_succeeded".
+    through each of the upcoming goals in order (one planning call per goal), times
+    each leg within the joint limits (see :py:func:`time_path`), and then sends the
+    timed legs to the tracker. The arm comes to rest at every goal. It never
+    replans. If any leg fails, it holds the arm where it started and reports it on
+    "planning_succeeded".
+
+    The goals arrive on the abstract "goal_configurations" port as a
+    (number of goals) x n array, next goal first; a single goal may be a vector.
 
     *Parameters*
 
@@ -183,8 +225,8 @@ class OfflinePlannerAdapter(LeafSystem):
             "arm_joint_position", BasicVector(n)
         )
         self.DeclareVectorInputPort("arm_joint_velocity", BasicVector(n))
-        self.goal_port = self.DeclareVectorInputPort(
-            "goal_configuration", BasicVector(n)
+        self.goal_port = self.DeclareAbstractInputPort(
+            "goal_configurations", AbstractValue.Make(np.zeros((1, n)))
         )
 
         # The timed path (and whether planning worked) is the system's state
@@ -225,32 +267,39 @@ class OfflinePlannerAdapter(LeafSystem):
 
     def _plan(self, context: Context, state: State):
         q_start = self.position_port.Eval(context)
-        q_goal = self.goal_port.Eval(context)
-        trajectory, succeeded = self.plan_and_time(q_start, q_goal)
+        goals = self.goal_port.Eval(context)
+        trajectory, succeeded = self.plan_and_time(q_start, goals)
         # The trajectory's time 0 is the time it was planned at
         state.get_mutable_abstract_state(self.plan_index).set_value(
             (trajectory, succeeded, context.get_time())
         )
 
     def plan_and_time(
-        self, q_start: np.ndarray, q_goal: np.ndarray
+        self, q_start: np.ndarray, goals: np.ndarray
     ) -> Tuple[Trajectory, bool]:
         """
         *Description*
 
-        Plans from q_start to q_goal and times the path. If either step fails, the
-        trajectory holds q_start and the flag is False.
+        Plans from q_start through each goal in order (rows of ``goals``) and times
+        each leg. If any step fails, the trajectory holds q_start and the flag is
+        False.
         """
+        goals = np.asarray(goals, dtype=float).reshape(-1, self.n)
         try:
-            result = self.planning_algorithm(q_start, q_goal, self.collision_check)
-            waypoints = planning_result_to_array(result)
-            trajectory = time_path(
-                np.asarray(waypoints, dtype=float).reshape(-1, self.n),
-                self.plant,
-                self.velocity_limits,
-                self.acceleration_limits,
-            )
-            return trajectory, True
+            legs, q_from = [], np.asarray(q_start, dtype=float)
+            for q_goal in goals:
+                result = self.planning_algorithm(q_from, q_goal, self.collision_check)
+                waypoints = planning_result_to_array(result)
+                legs.append(
+                    time_path(
+                        np.asarray(waypoints, dtype=float).reshape(-1, self.n),
+                        self.plant,
+                        self.velocity_limits,
+                        self.acceleration_limits,
+                    )
+                )
+                q_from = q_goal
+            return TrajectorySequence(legs), True
         except RuntimeError:
             return PiecewisePolynomial(np.asarray(q_start).reshape(-1, 1)), False
 
@@ -271,7 +320,7 @@ class OfflinePlannerAdapter(LeafSystem):
             return trajectory.value(t).ravel()
         if trajectory.end_time() <= trajectory.start_time():
             return np.zeros(self.n)
-        return trajectory.EvalDerivative(t, derivative).ravel()
+        return np.asarray(trajectory.EvalDerivative(t, derivative)).ravel()
 
 
 def create_performer(
@@ -285,7 +334,7 @@ def create_performer(
     The factory that brom_drake registers for the OnlineMotionPlanner role. ``plant``
     must hold only the arm (e.g., a station's controller plant); ``config`` is passed
     to :py:class:`OfflinePlannerAdapter`. Without a ``planning_algorithm`` it goes
-    straight to the goal and ignores obstacles.
+    straight to each goal and ignores obstacles.
     """
     return OfflinePlannerAdapter(plant, **config)
 

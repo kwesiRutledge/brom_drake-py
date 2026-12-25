@@ -56,14 +56,17 @@ Planners and trackers together
 ------------------------------
 
 A production can leave both levels of a (planner -> tracker -> robot) hierarchy
-open: the ``OnlineMotionPlanner`` role sends a desired joint trajectory, and the
+open: the ``OnlineMotionPlanner`` role reads a list of upcoming goals (the
+``goal_configurations`` port, one row per goal) and sends a desired joint
+trajectory, and the
 ``JointTrajectoryTracker`` role turns it into arm torques. brom_drake declares one
 performer for each:
 
 * ``OnlineMotionPlanner``: ``offline_planner_adapter``
   (:py:class:`~brom_drake.motion_planning.systems.OfflinePlannerAdapter`) plans once
   with any offline planning algorithm (e.g., an RRT planner's ``plan`` method),
-  times the path within the joint limits, and plays it.
+  through each goal in order, times each leg within the joint limits (stopping at
+  every goal), and plays them.
 * ``JointTrajectoryTracker``: ``inverse_dynamics``
   (:py:class:`~brom_drake.control.InverseDynamicsTracker`).
 

@@ -32,6 +32,7 @@ from brom_drake.stations.classical import KinovaGen3Station
 
 Q_START = np.array([0.0, 0.5, 0.0, 1.5, 0.0, 1.0, 0.0])
 Q_GOAL = np.array([0.6, 0.2, -0.3, 1.2, 0.4, 0.6, 0.5])
+Q_MIDDLE = np.array([0.3, 0.8, 0.2, 1.0, -0.2, 0.8, 0.3])
 DESIRED = [
     "desired_joint_positions",
     "desired_joint_velocities",
@@ -124,6 +125,7 @@ class TimePathTest(unittest.TestCase):
 class OfflinePlannerAdapterTest(unittest.TestCase):
     def setUp(self):
         self.station = make_torque_station()
+        self.goals = Q_GOAL.reshape(1, -1)
 
     def test_fills_the_role(self):
         """Test that the adapter and the ideal tracker have their roles' ports."""
@@ -168,8 +170,8 @@ class OfflinePlannerAdapterTest(unittest.TestCase):
         station = self.station
         builder = DiagramBuilder()
         builder.AddSystem(station)
-        goal = builder.AddSystem(ConstantVectorSource(Q_GOAL))
-        goal.set_name("goal_configuration")
+        goals = builder.AddSystem(ConstantValueSource(AbstractValue.Make(self.goals)))
+        goals.set_name("goal_configurations")
         for name in DESIRED:
             builder.AddNamedSystem(name, PassThrough(7))
 
@@ -221,6 +223,46 @@ class OfflinePlannerAdapterTest(unittest.TestCase):
         np.testing.assert_allclose(
             self.torque, -plant.CalcGravityGeneralizedForces(context), atol=1e-6
         )
+
+    def test_goes_through_goals_in_order_and_stops_at_each(self):
+        """Test that the adapter visits every goal in order, at rest."""
+        adapter = OfflinePlannerAdapter(self.station.controller_plant)
+        trajectory, succeeded = adapter.plan_and_time(
+            Q_START, np.vstack([Q_MIDDLE, Q_GOAL])
+        )
+        self.assertTrue(succeeded)
+        middle = trajectory.offsets[1]
+        np.testing.assert_allclose(
+            trajectory.value(middle).ravel(), Q_MIDDLE, atol=1e-9
+        )
+        np.testing.assert_allclose(
+            trajectory.EvalDerivative(middle, 1).ravel(), 0, atol=1e-9
+        )
+        np.testing.assert_allclose(
+            trajectory.value(trajectory.end_time()).ravel(), Q_GOAL, atol=1e-9
+        )
+
+    def test_planner_is_called_once_per_goal(self):
+        """Test that each leg starts where the previous goal was."""
+        starts = []
+
+        def planner(q_start, q_goal, collision_check):
+            starts.append(q_start)
+            return np.vstack([q_start, q_goal])
+
+        adapter = OfflinePlannerAdapter(
+            self.station.controller_plant, planning_algorithm=planner
+        )
+        adapter.plan_and_time(Q_START, np.vstack([Q_MIDDLE, Q_GOAL]))
+        np.testing.assert_allclose(np.array(starts), np.vstack([Q_START, Q_MIDDLE]))
+
+    def test_inverse_dynamics_tracker_reaches_goal_through_two_goals(self):
+        """Test that the default tracker follows a two-goal plan to the last goal."""
+        self.goals = np.vstack([Q_MIDDLE, Q_GOAL])
+        q_final, errors, succeeded = self.run_with("inverse_dynamics", duration=6.0)
+        self.assertTrue(succeeded)
+        self.assertLess(max(errors), 0.05)
+        np.testing.assert_allclose(q_final, Q_GOAL, atol=0.03)
 
     def test_inverse_dynamics_tracker_reaches_goal(self):
         """Test that the default tracker follows the adapter's plan to the goal."""

@@ -8,7 +8,14 @@ tracker) to each other through named PassThroughs, in either order.
 import unittest
 
 import numpy as np
-from pydrake.all import ConstantVectorSource, DiagramBuilder, LeafSystem, PassThrough
+from pydrake.all import (
+    AbstractValue,
+    ConstantValueSource,
+    ConstantVectorSource,
+    DiagramBuilder,
+    LeafSystem,
+    PassThrough,
+)
 
 from brom_drake.productions.roles.all import (
     find_missing_role_ports,
@@ -27,8 +34,11 @@ DESIRED = [
 class FakePlanner(LeafSystem):
     def __init__(self, with_bounds: bool = False):
         LeafSystem.__init__(self)
-        for name in ["arm_joint_position", "arm_joint_velocity", "goal_configuration"]:
+        for name in ["arm_joint_position", "arm_joint_velocity"]:
             self.DeclareVectorInputPort(name, N)
+        self.DeclareAbstractInputPort(
+            "goal_configurations", AbstractValue.Make(np.zeros((1, N)))
+        )
         if with_bounds:
             self.DeclareVectorInputPort("tracking_error_bounds", 2 * N)
         for name in DESIRED:
@@ -63,8 +73,8 @@ class FakeRobot(LeafSystem):
 def make_builder(with_pass_throughs: bool = True) -> DiagramBuilder:
     builder = DiagramBuilder()
     builder.AddSystem(FakeRobot())
-    goal = builder.AddSystem(ConstantVectorSource(np.zeros(N)))
-    goal.set_name("goal_configuration")
+    goals = builder.AddSystem(ConstantValueSource(AbstractValue.Make(np.zeros((3, N)))))
+    goals.set_name("goal_configurations")
     if with_pass_throughs:
         for name in DESIRED:
             builder.AddNamedSystem(name, PassThrough(N))
@@ -83,7 +93,7 @@ class OnlineMotionPlannerTest(unittest.TestCase):
             {
                 "arm_joint_position",
                 "arm_joint_velocity",
-                "goal_configuration",
+                "goal_configurations",
                 "tracking_error_bounds",
             }
             | set(DESIRED),
