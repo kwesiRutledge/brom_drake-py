@@ -21,6 +21,12 @@ from brom_drake.productions.roles.all import (
     performer_group,
 )
 
+# The fake packages declare their performers for a role of their own, so that the
+# results do not depend on which real performers are installed (brom_drake itself
+# declares one for JointTrajectoryTracker). The fake performers still have the ports
+# of kJointTrajectoryTracker, which find_missing_role_ports checks.
+TEST_ROLE = "PerformersTestRole"
+
 
 def install_fake_package(root: Path, name: str, entry_points: str, module: str):
     """
@@ -85,7 +91,7 @@ class PerformersTest(unittest.TestCase):
         self.install(
             "fake_trackers",
             """
-            [brom_drake.performers.JointTrajectoryTracker]
+            [brom_drake.performers.PerformersTestRole]
             zeta = fake_trackers:create_tracker
             alpha = fake_trackers:create_tracker
 
@@ -94,14 +100,14 @@ class PerformersTest(unittest.TestCase):
             """,
         )
 
-        performers = find_performers(kJointTrajectoryTracker)
+        performers = find_performers(TEST_ROLE)
 
         self.assertEqual([p.name for p in performers], ["alpha", "zeta"])
         self.assertEqual(
             performers[0],
             PerformerInfo(
                 name="alpha",
-                role_name="JointTrajectoryTracker",
+                role_name=TEST_ROLE,
                 value="fake_trackers:create_tracker",
                 distribution="fake_trackers",
                 version="0.1.0",
@@ -115,12 +121,12 @@ class PerformersTest(unittest.TestCase):
         self.install(
             "fake_trackers2",
             """
-            [brom_drake.performers.JointTrajectoryTracker]
+            [brom_drake.performers.PerformersTestRole]
             fake = fake_trackers2:create_tracker
             """,
         )
 
-        factory = load_performer_factory(kJointTrajectoryTracker, "fake")
+        factory = load_performer_factory(TEST_ROLE, "fake")
         performer = factory(n=3)
 
         self.assertIsInstance(performer, LeafSystem)
@@ -129,7 +135,7 @@ class PerformersTest(unittest.TestCase):
         )
 
         with self.assertRaisesRegex(ValueError, r"Available performers: \['fake'\]"):
-            load_performer_factory(kJointTrajectoryTracker, "missing")
+            load_performer_factory(TEST_ROLE, "missing")
 
     def test_load_performer_factory2(self):
         """A name declared by two packages, or a target that is not callable, is refused."""
@@ -137,18 +143,16 @@ class PerformersTest(unittest.TestCase):
             self.install(
                 package,
                 f"""
-                [brom_drake.performers.JointTrajectoryTracker]
+                [brom_drake.performers.PerformersTestRole]
                 duplicate = {package}:create_tracker
                 broken = {package}:NOT_A_FACTORY
                 """,
             )
 
         with self.assertRaisesRegex(ValueError, "fake_trackers3.*fake_trackers4"):
-            load_performer_factory(kJointTrajectoryTracker, "duplicate")
+            load_performer_factory(TEST_ROLE, "duplicate")
 
-        broken = [
-            p for p in find_performers(kJointTrajectoryTracker) if p.name == "broken"
-        ]
+        broken = [p for p in find_performers(TEST_ROLE) if p.name == "broken"]
         with self.assertRaisesRegex(TypeError, "not callable"):
             broken[0].load()
 
@@ -157,11 +161,11 @@ class PerformersTest(unittest.TestCase):
         self.install(
             "fake_trackers5",
             """
-            [brom_drake.performers.JointTrajectoryTracker]
+            [brom_drake.performers.PerformersTestRole]
             fake = fake_trackers5:create_tracker
             """,
         )
-        factory = load_performer_factory(kJointTrajectoryTracker, "fake")
+        factory = load_performer_factory(TEST_ROLE, "fake")
 
         self.assertEqual(
             find_missing_role_ports(

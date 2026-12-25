@@ -1,5 +1,6 @@
 from brom_drake.control.arms.arm_control_mode import ArmControlMode
 from brom_drake.control.arms.end_effector_target import EndEffectorTarget
+from brom_drake.control.arms.inverse_dynamics_tracker import InverseDynamicsTracker
 from brom_drake.control.arms.joint_target import JointTarget
 from brom_drake.control.grippers.gripper_target import GripperTarget
 
@@ -7,5 +8,6 @@ __all__ = [
     "ArmControlMode",
     "EndEffectorTarget",
     "GripperTarget",
+    "InverseDynamicsTracker",
     "JointTarget",
 ]

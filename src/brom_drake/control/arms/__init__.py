@@ -3,6 +3,7 @@ from .arm_control_mode import ArmControlMode
 from .base_arm_controller import BaseArmController
 from .end_effector_target import EndEffectorTarget
 from .joint_arm_controller import JointArmController
+from .inverse_dynamics_tracker import InverseDynamicsTracker
 from .cartesian_arm_controller import CartesianArmController
 
 __all__ = [
@@ -11,5 +12,6 @@ __all__ = [
     "BaseArmController",
     "EndEffectorTarget",
     "JointArmController",
+    "InverseDynamicsTracker",
     "CartesianArmController",
 ]

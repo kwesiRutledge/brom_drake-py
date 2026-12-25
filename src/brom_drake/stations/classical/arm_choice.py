@@ -134,6 +134,7 @@ def make_station(
     gripper_type: GripperType = GripperType.Robotiq_2f_85,
     model_gripper_in_controller: bool = True,
     X_WorldBase: Optional[RigidTransform] = None,
+    use_built_in_arm_controller: bool = True,
 ) -> ClassicalArmStation:
     """
     *Description*
@@ -164,6 +165,11 @@ def make_station(
         The pose of the arm's base (``base_link``) in the world frame,
         e.g., the top of a pedestal. By default (None), the world origin.
 
+    use_built_in_arm_controller: bool, optional
+        Whether the station controls the arm itself, by default True. When False,
+        the arm takes torques on ``applied_arm_torque``, for a performer of
+        ``kJointTrajectoryTracker``.
+
     *Returns*
 
     station: ClassicalArmStation
@@ -182,5 +188,6 @@ def make_station(
         gripper_type=gripper_type,
         model_gripper_in_controller=model_gripper_in_controller,
         X_WorldBase=X_WorldBase,
+        use_built_in_arm_controller=use_built_in_arm_controller,
         **spec.station_kwargs,
     )
