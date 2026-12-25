@@ -189,7 +189,10 @@ class OfflinePlannerAdapter(LeafSystem):
             DEFAULT_ACCELERATION_LIMIT,
         )
 
-        # Ports
+        # Input ports. The measured position is where the first leg starts. The
+        # measured velocity is unused (the adapter plans once, from rest), but the
+        # role requires the port. The goals are an abstract port because their
+        # number can change: a (number of goals) x n array, next goal first.
         self.position_port = self.DeclareVectorInputPort(
             "arm_joint_position", BasicVector(n)
         )
@@ -198,31 +201,58 @@ class OfflinePlannerAdapter(LeafSystem):
             "goal_configurations", AbstractValue.Make(np.zeros((1, n)))
         )
 
-        # The timed path (and whether planning worked) is the system's state
+        # State: one abstract value holding (timed trajectory, whether planning
+        # succeeded, the time it was planned at). It starts as a placeholder that
+        # holds all zeros; the initialization event below replaces it with the real
+        # plan when the simulator is initialized, so planning happens exactly once.
         self.plan_index = self.DeclareAbstractState(
             AbstractValue.Make((PiecewisePolynomial(np.zeros((n, 1))), False, 0.0))
         )
         self.DeclareInitializationUnrestrictedUpdateEvent(self._plan)
 
-        for name, derivative in [
-            ("desired_joint_positions", 0),
-            ("desired_joint_velocities", 1),
-            ("desired_joint_accelerations", 2),
-        ]:
-            self.DeclareVectorOutputPort(
-                name,
-                BasicVector(n),
-                lambda context, output, d=derivative: output.SetFromVector(
-                    self.evaluate(context, d)
-                ),
-                {self.abstract_state_ticket(self.plan_index), self.time_ticket()},
-            )
+        # Output ports: the stored trajectory and its first two time derivatives,
+        # evaluated at the current time. Each depends only on the stored plan and the
+        # time (not on any input), so a tracker can read them without creating an
+        # algebraic loop through the arm's measured state.
+        depends_on = {self.abstract_state_ticket(self.plan_index), self.time_ticket()}
+        self.DeclareVectorOutputPort(
+            "desired_joint_positions",
+            BasicVector(n),
+            self.calc_desired_joint_positions,
+            depends_on,
+        )
+        self.DeclareVectorOutputPort(
+            "desired_joint_velocities",
+            BasicVector(n),
+            self.calc_desired_joint_velocities,
+            depends_on,
+        )
+        self.DeclareVectorOutputPort(
+            "desired_joint_accelerations",
+            BasicVector(n),
+            self.calc_desired_joint_accelerations,
+            depends_on,
+        )
+
+        # Not part of the role: lets a production or a metric see if planning failed
         self.DeclareAbstractOutputPort(
             "planning_succeeded",
             lambda: AbstractValue.Make(False),
             lambda context, output: output.set_value(self._plan_of(context)[1]),
             {self.abstract_state_ticket(self.plan_index)},
         )
+
+    def calc_desired_joint_positions(self, context: Context, output: BasicVector):
+        """The planned joint positions at the current time."""
+        output.SetFromVector(self.evaluate(context, derivative=0))
+
+    def calc_desired_joint_velocities(self, context: Context, output: BasicVector):
+        """The planned joint velocities (first time derivative) at the current time."""
+        output.SetFromVector(self.evaluate(context, derivative=1))
+
+    def calc_desired_joint_accelerations(self, context: Context, output: BasicVector):
+        """The planned joint accelerations (second time derivative) at the current time."""
+        output.SetFromVector(self.evaluate(context, derivative=2))
 
     @staticmethod
     def _finite_limits(given, from_plant, default) -> np.ndarray:
