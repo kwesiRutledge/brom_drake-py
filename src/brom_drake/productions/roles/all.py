@@ -1,5 +1,6 @@
 from .grasping.grasp_selector import kGraspSelector
 from .motion_planners.kinematic import kKinematicMotionPlanner
+from .motion_planners.online import kOnlineMotionPlanner
 from .performers import (
     PERFORMER_GROUP_PREFIX,
     PerformerInfo,
@@ -22,6 +23,7 @@ __all__ = [
     "kGraspSelector",
     "kJointTrajectoryTracker",
     "kKinematicMotionPlanner",
+    "kOnlineMotionPlanner",
     "PairingType",
     "Role",
     "RolePortAssignment",

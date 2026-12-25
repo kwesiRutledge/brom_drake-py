@@ -1,0 +1,79 @@
+"""
+Description:
+    This file defines the online motion planning role that can be used in Brom Productions.
+"""
+
+from brom_drake.productions.roles.role import Role
+from brom_drake.productions.roles.role_port_assignment import (
+    PairingType,
+    RolePortAssignment,
+)
+
+# The high-level planner of a (planner -> tracker -> robot) hierarchy. While the
+# simulation runs, it reads the arm's state and the goal, and sends the tracker
+# (see kJointTrajectoryTracker) a desired joint trajectory. A performer may plan once
+# at the start (see OfflinePlannerAdapter) or replan as it goes (e.g., ARMOUR's planner).
+# Every plan it sends must end at rest, so the arm can always stop safely.
+#
+# Performer ports (n is the number of joints in the arm):
+# - "arm_joint_position" (input): The measured joint positions, q (size n).
+# - "arm_joint_velocity" (input): The measured joint velocities (size n).
+# - "goal_configuration" (input): The joint positions to reach (size n).
+# - "tracking_error_bounds" (input, optional): How far the tracker can stray from the
+#   desired trajectory: n position bounds, then n velocity bounds (size 2n). Planners
+#   that keep that margin from obstacles read it; others leave the port out.
+# - "desired_joint_positions" (output): The desired joint positions, q_d(t) (size n).
+# - "desired_joint_velocities" (output): The time derivative of q_d(t) (size n).
+# - "desired_joint_accelerations" (output): The second time derivative of q_d(t) (size n).
+#
+# Obstacles are not a port: a performer's factory gets the plant (and scene graph)
+# that holds them.
+#
+# The diagram must contain output ports (or single-output systems) named
+# "measured_arm_position", "measured_arm_velocity" and "goal_configuration", and an
+# input port (or single-input system) for each "desired_joint_..." output. When the
+# tracker is also a role, the production adds a PassThrough named after each
+# "desired_joint_..." port; the planner and the tracker then connect to it in
+# whichever order the production adds them.
+kOnlineMotionPlanner = Role(
+    name="OnlineMotionPlanner",
+    description="Sends a tracker a desired joint trajectory toward the goal, while the robot moves.",
+    port_assignments=[
+        RolePortAssignment(
+            external_target_name="measured_arm_position",
+            performer_port_name="arm_joint_position",
+            pairing_type=PairingType.kInput,
+        ),
+        RolePortAssignment(
+            external_target_name="measured_arm_velocity",
+            performer_port_name="arm_joint_velocity",
+            pairing_type=PairingType.kInput,
+        ),
+        RolePortAssignment(
+            external_target_name="goal_configuration",
+            performer_port_name="goal_configuration",
+            pairing_type=PairingType.kInput,
+        ),
+        RolePortAssignment(
+            external_target_name="tracking_error_bounds",
+            performer_port_name="tracking_error_bounds",
+            pairing_type=PairingType.kInput,
+            is_required=False,
+        ),
+        RolePortAssignment(
+            external_target_name="desired_joint_positions",
+            performer_port_name="desired_joint_positions",
+            pairing_type=PairingType.kOutput,
+        ),
+        RolePortAssignment(
+            external_target_name="desired_joint_velocities",
+            performer_port_name="desired_joint_velocities",
+            pairing_type=PairingType.kOutput,
+        ),
+        RolePortAssignment(
+            external_target_name="desired_joint_accelerations",
+            performer_port_name="desired_joint_accelerations",
+            pairing_type=PairingType.kOutput,
+        ),
+    ],
+)
