@@ -1,0 +1,53 @@
+Performers From Other Packages
+==============================
+
+A performer is any ``LeafSystem`` or ``Diagram`` with the ports that a role
+asks for. Performers do not have to live in brom_drake: any installed package
+can provide them, and brom_drake can list them by role.
+
+Declaring a performer
+---------------------
+
+A package declares each performer as an entry point in the group
+``brom_drake.performers.<role name>``. The entry point names a factory: a
+callable that returns the performer. For example, in ``pyproject.toml``:
+
+.. code-block:: toml
+
+    [project.entry-points."brom_drake.performers.JointTrajectoryTracker"]
+    armour = "my_trackers.armour:create_performer"
+
+The role is part of the group's name, so the performers of a role can be listed
+without importing any of their code. The package should document the arguments
+its factory takes.
+
+Finding and loading performers
+------------------------------
+
+.. code-block:: python
+
+    from brom_drake.all import (
+        find_missing_role_ports,
+        find_performers,
+        kJointTrajectoryTracker,
+        load_performer_factory,
+    )
+
+    # List them (nothing is imported)
+    for info in find_performers(kJointTrajectoryTracker):
+        print(info.name, info.distribution, info.version)
+
+    # Load one (this runs the package's code), create it, and check its ports
+    factory = load_performer_factory(kJointTrajectoryTracker, "armour")
+    tracker = factory(plant, arm_model)  # the arguments its package documents
+    assert find_missing_role_ports(kJointTrajectoryTracker, tracker) == []
+
+    production.fill_role(kJointTrajectoryTracker, tracker)
+
+``load_performer_factory`` refuses a name that no installed package declares,
+and a name that two installed packages declare.
+
+.. warning::
+
+    Loading a factory imports the package that declares it. Only load
+    performers from packages you trust.
