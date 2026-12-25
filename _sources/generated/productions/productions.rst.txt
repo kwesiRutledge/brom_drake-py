@@ -45,6 +45,7 @@ Functions
 Variables
 ---------
 
+.. autodata:: brom_drake.productions.all.PERFORMER_GROUP_PREFIX
 .. autodata:: brom_drake.productions.catalog._EXAMPLES
 .. autodata:: brom_drake.productions.catalog._info
 .. autodata:: brom_drake.productions.catalog._KINOVA_GEN3

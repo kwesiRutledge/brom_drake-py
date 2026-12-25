@@ -39,6 +39,7 @@ Writing Productions
    :maxdepth: 1
 
    scenarios
+   performers_from_other_packages
 
 What is a Production?
 ---------------------

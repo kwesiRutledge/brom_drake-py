@@ -9,10 +9,13 @@ Submodules
 
    grasping/grasping
    motion_planners/motion_planners
+   tracking/tracking
 
 Classes
 -------
 
+.. autoclass:: brom_drake.productions.roles.performers.PerformerInfo
+   :members:
 .. autoclass:: brom_drake.productions.roles.role.Role
    :members:
 .. autoclass:: brom_drake.productions.roles.role_port_assignment.PairingType
@@ -23,10 +26,14 @@ Classes
 Functions
 ---------
 
-(None found)
+.. autofunction:: brom_drake.productions.roles.performers.find_missing_role_ports
+.. autofunction:: brom_drake.productions.roles.performers.find_performers
+.. autofunction:: brom_drake.productions.roles.performers.load_performer_factory
+.. autofunction:: brom_drake.productions.roles.performers.performer_group
 
 Variables
 ---------
 
-(None found)
+.. autodata:: brom_drake.productions.roles.all.PERFORMER_GROUP_PREFIX
+.. autodata:: brom_drake.productions.roles.performers.PERFORMER_GROUP_PREFIX
 

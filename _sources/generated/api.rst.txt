@@ -39,6 +39,7 @@ Variables
 
 .. autodata:: brom_drake.all.GRIPPER_FINGER_PADS
 .. autodata:: brom_drake.all.INELIGIBLE_SYSTEM_TYPES
+.. autodata:: brom_drake.all.PERFORMER_GROUP_PREFIX
 .. autodata:: brom_drake.all.URDF_CONVERSION_LEVEL
 .. autodata:: brom_drake.all.URDF_CONVERSION_LOG_LEVEL_NAME
 
