@@ -70,6 +70,7 @@ class UR10eStation(ClassicalArmStation):
         gripper_type: GripperType = GripperType.Robotiq_2f_85,
         model_gripper_in_controller: bool = True,
         X_WorldBase: Optional[RigidTransform] = None,
+        use_built_in_arm_controller: bool = True,
     ):
         super().__init__(
             time_step=time_step,
@@ -77,6 +78,7 @@ class UR10eStation(ClassicalArmStation):
             gripper_type=gripper_type,
             model_gripper_in_controller=model_gripper_in_controller,
             X_WorldBase=X_WorldBase,
+            use_built_in_arm_controller=use_built_in_arm_controller,
         )
 
     def arm_urdf_path(self) -> str:

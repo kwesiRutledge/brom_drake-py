@@ -78,6 +78,11 @@ class KinovaGen3Station(ClassicalArmStation):
         The pose of the arm's base (``base_link``) in the world frame,
         e.g., the top of a pedestal. By default (None), the world origin.
 
+    use_built_in_arm_controller: bool, optional
+        Whether the station controls the arm itself, by default True. When False,
+        the arm takes torques on ``applied_arm_torque``, for a performer of
+        ``kJointTrajectoryTracker`` (see ``ClassicalArmStation``).
+
     *Diagram*
 
     The diagram's inputs and outputs can be represented as: ::
@@ -113,6 +118,7 @@ class KinovaGen3Station(ClassicalArmStation):
         variant: KinovaGen3Variant = KinovaGen3Variant.kSevenDof,
         model_gripper_in_controller: bool = True,
         X_WorldBase: Optional[RigidTransform] = None,
+        use_built_in_arm_controller: bool = True,
     ):
         # The variant must be known before the parent constructor calls AddArm()
         self.variant = variant
@@ -123,6 +129,7 @@ class KinovaGen3Station(ClassicalArmStation):
             gripper_type=gripper_type,
             model_gripper_in_controller=model_gripper_in_controller,
             X_WorldBase=X_WorldBase,
+            use_built_in_arm_controller=use_built_in_arm_controller,
         )
 
     def arm_urdf_path(self) -> str:

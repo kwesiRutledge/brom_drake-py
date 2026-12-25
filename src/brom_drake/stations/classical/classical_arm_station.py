@@ -7,6 +7,8 @@ from pydrake.all import (
     ModelInstanceIndex,
     MultibodyPlant,
     Multiplexer,
+    OutputPort,
+    PassThrough,
     Parser,
     RigidTransform,
 )
@@ -75,6 +77,17 @@ class ClassicalArmStation(Diagram):
     controller compensates for the gripper's weight and ``measured_ee_wrench`` does
     not include it. Pass ``model_gripper_in_controller=False`` to model the arm alone.
 
+    Pass ``use_built_in_arm_controller=False`` to control the arm yourself (e.g.,
+    with a performer of ``kJointTrajectoryTracker``). The station then replaces
+    ``desired_joint_positions`` with an ``applied_arm_torque`` input, and adds
+    ``measured_arm_position`` and ``measured_arm_velocity`` outputs: ::
+
+                                            -----------------
+        applied_arm_torque ---------------->|   Classical   |----> measured_arm_position
+        (Vector, np.array)                  |   Arm         |----> measured_arm_velocity
+                                            |   Station     |
+                                            -----------------
+
     The arm's base (``base_link``) is welded to the world at ``X_WorldBase``
     (the world origin by default), in both the simulated plant and the
     controller plant. The gripper (if any) is welded to the arm's tool flange.
@@ -111,6 +124,7 @@ class ClassicalArmStation(Diagram):
         gripper_type: GripperType = GripperType.Robotiq_2f_85,
         model_gripper_in_controller: bool = True,
         X_WorldBase: Optional[RigidTransform] = None,
+        use_built_in_arm_controller: bool = True,
     ):
         """
         *Description*
@@ -140,6 +154,14 @@ class ClassicalArmStation(Diagram):
             The pose of the arm's base (``base_link``) in the world frame,
             e.g., the top of a pedestal. By default (None), the identity:
             the base sits at the world origin.
+
+        use_built_in_arm_controller: bool, optional
+            Whether the station controls the arm itself, by default True.
+            When False, the station has no arm controller: it takes the arm's
+            torques on an ``applied_arm_torque`` input and outputs
+            ``measured_arm_position`` and ``measured_arm_velocity``, so a
+            performer of ``kJointTrajectoryTracker`` can control the arm. It then
+            has no ``desired_joint_positions`` input.
         """
         if type(self) is ClassicalArmStation:
             raise TypeError(
@@ -151,6 +173,8 @@ class ClassicalArmStation(Diagram):
         self.meshcat_port_number = validate_meshcat_port_number(meshcat_port_number)
         self.time_step = time_step
         self.model_gripper_in_controller = model_gripper_in_controller
+        self.use_built_in_arm_controller = use_built_in_arm_controller
+        self.controller = None
         self.X_WorldBase = (
             RigidTransform() if X_WorldBase is None else RigidTransform(X_WorldBase)
         )
@@ -576,12 +600,8 @@ class ClassicalArmStation(Diagram):
         *Description*
 
         This function creates the input and output ports for the diagram
-        that are related to the arm controller.
+        that are related to the built-in arm controller.
         """
-        # Setup
-        controller = self.controller
-        controller_plant = controller.get_multibody_plant_for_control()
-
         # Create commanded arm torque output
         self.builder.ExportOutput(
             self.controller.get_output_port_control(),
@@ -591,6 +611,55 @@ class ClassicalArmStation(Diagram):
         # Create desired position input
         self.ExportArmPositionInputPort()
 
+        self.export_arm_measurement_ports(self.controller.get_output_port_control())
+
+    def ConnectArmTorqueInput(self):
+        """
+        *Description*
+
+        Used instead of the built-in arm controller when
+        ``use_built_in_arm_controller`` is False. Exports an ``applied_arm_torque``
+        input that drives the arm's actuators directly, and the measured arm state
+        as ``measured_arm_position`` and ``measured_arm_velocity``. These are the
+        names that ``kJointTrajectoryTracker`` connects to, so any tracker that
+        fills that role can control the arm.
+        """
+        n_arm = self.plant.num_actuated_dofs(self.arm)
+
+        # One system receives the torques and sends them everywhere they are needed
+        torque_pass_through = self.builder.AddSystem(PassThrough(n_arm))
+        torque_pass_through.set_name(f"{self.station_name}_ArmTorqueInput")
+        self.builder.ExportInput(
+            torque_pass_through.get_input_port(), "applied_arm_torque"
+        )
+        self.builder.Connect(
+            torque_pass_through.get_output_port(),
+            self.plant.get_actuation_input_port(self.arm),
+        )
+        # (As with the built-in controller, the controller plant receives them too)
+        self.builder.Connect(
+            torque_pass_through.get_output_port(),
+            self.controller_plant.get_actuation_input_port(self.controller_arm),
+        )
+        self.builder.ExportOutput(
+            torque_pass_through.get_output_port(),
+            f"{self.arm_port_prefix}_arm_torque_commanded",
+        )
+
+        self.export_arm_measurement_ports(torque_pass_through.get_output_port())
+
+    def export_arm_measurement_ports(self, arm_torque_port: OutputPort):
+        """
+        *Description*
+
+        Exports the measured arm position and velocity, and the end effector
+        wrench computed from them and the torques sent to the arm.
+
+        *Parameters*
+
+        arm_torque_port: OutputPort
+            The port that carries the torques applied to the arm's actuators.
+        """
         # Create Multiplexer to extract the arm position and velocity
         demux = self.builder.AddSystem(
             Demultiplexer(
@@ -612,12 +681,16 @@ class ClassicalArmStation(Diagram):
             demux.get_output_port(1),
             f"{self.arm_port_prefix}_arm_velocity_measured",
         )
+        if not self.use_built_in_arm_controller:
+            # The names that kJointTrajectoryTracker connects to
+            self.builder.ExportOutput(demux.get_output_port(0), "measured_arm_position")
+            self.builder.ExportOutput(demux.get_output_port(1), "measured_arm_velocity")
 
         # Compute and output end-effector wrenches based on measured joint torques
         wrench_calculator = self.builder.AddSystem(
             EndEffectorWrenchCalculator(
-                controller_plant,
-                controller_plant.GetFrameByName("end_effector"),
+                self.controller_plant,
+                self.controller_plant.GetFrameByName("end_effector"),
             ),
         )
         wrench_calculator.set_name("wrench_calculator")
@@ -629,7 +702,7 @@ class ClassicalArmStation(Diagram):
             demux.get_output_port(1), wrench_calculator.GetInputPort("joint_velocities")
         )
         self.builder.Connect(
-            self.controller.get_output_port_control(),
+            arm_torque_port,
             wrench_calculator.GetInputPort("joint_torques"),
         )
 
@@ -661,7 +734,8 @@ class ClassicalArmStation(Diagram):
 
         - Finalizing all plants in the diagram
         - Setting up the visualizer (if desired)
-        - Creating and connecting the arm controller
+        - Creating and connecting the arm controller (or, without the built-in
+          controller, exporting the arm's torque input)
         - Creating and connecting the gripper controller (if desired)
         - Building the diagram
         """
@@ -704,8 +778,11 @@ class ClassicalArmStation(Diagram):
             self.ConnectToMeshcatVisualizer(port=self.meshcat_port_number)
 
         # Create Arm and Gripper Controllers
-        self.CreateArmControllerAndConnect()
-        self.ExportArmControllerPorts()
+        if self.use_built_in_arm_controller:
+            self.CreateArmControllerAndConnect()
+            self.ExportArmControllerPorts()
+        else:
+            self.ConnectArmTorqueInput()
 
         if self.gripper_type != GripperType.NoGripper:
             self.CreateGripperControllerAndConnect()

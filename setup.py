@@ -44,6 +44,10 @@ if __name__ == "__main__":
         },
         entry_points={
             "console_scripts": ["brom = brom_drake.cli:main"],
+            # brom_drake's own performers, found by brom_drake.all.find_performers
+            "brom_drake.performers.JointTrajectoryTracker": [
+                "inverse_dynamics = brom_drake.control.arms.inverse_dynamics_tracker:create_performer",
+            ],
         },
         keywords=["drake", "robotics", "testing", "logging"],
         classifiers=[
