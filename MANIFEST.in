@@ -12,3 +12,5 @@ recursive-include src/brom_drake *.obj
 recursive-include src/brom_drake *.dae
 recursive-include src/brom_drake *.stl
 recursive-include src/brom_drake *.STL
+recursive-include src/brom_drake LICENSE*
+recursive-include src/brom_drake NOTICE*
