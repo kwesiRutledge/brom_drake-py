@@ -1,0 +1,226 @@
+"""
+Description
+-----------
+Tests CircleCalibration1: the circle and its timing, the scenario, and the
+defaults the plan asks to check: at the smallest, default and largest radius
+(in both planes), the WidowX AI reaches the whole circle within its joint
+position, speed and torque limits, clear of the table and of itself. Then it
+follows the circle with the default and ideal trackers.
+"""
+
+import importlib.util
+import unittest
+
+import numpy as np
+from pydrake.all import MultibodyForces, Simulator
+
+from brom_drake.all import CircleCalibration1, IdealTracker
+from brom_drake.metrics import robot_geometry_ids, robot_model_instances
+from brom_drake.productions.catalog import get_production_info
+from brom_drake.productions.tracking import CirclePlane, CircleSpec
+
+RADII = (0.02, 0.10, 0.15)  # the smallest, default and largest radius
+PLANES = ("horizontal", "vertical")
+
+
+def sample_reference(production: CircleCalibration1, samples: int = 600):
+    """The reference's joint positions, velocities and accelerations over time."""
+    times = np.linspace(0.0, production.circle.duration, samples)
+    q, v, a = zip(*(production.reference.evaluate(t) for t in times))
+    return times, np.array(q), np.array(v), np.array(a)
+
+
+class CircleSpecTest(unittest.TestCase):
+    def test_angle_starts_and_ends_at_rest(self):
+        """Test that the angle ramps smoothly from rest, to speed, to rest."""
+        circle = CircleSpec(center=np.zeros(3), radius=0.1, period=10.0, laps=1.0)
+        start, end = circle.angle(0.0), circle.angle(circle.duration)
+        np.testing.assert_allclose(start, [0, 0, 0], atol=1e-12)
+        np.testing.assert_allclose(end, [2 * np.pi, 0, 0], atol=1e-12)
+        middle = circle.angle(circle.duration / 2)
+        self.assertAlmostEqual(middle[1], 2 * np.pi / 10.0)  # full speed
+
+        # The angle's derivatives match finite differences
+        times = np.linspace(0, circle.duration, 4001)
+        angles = np.array([circle.angle(t) for t in times])
+        dt = times[1] - times[0]
+        np.testing.assert_allclose(
+            np.gradient(angles[:, 0], dt)[2:-2], angles[2:-2, 1], atol=1e-4
+        )
+        np.testing.assert_allclose(
+            np.gradient(angles[:, 1], dt)[2:-2], angles[2:-2, 2], atol=2e-3
+        )  # (the jerk jumps where a ramp ends, which costs finite differences a little)
+
+    def test_points_lie_on_the_circle(self):
+        """Test the circle's points in both planes."""
+        for plane in CirclePlane:
+            circle = CircleSpec(center=np.array([0.3, 0, 0.2]), radius=0.1, plane=plane)
+            e1, e2, tool = plane.axes
+            for angle in np.linspace(0, 2 * np.pi, 9):
+                offset = circle.point(angle) - circle.center
+                self.assertAlmostEqual(np.linalg.norm(offset), 0.1)
+                self.assertAlmostEqual(offset @ np.cross(e1, e2), 0.0)
+
+    def test_too_short_for_its_ramps(self):
+        """Test that a circle shorter than its ramps is refused."""
+        circle = CircleSpec(np.zeros(3), 0.1, period=1.0, laps=0.05, ramp_time=1.0)
+        with self.assertRaises(ValueError):
+            circle.duration
+
+
+class CircleDefaultsTest(unittest.TestCase):
+    """The checks the plan asks for, at three radii in both planes."""
+
+    def check_circle(self, radius: float, plane: str):
+        production = CircleCalibration1(
+            meshcat_port_number=None, circle_radius=radius, circle_plane=plane
+        )
+        plant = production.station.controller_plant
+        _, q, v, a = sample_reference(production)
+
+        # Within the joint position limits
+        lo, hi = plant.GetPositionLowerLimits(), plant.GetPositionUpperLimits()
+        self.assertTrue(np.all(q >= lo) and np.all(q <= hi))
+
+        # Within the joint speed limits
+        self.assertLessEqual(np.max(np.abs(v) / plant.GetVelocityUpperLimits()), 1.0)
+
+        # Within the torque limits (inverse dynamics of the reference)
+        effort = np.array(
+            [
+                plant.get_joint_actuator(index).effort_limit()
+                for index in plant.GetJointActuatorIndices(
+                    production.station.controller_arm
+                )
+            ]
+        )
+        context = plant.CreateDefaultContext()
+        for qk, vk, ak in zip(q, v, a):
+            plant.SetPositions(context, qk)
+            plant.SetVelocities(context, vk)
+            forces = MultibodyForces(plant)
+            plant.CalcForceElementsContribution(context, forces)
+            torque = plant.CalcInverseDynamics(context, ak, forces)
+            self.assertLessEqual(np.max(np.abs(torque) / effort), 1.0)
+
+        # Clear of the table and of itself, all the way around
+        station_context = production.station.CreateDefaultContext()
+        sim_plant = production.plant
+        plant_context = sim_plant.GetMyMutableContextFromRoot(station_context)
+        robot = robot_geometry_ids(
+            sim_plant, robot_model_instances(sim_plant, production.arm)
+        )
+        for angle in np.linspace(0, 2 * np.pi, 73):
+            sim_plant.SetPositions(
+                plant_context,
+                production.arm,
+                production.joints_over_angle.value(angle).ravel(),
+            )
+            query = sim_plant.get_geometry_query_input_port().Eval(plant_context)
+            for pair in query.ComputeSignedDistancePairwiseClosestPoints(0.05):
+                with self.subTest(radius=radius, plane=plane, angle=angle):
+                    self.assertGreater(pair.distance, 0.0)
+
+        # The wrist is on the circle
+        wrist = plant.GetFrameByName(production.arm_info.wrist_frame_name)
+        for angle in np.linspace(0, 2 * np.pi, 13):
+            plant.SetPositions(
+                context, production.joints_over_angle.value(angle).ravel()
+            )
+            position = plant.CalcPointsPositions(
+                context, wrist, np.zeros(3), plant.world_frame()
+            ).ravel()
+            np.testing.assert_allclose(
+                position, production.circle.point(angle), atol=2e-3
+            )
+
+    def test_every_radius_in_both_planes(self):
+        for plane in PLANES:
+            for radius in RADII:
+                with self.subTest(radius=radius, plane=plane):
+                    self.check_circle(radius, plane)
+
+    def test_circle_that_self_collides_is_refused(self):
+        """Test that a circle that brings link_3 and link_5 together is refused."""
+        with self.assertRaises(ValueError) as caught:
+            CircleCalibration1(
+                meshcat_port_number=None, circle_center=[0.28, 0.15, 0.25]
+            )
+        self.assertIn("link_3", str(caught.exception))
+
+    def test_unreachable_circle_is_refused(self):
+        """Test that a circle the arm cannot reach raises a clear error."""
+        with self.assertRaises(ValueError):
+            CircleCalibration1(
+                meshcat_port_number=None, circle_center=[0.45, 0.25, 0.45]
+            )
+
+
+class CircleCalibration1Test(unittest.TestCase):
+    def run_production(self, tracker_name: str):
+        production = CircleCalibration1(meshcat_port_number=None)
+        tracker = None
+        if tracker_name == "ideal":
+            tracker = IdealTracker(production.plant, production.arm)
+        diagram, context = production.easy_cast_and_build(tracker)
+        simulator = Simulator(diagram, context)
+        simulator.Initialize()
+        simulator.AdvanceTo(production.simulation_duration)
+        return production, production.metrics()
+
+    def test_default_tracker_follows_the_circle(self):
+        """Test the default tracker's run and its metrics."""
+        production, metrics = self.run_production("default")
+        self.assertLess(metrics["Circle: Peak Wrist Error"], 1e-3)
+        self.assertLessEqual(
+            metrics["Circle: RMS Wrist Error"], metrics["Circle: Peak Wrist Error"]
+        )
+        self.assertLess(metrics["Execution: Peak Torque / Effort Limit"], 1.0)
+        self.assertGreater(metrics["Execution: Actual Clearance"], 0.0)
+        self.assertEqual(metrics["Execution: Time in Collision"], 0.0)
+
+    def test_ideal_tracker_is_bound_and_exact(self):
+        """Test that the ideal tracker is bound by the production and has no error."""
+        _, metrics = self.run_production("ideal")
+        self.assertLess(metrics["Circle: Peak Wrist Error"], 1e-6)
+
+    @unittest.skipUnless(
+        importlib.util.find_spec("brom_robust_tracking_ideas"),
+        "brom-robust-tracking-ideas is not installed",
+    )
+    def test_armour_follows_the_circle(self):
+        """Test the ARMOUR tracker, if its package is installed."""
+        from brom_robust_tracking_ideas.armour.performer import create_performer
+
+        production = CircleCalibration1(meshcat_port_number=None)
+        tracker = create_performer(
+            production.station.controller_plant, production.station.controller_arm
+        )
+        diagram, context = production.easy_cast_and_build(tracker)
+        simulator = Simulator(diagram, context)
+        simulator.AdvanceTo(production.simulation_duration)
+        self.assertLess(production.metrics()["Circle: Peak Wrist Error"], 1e-3)
+
+    def test_scenario_and_catalog(self):
+        """Test the scenario's fields and the catalog entry."""
+        names = [f.name for f, _ in CircleCalibration1.Scenario.param_fields()]
+        self.assertEqual(
+            names,
+            [
+                "arm",
+                "circle_center",
+                "circle_radius",
+                "circle_plane",
+                "circle_period",
+                "laps",
+            ],
+        )
+        for name in names:
+            self.assertIn(name, CircleCalibration1.accepted_arguments())
+        info = get_production_info("CircleCalibration1")
+        self.assertEqual(info.role_names, ["JointTrajectoryTracker"])
+        self.assertEqual(info.task.value, "trajectory_tracking")
+
+
+if __name__ == "__main__":
+    unittest.main()
