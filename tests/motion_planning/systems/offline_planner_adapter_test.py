@@ -33,6 +33,7 @@ from brom_drake.stations.classical import KinovaGen3Station
 Q_START = np.array([0.0, 0.5, 0.0, 1.5, 0.0, 1.0, 0.0])
 Q_GOAL = np.array([0.6, 0.2, -0.3, 1.2, 0.4, 0.6, 0.5])
 Q_MIDDLE = np.array([0.3, 0.8, 0.2, 1.0, -0.2, 0.8, 0.3])
+Q_ON_THE_WAY = (Q_START + Q_GOAL) / 2 + 0.05 * np.array([1, -1, 1, 1, -1, 1, -1])
 DESIRED = [
     "desired_joint_positions",
     "desired_joint_velocities",
@@ -251,6 +252,53 @@ class OfflinePlannerAdapterTest(unittest.TestCase):
         )
         np.testing.assert_allclose(
             trajectory.value(trajectory.end_time()).ravel(), Q_GOAL, atol=1e-9
+        )
+
+    def test_passes_through_goals_without_stopping(self):
+        """Test that stop_at_each_goal=False moves through the middle goal."""
+        # Every joint keeps its direction through this middle goal
+        goals = np.vstack([Q_ON_THE_WAY, Q_GOAL])
+        stopping = OfflinePlannerAdapter(self.station.controller_plant)
+        passing = OfflinePlannerAdapter(
+            self.station.controller_plant, stop_at_each_goal=False
+        )
+        stopped, _ = stopping.plan_and_time(Q_START, goals)
+        passed, succeeded = passing.plan_and_time(Q_START, goals)
+        self.assertTrue(succeeded)
+
+        # Faster, and it still ends at rest on the last goal
+        self.assertLess(passed.end_time(), stopped.end_time())
+        end = passed.end_time()
+        np.testing.assert_allclose(passed.value(end).ravel(), Q_GOAL, atol=1e-9)
+        np.testing.assert_allclose(passed.EvalDerivative(end, 1).ravel(), 0, atol=1e-9)
+
+        # It goes through the middle goal, moving there
+        times = np.linspace(0, end, 4001)
+        q = np.array([passed.value(t).ravel() for t in times])
+        i = np.argmin(np.linalg.norm(q - Q_ON_THE_WAY, axis=1))
+        self.assertLess(np.linalg.norm(q[i] - Q_ON_THE_WAY), 1e-3)
+        self.assertGreater(
+            np.linalg.norm(passed.EvalDerivative(times[i], 1).ravel()), 0.05
+        )
+
+        # And it stays within the limits
+        v = np.array([passed.EvalDerivative(t, 1).ravel() for t in times])
+        a = np.array([passed.EvalDerivative(t, 2).ravel() for t in times])
+        self.assertLessEqual(np.max(np.abs(v) / passing.velocity_limits), 1.0 + 1e-3)
+        self.assertLessEqual(
+            np.max(np.abs(a) / passing.acceleration_limits), 1.0 + 1e-3
+        )
+
+    def test_factory_reports_that_it_stops(self):
+        """Test the flag that says the default performer stops at each goal."""
+        self.assertTrue(create_performer.stops_at_each_goal)
+        self.assertTrue(
+            create_performer(self.station.controller_plant).stop_at_each_goal
+        )
+        self.assertFalse(
+            create_performer(
+                self.station.controller_plant, stop_at_each_goal=False
+            ).stop_at_each_goal
         )
 
     def test_goal_at_start_is_skipped(self):

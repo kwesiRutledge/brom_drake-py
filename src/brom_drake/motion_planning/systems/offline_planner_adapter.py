@@ -95,12 +95,14 @@ def time_path(
     # TOPPRA only enforces the limits at its grid points, and can exceed them in
     # between. Check the result densely and, if needed, re-solve with tighter limits.
     grid = Toppra.CalcGridPoints(path, CalcGridPointsOptions())
-    scale = 1.0
+    v_scale, a_scale = 1.0, 1.0
     for _ in range(MAX_TIMING_ATTEMPTS):
         toppra = Toppra(path, plant, grid)
-        toppra.AddJointVelocityLimit(-scale * velocity_limits, scale * velocity_limits)
+        toppra.AddJointVelocityLimit(
+            -v_scale * velocity_limits, v_scale * velocity_limits
+        )
         toppra.AddJointAccelerationLimit(
-            -scale * acceleration_limits, scale * acceleration_limits
+            -a_scale * acceleration_limits, a_scale * acceleration_limits
         )
         time_scaling = toppra.SolvePathParameterization()
         if time_scaling is None:
@@ -108,24 +110,24 @@ def time_path(
         time_scaling.shiftRight(start_time)
         trajectory = PathParameterizedTrajectory(path, time_scaling)
 
+        # Tighten only the limit that was exceeded, by as much as it was exceeded
         times = np.linspace(start_time, trajectory.end_time(), 20 * len(grid))
-        overshoot = max(
+        v_over = max(
             np.max(np.abs(trajectory.EvalDerivative(t, 1).ravel()) / velocity_limits)
             for t in times
         )
-        overshoot = max(
-            overshoot,
-            max(
-                np.max(
-                    np.abs(trajectory.EvalDerivative(t, 2).ravel())
-                    / acceleration_limits
-                )
-                for t in times
-            ),
+        a_over = max(
+            np.max(
+                np.abs(trajectory.EvalDerivative(t, 2).ravel()) / acceleration_limits
+            )
+            for t in times
         )
-        if overshoot <= 1.0 + LIMIT_TOLERANCE:
+        if max(v_over, a_over) <= 1.0 + LIMIT_TOLERANCE:
             return trajectory
-        scale *= 0.98 / overshoot
+        if v_over > 1.0 + LIMIT_TOLERANCE:
+            v_scale *= 0.99 / v_over
+        if a_over > 1.0 + LIMIT_TOLERANCE:
+            a_scale *= 0.99 / a_over
     raise RuntimeError("Could not time the path within the joint limits.")
 
 
@@ -137,8 +139,8 @@ class OfflinePlannerAdapter(LeafSystem):
     algorithm. When the simulation starts, it plans from the arm's measured position
     through each of the upcoming goals in order (one planning call per goal), times
     each leg within the joint limits (see :py:func:`time_path`), and then sends the
-    timed legs to the tracker. The arm comes to rest at every goal. It never
-    replans. If any leg fails, it holds the arm where it started and reports it on
+    timed legs to the tracker. By default the arm comes to rest at every goal (see
+    ``stop_at_each_goal``). It never replans. If any leg fails, it holds the arm where it started and reports it on
     "planning_succeeded".
 
     The goals arrive on the abstract "goal_configurations" port as a
@@ -159,6 +161,16 @@ class OfflinePlannerAdapter(LeafSystem):
     velocity_limits, acceleration_limits: np.ndarray, optional
         Symmetric limits for each joint. Default to the plant's limits; joints with
         no finite limit use DEFAULT_VELOCITY_LIMIT and DEFAULT_ACCELERATION_LIMIT.
+    stop_at_each_goal: bool, optional
+        True (the default) times each leg on its own, so the arm comes to rest at
+        every goal; use it when a goal means "settle here" (a calibration pose, a
+        grasp). False joins all the legs into one path and times it once, so the
+        arm passes through the intermediate goals without stopping and only rests
+        at the last one. The intermediate goals are passed with some tracking
+        error. A joint that reverses direction at a goal still stops there, so this
+        is only faster when most joints keep their direction through the goals; when
+        they reverse, it can be slower than stopping. Either way, the plan ends at
+        rest, as the role requires.
     """
 
     def __init__(
@@ -168,6 +180,7 @@ class OfflinePlannerAdapter(LeafSystem):
         collision_check: Callable[[np.ndarray], bool] = None,
         velocity_limits: np.ndarray = None,
         acceleration_limits: np.ndarray = None,
+        stop_at_each_goal: bool = True,
     ):
         LeafSystem.__init__(self)
         if plant.num_positions() != plant.num_velocities():
@@ -179,6 +192,7 @@ class OfflinePlannerAdapter(LeafSystem):
         self.plant = plant
         self.n = n
         self.planning_algorithm = planning_algorithm or straight_line_planner
+        self.stop_at_each_goal = stop_at_each_goal
         self.collision_check = collision_check or (lambda q: False)
         self.velocity_limits = self._finite_limits(
             velocity_limits, plant.GetVelocityUpperLimits(), DEFAULT_VELOCITY_LIMIT
@@ -279,19 +293,40 @@ class OfflinePlannerAdapter(LeafSystem):
         """
         *Description*
 
-        Plans from q_start through each goal in order (rows of ``goals``) and times
-        each leg. If any step fails, the trajectory holds q_start and the flag is
-        False.
+        Plans from q_start through each goal in order (rows of ``goals``), one
+        planning call per goal, and times the result: each leg on its own if
+        ``stop_at_each_goal``, else all legs as one path. If any step fails, the
+        trajectory holds q_start and the flag is False.
         """
         goals = np.asarray(goals, dtype=float).reshape(-1, self.n)
         q_start = np.asarray(q_start, dtype=float)
         try:
-            legs, q_from = [], q_start
+            # One planning call per goal; each leg starts at the previous goal
+            leg_waypoints, q_from = [], q_start
             for q_goal in goals:
                 result = self.planning_algorithm(q_from, q_goal, self.collision_check)
-                waypoints = planning_result_to_array(result)
+                leg_waypoints.append(
+                    np.asarray(planning_result_to_array(result), dtype=float).reshape(
+                        -1, self.n
+                    )
+                )
+                q_from = q_goal
+
+            if not self.stop_at_each_goal:
+                # One path through every leg's waypoints (time_path drops the
+                # repeated point where two legs meet), timed once.
+                path = time_path(
+                    np.vstack(leg_waypoints),
+                    self.plant,
+                    self.velocity_limits,
+                    self.acceleration_limits,
+                )
+                return path, True
+
+            legs = []
+            for waypoints in leg_waypoints:
                 leg = time_path(
-                    np.asarray(waypoints, dtype=float).reshape(-1, self.n),
+                    waypoints,
                     self.plant,
                     self.velocity_limits,
                     self.acceleration_limits,
@@ -301,7 +336,6 @@ class OfflinePlannerAdapter(LeafSystem):
                 # with no duration; leave it out.
                 if np.isfinite(leg.end_time()):
                     legs.append(leg)
-                q_from = q_goal
             if not legs:
                 return PiecewisePolynomial(q_from.reshape(-1, 1)), True
             # Each leg starts when the one before it ends
@@ -346,3 +380,7 @@ def create_performer(
 
 
 create_performer.fills_role = "OnlineMotionPlanner"
+# With its default config, the performer brings the arm to rest at every goal.
+# Saphira or a production can read this to pick a planner for a scenario whose goals
+# need settling; pass stop_at_each_goal=False in the config to change it.
+create_performer.stops_at_each_goal = True
