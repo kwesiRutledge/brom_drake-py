@@ -23,6 +23,9 @@ import xml.etree.ElementTree as ET
 
 # Internal Imports
 from .config import DrakeReadyURDFConverterConfig, MeshReplacementStrategy
+
+#: The color a material gets when its texture's image cannot be found
+MISSING_TEXTURE_COLOR = "0.5 0.5 0.5 1.0"
 from .file_manager import DrakeReadyURDFConverterFileManager
 from .mesh_file_converter import MeshFileConverter
 from .util import (
@@ -675,6 +678,8 @@ class DrakeReadyURDFConverter:
             new_elts = self.convert_collision_element(elt)
         elif elt.tag == "visual":
             new_elts = [self.convert_visual_element(elt)]
+        elif elt.tag == "texture":
+            new_elts = self.convert_texture_element(elt)
         elif elt.tag == "transmission":
             # Ignore transmission elements during the conversion
             new_elts = [deepcopy(elt)]
@@ -690,6 +695,67 @@ class DrakeReadyURDFConverter:
 
         # Otherwise, just return a copy of the previous element.
         return new_elts
+
+    def convert_texture_element(self, texture_elt: ET.Element) -> List[ET.Element]:
+        """
+        *Description*
+
+        Copies the image that a material's ``<texture>`` points to next to the new
+        URDF, and points the texture at the copy. Drake cannot resolve a
+        ``package://`` path for a package it does not know, so leaving the path in
+        place makes the converted URDF fail to load.
+
+        If the image cannot be found, the texture is replaced by a grey color (with
+        a log message), so that the model still loads: Drake rejects a material
+        with neither a color nor a texture.
+
+        *Parameters*
+
+        texture_elt: xml.etree.ElementTree.Element
+            The texture element to convert.
+
+        *Returns*
+
+        List[xml.etree.ElementTree.Element]
+            The converted texture element, or a color element in its place.
+        """
+        new_elt = deepcopy(texture_elt)
+        filename = new_elt.attrib.get("filename")
+        if filename is None:
+            return [new_elt]
+
+        original_urdf_dir = Path(self.original_urdf_filename).parent
+        locator = MeshFileConverter(
+            mesh_file_path=filename,
+            urdf_dir=original_urdf_dir,
+            new_urdf_dir=self.file_manager.output_file_directory(),
+            logger=self.logger,
+        )
+        try:
+            source = original_urdf_dir / locator.true_mesh_file_path()
+            if not source.is_file():
+                raise FileNotFoundError(source)
+        except (ValueError, FileNotFoundError) as error:
+            self.log(
+                f'Replacing texture "{filename}" with a grey color: could not find it ({error}).'
+            )
+            return [ET.Element("color", {"rgba": MISSING_TEXTURE_COLOR})]
+
+        # The same cleaned-up relative path that meshes get, keeping the extension
+        relative = filename
+        if relative.startswith("package://"):
+            relative = relative.replace("package://", "")
+            relative = relative[relative.find("/") + 1 :]
+        relative = relative.replace("file://", "").replace("../", "").replace("./", "")
+        if os.path.isabs(relative):
+            relative = Path(relative).name
+
+        destination = self.file_manager.output_file_directory() / relative
+        os.makedirs(destination.parent, exist_ok=True)
+        shutil.copy(source, destination)
+        new_elt.set("filename", "./" + relative)
+        self.log(f'Copied texture "{filename}" to "{destination}".')
+        return [new_elt]
 
     def create_obj_to_replace_mesh_file(
         self,
