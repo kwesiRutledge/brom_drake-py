@@ -215,6 +215,57 @@ class CircleCalibration1Test(unittest.TestCase):
             CircleCalibration1.Scenario.schema()["fields"][3]["default"], "vertical"
         )
 
+    def test_start_offset_settles_then_tracks(self):
+        """Test a start 0.2 rad off on every joint: a big error, closed quickly."""
+        production = CircleCalibration1(meshcat_port_number=None, start_offset=0.2)
+        np.testing.assert_allclose(
+            production.start_configuration, production.circle_start + 0.2
+        )
+        diagram, context = production.easy_cast_and_build()
+        simulator = Simulator(diagram, context)
+        simulator.AdvanceTo(production.simulation_duration)
+        metrics = production.metrics()
+        self.assertGreater(metrics["Circle: Peak Wrist Error"], 0.05)  # the offset
+        self.assertGreater(metrics["Circle: Settling Time"], 0.0)
+        self.assertLess(metrics["Circle: Settling Time"], 2.0)
+        self.assertLess(metrics["Circle: Steady-State Wrist Error"], 1e-3)
+
+    def test_start_on_the_circle_has_nothing_to_settle(self):
+        """Test that the default start needs no settling."""
+        production, metrics = self.run_production("default")
+        np.testing.assert_allclose(
+            production.start_configuration, production.circle_start
+        )
+        self.assertEqual(metrics["Circle: Settling Time"], 0.0)
+
+    def test_start_configuration(self):
+        """Test an explicit start, and the errors for bad ones."""
+        start = np.array([0.0, 1.2, 0.9, 0.3, 0.2, 0.0])
+        production = CircleCalibration1(
+            meshcat_port_number=None, start_configuration=start
+        )
+        np.testing.assert_allclose(production.start_configuration, start)
+        context = production.plant.CreateDefaultContext()
+        np.testing.assert_allclose(
+            production.plant.GetPositions(context, production.arm), start
+        )
+        with self.assertRaises(ValueError):  # both ways of choosing a start
+            CircleCalibration1(
+                meshcat_port_number=None, start_configuration=start, start_offset=0.1
+            )
+        with self.assertRaises(ValueError):  # the wrong number of joints
+            CircleCalibration1(meshcat_port_number=None, start_configuration=[0.0] * 7)
+
+    def test_start_that_touches_the_table_is_refused(self):
+        """Test that a start with link_3 in the table is refused, naming it."""
+        with self.assertRaises(ValueError) as caught:
+            CircleCalibration1(
+                meshcat_port_number=None,
+                start_configuration=[0.0, 2.5, 0.3, 0.0, 0.0, 0.0],
+            )
+        self.assertIn("link_3", str(caught.exception))
+        self.assertIn("at the start", str(caught.exception))
+
     def test_scenario_and_catalog(self):
         """Test the scenario's fields and the catalog entry."""
         names = [f.name for f, _ in CircleCalibration1.Scenario.param_fields()]
@@ -227,6 +278,8 @@ class CircleCalibration1Test(unittest.TestCase):
                 "circle_plane",
                 "circle_period",
                 "laps",
+                "start_configuration",
+                "start_offset",
             ],
         )
         for name in names:

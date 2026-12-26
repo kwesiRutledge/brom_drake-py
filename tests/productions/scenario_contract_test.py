@@ -146,6 +146,7 @@ class ScenarioContractTest(unittest.TestCase):
             "circle_plane",
             "circle_period",
             "laps",
+            "start_offset",
         }
         manipulated_object = {"path_to_object", "X_WorldObject"}
         for production in self.productions:
