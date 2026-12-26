@@ -30,6 +30,7 @@ Functions
 .. autofunction:: brom_drake.utils.collision_checking._name_of
 .. autofunction:: brom_drake.utils.collision_checking.count_collisions
 .. autofunction:: brom_drake.utils.collision_checking.find_collisions
+.. autofunction:: brom_drake.utils.collision_checking.smallest_signed_distance
 .. autofunction:: brom_drake.utils.collision_checking.using_point_pair_penetration
 .. autofunction:: brom_drake.utils.ground.AddGround
 .. autofunction:: brom_drake.utils.meshcat.validate_meshcat_port_number

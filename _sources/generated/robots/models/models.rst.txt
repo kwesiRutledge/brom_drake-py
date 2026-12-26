@@ -17,6 +17,7 @@ Submodules
    michigan_block_m/michigan_block_m
    robotiq/robotiq
    test_tube_holder/test_tube_holder
+   trossen/trossen
    ur/ur
    wrenches/wrenches
 

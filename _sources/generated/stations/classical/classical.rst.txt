@@ -21,6 +21,8 @@ Classes
    :members:
 .. autoclass:: brom_drake.stations.classical.kinova_gen3.KinovaGen3Variant
    :members:
+.. autoclass:: brom_drake.stations.classical.trossen_widowx_ai.TrossenWidowXAIStation
+   :members:
 .. autoclass:: brom_drake.stations.classical.ur10e.UR10eStation
    :members:
 
@@ -36,4 +38,6 @@ Variables
 .. autodata:: brom_drake.stations.classical.arm_choice.ARM_SPECS
 .. autodata:: brom_drake.stations.classical.arm_choice.KINOVA_PI
 .. autodata:: brom_drake.stations.classical.arm_choice.TWO_PI
+.. autodata:: brom_drake.stations.classical.trossen_widowx_ai.WIDOWX_AI_FINGERTIP_OFFSET
+.. autodata:: brom_drake.stations.classical.trossen_widowx_ai.WIDOWX_AI_URDF_PATH
 

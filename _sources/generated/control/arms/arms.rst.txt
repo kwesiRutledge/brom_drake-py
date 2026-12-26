@@ -19,6 +19,10 @@ Classes
    :members:
 .. autoclass:: brom_drake.control.arms.end_effector_target.EndEffectorTarget
    :members:
+.. autoclass:: brom_drake.control.arms.ideal_tracker.IdealTracker
+   :members:
+.. autoclass:: brom_drake.control.arms.inverse_dynamics_tracker.InverseDynamicsTracker
+   :members:
 .. autoclass:: brom_drake.control.arms.joint_arm_controller.JointArmController
    :members:
 .. autoclass:: brom_drake.control.arms.joint_target.JointTarget
@@ -27,10 +31,10 @@ Classes
 Functions
 ---------
 
-(None found)
+.. autofunction:: brom_drake.control.arms.inverse_dynamics_tracker.create_performer
 
 Variables
 ---------
 
-(None found)
+.. autodata:: brom_drake.control.arms.inverse_dynamics_tracker.DEFAULT_KP
 

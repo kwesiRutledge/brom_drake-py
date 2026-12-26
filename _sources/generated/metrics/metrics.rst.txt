@@ -1,0 +1,36 @@
+metrics
+=======
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+
+Classes
+-------
+
+.. autoclass:: brom_drake.metrics.execution.ExecutionMonitor
+   :members:
+.. autoclass:: brom_drake.metrics.planning.PlanningRecord
+   :members:
+
+Functions
+---------
+
+.. autofunction:: brom_drake.metrics.clearance.clearance_from_query
+.. autofunction:: brom_drake.metrics.clearance.make_clearance_function
+.. autofunction:: brom_drake.metrics.clearance.robot_geometry_ids
+.. autofunction:: brom_drake.metrics.clearance.robot_model_instances
+.. autofunction:: brom_drake.metrics.planning.planning_metrics
+.. autofunction:: brom_drake.metrics.planning.sample_times
+
+Variables
+---------
+
+.. autodata:: brom_drake.metrics.all.DEFAULT_MAX_DISTANCE
+.. autodata:: brom_drake.metrics.all.METRIC_DEFINITIONS
+.. autodata:: brom_drake.metrics.clearance.DEFAULT_MAX_DISTANCE
+.. autodata:: brom_drake.metrics.execution.DEFAULT_MAX_DISTANCE
+
