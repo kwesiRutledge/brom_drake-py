@@ -87,3 +87,31 @@ the production fills them:
 
     kJointTrajectoryTracker.connect_performer_ports_to(builder, tracker)
     kOnlineMotionPlanner.connect_performer_ports_to(builder, planner)
+
+Metrics at two levels
+---------------------
+
+:py:mod:`brom_drake.metrics` reports a planner-and-tracker run at two levels, so a
+failure points at the part that caused it:
+
+* **Planning** (from the planner's ``planning_records``): plans, failed plans, solve
+  time, missed deadlines, fail-safe stops, the speed at the end of each plan (every
+  plan should end at rest), and the clearance along the plans.
+* **Execution** (from an :py:class:`~brom_drake.metrics.ExecutionMonitor` in the
+  diagram): peak joint error, peak error over the tracker's bound, peak torque over
+  each actuator's effort limit, actual clearance, and time in collision.
+
+The names and comparison rules follow Saphira's custom metrics, so a production
+script can hand them straight to Saphira:
+
+.. code-block:: python
+
+    from brom_drake.metrics import METRIC_DEFINITIONS, two_level_metrics
+
+    SAPHIRA_METRICS = METRIC_DEFINITIONS
+
+    def saphira_metrics(production):
+        return two_level_metrics(production.planner, production.execution_monitor)
+
+Here ``production.planner`` and ``production.execution_monitor`` stand for wherever
+the production keeps its planner and its monitor.

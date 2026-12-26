@@ -1,5 +1,6 @@
 from brom_drake.control.all import *
 from brom_drake.file_manipulation.all import *
+from brom_drake.metrics.all import *
 from brom_drake.motion_planning.all import *
 from brom_drake.productions.all import *
 from brom_drake.example_helpers import BlockHandlerSystem
