@@ -1,0 +1,23 @@
+name: Check License Files
+on: [pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  check-license-files:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Set up Python ${{ vars.PYTHON_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ vars.PYTHON_VERSION }}
+      - name: Install build
+        run: python -m pip install --upgrade build
+      - name: Set a placeholder version in setup.py
+        run: sed -i "s/{{VERSION_PLACEHOLDER}}/0.0.0/g" setup.py
+      - name: Build the wheel and sdist
+        run: python -m build --sdist --wheel .
+      - name: Check that the license files are included
+        run: python .github/scripts/check_license_files.py dist
