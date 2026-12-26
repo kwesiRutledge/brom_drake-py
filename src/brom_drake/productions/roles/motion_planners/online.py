@@ -28,6 +28,10 @@ from brom_drake.productions.roles.role_port_assignment import (
 # - "desired_joint_velocities" (output): The time derivative of q_d(t) (size n).
 # - "desired_joint_accelerations" (output): The second time derivative of q_d(t) (size n).
 #
+# A performer that keeps a list of brom_drake.metrics.PlanningRecord in a
+# "planning_records" attribute gets planning metrics (solve time, missed deadlines,
+# fail-safe stops, planned clearance, final speed).
+#
 # Obstacles are not a port: a performer's factory gets the plant (and scene graph)
 # that holds them.
 #

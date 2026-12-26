@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from enum import Enum
-from typing import List, Optional, Union
+from typing import Callable, List, Optional, Union
 
 from pydrake.all import (
     Context,
@@ -159,6 +159,41 @@ def find_collisions(
 
     collisions.sort(key=lambda c: c.depth, reverse=True)
     return collisions
+
+
+def smallest_signed_distance(
+    query_object: QueryObject,
+    max_distance: float,
+    counts: Optional[Callable[[GeometryId, GeometryId], bool]] = None,
+) -> float:
+    """
+    Description
+    -----------
+    The smallest signed distance between two geometries in ``query_object``:
+    negative when they overlap. Pairs the SceneGraph filters out (e.g., bodies
+    joined by a joint) are never considered.
+
+    Arguments
+    ---------
+    query_object : QueryObject
+        The scene to measure.
+    max_distance : float
+        Meters. Pairs farther apart are not computed, so the result is at most
+        this. A smaller value is faster.
+    counts : callable, optional
+        ``counts(id_A, id_B)`` says whether a pair is one to measure (e.g., the
+        robot against an obstacle). By default every pair counts.
+
+    Returns
+    -------
+    distance : float
+        In meters; ``max_distance`` if no counted pair is closer than that.
+    """
+    distance = max_distance
+    for pair in query_object.ComputeSignedDistancePairwiseClosestPoints(max_distance):
+        if counts is None or counts(pair.id_A, pair.id_B):
+            distance = min(distance, pair.distance)
+    return float(distance)
 
 
 def count_collisions(

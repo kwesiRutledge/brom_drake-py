@@ -97,6 +97,7 @@ from pydrake.all import (
 )
 
 # Internal Imports
+from brom_drake.utils.collision_checking import smallest_signed_distance
 from brom_drake.control import GripperTarget
 from brom_drake.productions.grasping.object_description import ObjectGeometry
 from brom_drake.productions.grasping.grasp_selection_algorithm import (
@@ -1484,16 +1485,14 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         else:
             moving = robot | {object_instance}
 
-        clearance = max_distance
-        for result in query_object.ComputeSignedDistancePairwiseClosestPoints(
-            max_distance
-        ):
-            A = plant.GetBodyFromFrameId(inspector.GetFrameId(result.id_A))
-            B = plant.GetBodyFromFrameId(inspector.GetFrameId(result.id_B))
-            a, b = A.model_instance(), B.model_instance()
-            if (a in moving and b in obstacles) or (b in moving and a in obstacles):
-                clearance = min(clearance, result.distance)
-        return float(clearance)
+        def moving_against_obstacle(id_A, id_B) -> bool:
+            a = plant.GetBodyFromFrameId(inspector.GetFrameId(id_A)).model_instance()
+            b = plant.GetBodyFromFrameId(inspector.GetFrameId(id_B)).model_instance()
+            return (a in moving and b in obstacles) or (b in moving and a in obstacles)
+
+        return smallest_signed_distance(
+            query_object, max_distance, counts=moving_against_obstacle
+        )
 
     def easy_cast_and_build(
         self,

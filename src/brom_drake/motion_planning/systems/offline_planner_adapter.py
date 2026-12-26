@@ -4,6 +4,7 @@ Description:
     role: it plans once, times the path, then plays the timed path to the tracker.
 """
 
+import time
 from typing import Callable, Tuple
 
 import numpy as np
@@ -19,6 +20,7 @@ from pydrake.trajectories import (
 )
 from pydrake.systems.framework import BasicVector, Context, LeafSystem, State
 
+from brom_drake.metrics.planning import PlanningRecord
 from brom_drake.motion_planning.systems.prototypical_planner import (
     planning_result_to_array,
 )
@@ -193,6 +195,8 @@ class OfflinePlannerAdapter(LeafSystem):
         self.n = n
         self.planning_algorithm = planning_algorithm or straight_line_planner
         self.stop_at_each_goal = stop_at_each_goal
+        # One record per planning call, for brom_drake.metrics
+        self.planning_records = []
         self.collision_check = collision_check or (lambda q: False)
         self.velocity_limits = self._finite_limits(
             velocity_limits, plant.GetVelocityUpperLimits(), DEFAULT_VELOCITY_LIMIT
@@ -281,7 +285,16 @@ class OfflinePlannerAdapter(LeafSystem):
     def _plan(self, context: Context, state: State):
         q_start = self.position_port.Eval(context)
         goals = self.goal_port.Eval(context)
+        started = time.perf_counter()
         trajectory, succeeded = self.plan_and_time(q_start, goals)
+        self.planning_records.append(
+            PlanningRecord(
+                time=context.get_time(),
+                solve_time=time.perf_counter() - started,
+                succeeded=succeeded,
+                trajectory=trajectory,
+            )
+        )
         # The trajectory's time 0 is the time it was planned at
         state.get_mutable_abstract_state(self.plan_index).set_value(
             (trajectory, succeeded, context.get_time())
