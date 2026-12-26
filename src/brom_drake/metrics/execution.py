@@ -106,6 +106,8 @@ class ExecutionMonitor(LeafSystem):
         self.peak_torque_over_limit = None
         self.min_clearance = None
         self.samples_in_collision = 0
+        #: The measured joint positions at the last look (None before the first)
+        self.last_measured_position = None
 
     def _reset_event(self, context: Context) -> EventStatus:
         self.reset()
@@ -113,9 +115,9 @@ class ExecutionMonitor(LeafSystem):
 
     def _look(self, context: Context) -> EventStatus:
         self.samples += 1
-        error = np.abs(
-            self.measured_port.Eval(context) - self.desired_port.Eval(context)
-        )
+        measured = self.measured_port.Eval(context)
+        self.last_measured_position = np.array(measured)
+        error = np.abs(measured - self.desired_port.Eval(context))
         self.peak_joint_error = max(self.peak_joint_error, float(np.max(error)))
 
         if self.bounds_port.HasValue(context):

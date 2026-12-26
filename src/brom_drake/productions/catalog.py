@@ -47,6 +47,7 @@ from brom_drake.productions.motion_planning.offline.dynamic.chem_lab2 import Che
 from brom_drake.productions.motion_planning.offline.dynamic.cornell_tech1 import (
     CornellTech1,
 )
+from brom_drake.productions.motion_planning.online.cornell_tech2 import CornellTech2
 from brom_drake.productions.motion_planning.offline.kinematic.chem_lab1 import (
     ChemLab1,
 )
@@ -585,6 +586,28 @@ for _info in (
             "Reports the peak and RMS wrist error and the execution metrics "
             "(metrics()). The arm is a setting (CIRCLE_ARMS) so other arms, such "
             "as the Neura Lara 5, can be added with their own circle defaults."
+        ),
+    ),
+    ProductionInfo(
+        production_class=CornellTech2,
+        task=ProductionTask.kDynamicMotionPlanning,
+        summary=(
+            "CornellTech1's workcell with an obstacle; an online motion planner "
+            "and a joint trajectory tracker drive the Kinova Gen3 together."
+        ),
+        user_provides=(
+            "A performer of OnlineMotionPlanner and/or of JointTrajectoryTracker "
+            "(easy_cast_and_build(planner, tracker)); by default RRT-Connect "
+            "through OfflinePlannerAdapter, and InverseDynamicsTracker."
+        ),
+        arms=_KINOVA_GEN3,
+        hardware="Kinova Gen3 (7 or 6 DoF, via arm_variant) with a Robotiq 2F-85 gripper, torque input.",
+        status=ProductionStatus.kExperimental,
+        starter="cornell_tech2.py",
+        notes=(
+            "Reports planning and execution metrics and the final joint error "
+            "(metrics(final_context)). Built for testing ARMOUR's planner and "
+            "tracker together; the ideal tracker tests a planner alone."
         ),
     ),
 ):

@@ -59,3 +59,7 @@ class ProductionID(Enum):
     #: Circle Calibration 1, an arm's wrist follows a circle, driven by a performer of
     #: the JointTrajectoryTracker role (starting with the Trossen WidowX AI)
     kCircleCalibration1 = "CircleCalibration1"
+
+    #: Cornell Tech 2, CornellTech1's workcell with an obstacle, driven by an online
+    #: motion planner and a joint trajectory tracker (two roles)
+    kCornellTech2 = "CornellTech2"
