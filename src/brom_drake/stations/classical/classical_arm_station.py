@@ -339,6 +339,18 @@ class ClassicalArmStation(Diagram):
         """
         ClassicalArmStation._converted_arm_urdfs.clear()
 
+    def end_effector_pose_in_flange(self) -> RigidTransform:
+        """
+        *Description*
+
+        The pose of the "end_effector" frame in the arm's flange frame. By default,
+        13 cm along the flange's z-axis (between the Robotiq 2F-85's fingertips),
+        with the same orientation. Subclasses whose flange or gripper differ
+        override this; the "end_effector" frame's z-axis should point out of the
+        tool.
+        """
+        return RigidTransform([0.0, 0.0, 0.13])
+
     def AddArm(self):
         """
         *Description*
@@ -353,8 +365,7 @@ class ClassicalArmStation(Diagram):
         self.end_effector_frame_name = self.flange_frame_name
 
         # The "end_effector" frame sits roughly between the gripper's fingertips
-        self.X_ee = RigidTransform()
-        self.X_ee.set_translation([0, 0, 0.13])
+        self.X_ee = self.end_effector_pose_in_flange()
 
         # Add the arm to the plant and to the controller plant
         self.arm, self.arm_ee_frame = self.add_arm_to_plant_with_ee_frame(
