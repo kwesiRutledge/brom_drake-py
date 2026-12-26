@@ -74,10 +74,12 @@ def torque_station_with(builder, torques=None):
 
 class WidowXAIModelTest(unittest.TestCase):
     def test_model_ships_with_its_license(self):
-        """Test that the model's folder has the BSD-3 license and a readme."""
+        """Test that the model's folder has Trossen's BSD-3 license.
+
+        (The readme beside it is not packaged, so it is not checked here.)
+        """
         folder = Path(WIDOWX_AI_URDF_PATH).parent
         self.assertIn("BSD 3-Clause", (folder / "LICENSE").read_text())
-        self.assertTrue((folder / "readme.md").is_file())
 
     def test_model_needs_no_ros_package(self):
         """Test that every mesh path is relative and every mesh is bundled."""
