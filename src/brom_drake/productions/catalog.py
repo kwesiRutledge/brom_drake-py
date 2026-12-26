@@ -58,6 +58,7 @@ from brom_drake.productions.pick_and_place.warehouse_logistics1 import (
     WarehouseLogistics1,
 )
 from brom_drake.productions.roles.role import Role
+from brom_drake.productions.tracking.circle_calibration1 import CircleCalibration1
 from brom_drake.productions.types.base.base import BaseProduction
 from brom_drake.productions.types.base.scenario import Scenario as BaseScenario
 from brom_drake.stations.classical.arm_choice import ArmChoice
@@ -102,6 +103,9 @@ class ProductionTask(Enum):
 
     #: Pick an object up and place it somewhere else.
     kPickAndPlace = "pick_and_place"
+
+    #: Follow a given joint trajectory with a tracking controller.
+    kTrajectoryTracking = "trajectory_tracking"
 
 
 class ProductionStatus(Enum):
@@ -561,6 +565,26 @@ for _info in (
             "placement_success; tested with a top-down grasp of the sugar box. "
             "Scenario fields set the arm, pedestal, object and placement region, "
             "and are checked against each other (e.g., reach and joint count)."
+        ),
+    ),
+    ProductionInfo(
+        production_class=CircleCalibration1,
+        task=ProductionTask.kTrajectoryTracking,
+        summary=(
+            "Move an arm's wrist around a circle (from inverse kinematics), "
+            "driven by a joint trajectory tracker through the torque input."
+        ),
+        user_provides=(
+            "A performer of the JointTrajectoryTracker role (easy_cast_and_build), "
+            "or nothing for the default InverseDynamicsTracker."
+        ),
+        hardware="Trossen WidowX AI (built-in gripper locked closed) on a table top.",
+        status=ProductionStatus.kExperimental,
+        starter="circle_calibration1.py",
+        notes=(
+            "Reports the peak and RMS wrist error and the execution metrics "
+            "(metrics()). The arm is a setting (CIRCLE_ARMS) so other arms, such "
+            "as the Neura Lara 5, can be added with their own circle defaults."
         ),
     ),
 ):

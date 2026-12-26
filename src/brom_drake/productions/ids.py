@@ -55,3 +55,7 @@ class ProductionID(Enum):
     #: Warehouse Logistics 1, a pick-and-place task in a warehouse cell where the
     #: arm (UR10e or Kinova Gen3) is chosen when the production is constructed
     kWarehouseLogistics1 = "WarehouseLogistics1"
+
+    #: Circle Calibration 1, an arm's wrist follows a circle, driven by a performer of
+    #: the JointTrajectoryTracker role (starting with the Trossen WidowX AI)
+    kCircleCalibration1 = "CircleCalibration1"

@@ -1,0 +1,538 @@
+"""
+Description:
+    CircleCalibration1: an arm's wrist follows a circle, driven by a performer of
+    the JointTrajectoryTracker role, so that trackers can be compared on the same
+    motion. Starts with the Trossen WidowX AI; the arm is a setting, so others
+    (such as the Neura Lara 5) can be added with their own circle defaults.
+
+Usage: ::
+
+    from pydrake.all import Simulator
+    from brom_drake.all import CircleCalibration1
+
+    production = CircleCalibration1(meshcat_port_number=None)
+    diagram, context = production.easy_cast_and_build()  # the default tracker
+    simulator = Simulator(diagram, context)
+    simulator.AdvanceTo(production.simulation_duration)
+    print(production.metrics())
+"""
+
+from dataclasses import dataclass, field
+from typing import Callable, Dict, List, Optional, Tuple
+
+import numpy as np
+from pydrake.geometry import Box, Sphere
+from pydrake.math import RigidTransform
+from pydrake.multibody.plant import CoulombFriction, MultibodyPlant
+from pydrake.systems.framework import (
+    BasicVector,
+    Context,
+    Diagram,
+    EventStatus,
+    LeafSystem,
+)
+
+from brom_drake.control.arms.inverse_dynamics_tracker import InverseDynamicsTracker
+from brom_drake.metrics import (
+    METRIC_DEFINITIONS,
+    ExecutionMonitor,
+    robot_geometry_ids,
+    robot_model_instances,
+    two_level_metrics,
+)
+from brom_drake.productions.ids import ProductionID
+from brom_drake.productions.roles.role import Role
+from brom_drake.productions.roles.tracking.joint_trajectory_tracker import (
+    kJointTrajectoryTracker,
+)
+from brom_drake.productions.tracking.circle_reference import (
+    CircleIKError,
+    CirclePlane,
+    CircleReference,
+    CircleSpec,
+    solve_circle_ik,
+)
+from brom_drake.productions.types.base.base import BaseProduction
+from brom_drake.productions.types.base.scenario import (
+    ChoiceParam,
+    FloatParam,
+    Scenario as BaseScenario,
+    VectorParam,
+    param,
+)
+from brom_drake.stations.classical.classical_arm_station import ClassicalArmStation
+from brom_drake.systems.video.camera_spec import CameraSpec
+from brom_drake.stations.classical.trossen_widowx_ai import TrossenWidowXAIStation
+from brom_drake.watchers.diagram_watcher import DiagramWatcherOptions
+
+
+@dataclass(frozen=True)
+class CircleArm:
+    """
+    *Description*
+
+    What CircleCalibration1 needs to know about an arm.
+
+    *Attributes*
+
+    make_station: callable
+        ``make_station(time_step, meshcat_port_number)`` returns the arm's
+        station, not finalized, with its torque input.
+    wrist_frame_name: str
+        The frame whose origin follows the circle.
+    tool_axis_in_wrist: tuple
+        Which way the tool points, in the wrist frame.
+    default_centers: dict
+        The circle's default center in the base frame (m), for each plane
+        (by ``CirclePlane`` value).
+    default_radius: float
+        The circle's default radius (m).
+    q_seed: tuple
+        A configuration near the default circle, to start inverse kinematics.
+    """
+
+    make_station: Callable[[float, Optional[int]], ClassicalArmStation]
+    wrist_frame_name: str
+    tool_axis_in_wrist: Tuple[float, float, float]
+    default_centers: Dict[str, Tuple[float, float, float]]
+    default_radius: float
+    q_seed: Tuple[float, ...]
+
+
+#: The arms CircleCalibration1 can be built with, by scenario ID
+CIRCLE_ARMS: Dict[str, CircleArm] = {
+    "trossen_widowx_ai": CircleArm(
+        make_station=lambda time_step, port: TrossenWidowXAIStation(
+            time_step=time_step,
+            meshcat_port_number=port,
+            use_built_in_arm_controller=False,
+        ),
+        wrist_frame_name="link_6",
+        tool_axis_in_wrist=(1.0, 0.0, 0.0),
+        # Checked at radii of 2, 10 and 15 cm (see the tests)
+        default_centers={
+            "horizontal": (0.30, 0.0, 0.20),
+            "vertical": (0.35, 0.0, 0.30),
+        },
+        default_radius=0.10,
+        q_seed=(0.0, 1.0, 0.8, 0.0, 0.0, 0.0),
+    ),
+}
+
+#: The table top the arm stands on: its size (m) and color
+TABLE_SIZE = (0.9, 0.8, 0.04)
+TABLE_COLOR = [0.78, 0.74, 0.68, 1.0]
+
+#: The production's own metrics, in Saphira's SAPHIRA_METRICS format
+CIRCLE_METRIC_DEFINITIONS = {
+    "Circle: Peak Wrist Error": {"better": "lower", "unit": "m"},
+    "Circle: RMS Wrist Error": {"better": "lower", "unit": "m"},
+}
+
+
+class WristErrorMonitor(LeafSystem):
+    """
+    *Description*
+
+    Every ``period`` seconds, measures how far the wrist is from where the
+    reference puts it: the distance between the wrist's position at the measured
+    joint positions and at the desired ones (forward kinematics on ``plant``).
+    """
+
+    def __init__(self, plant: MultibodyPlant, wrist_frame_name: str, period=0.01):
+        LeafSystem.__init__(self)
+        self.plant = plant
+        self.context = plant.CreateDefaultContext()
+        self.wrist = plant.GetFrameByName(wrist_frame_name)
+        n = plant.num_positions()
+        self.measured_port = self.DeclareVectorInputPort(
+            "measured_position", BasicVector(n)
+        )
+        self.desired_port = self.DeclareVectorInputPort(
+            "desired_position", BasicVector(n)
+        )
+        self.errors: List[float] = []
+        self.DeclareInitializationPublishEvent(self._reset)
+        self.DeclarePeriodicPublishEvent(period, 0.0, self._look)
+
+    def _wrist_position(self, q: np.ndarray) -> np.ndarray:
+        self.plant.SetPositions(self.context, q)
+        return self.plant.CalcPointsPositions(
+            self.context, self.wrist, np.zeros(3), self.plant.world_frame()
+        ).ravel()
+
+    def _reset(self, context: Context) -> EventStatus:
+        self.errors = []
+        return EventStatus.Succeeded()
+
+    def _look(self, context: Context) -> EventStatus:
+        measured = self._wrist_position(self.measured_port.Eval(context))
+        desired = self._wrist_position(self.desired_port.Eval(context))
+        self.errors.append(float(np.linalg.norm(measured - desired)))
+        return EventStatus.Succeeded()
+
+
+class CircleCalibration1(BaseProduction):
+    """
+    *Description*
+
+    An arm on a table top moves its wrist around a circle, from rest to rest,
+    while a performer of the ``JointTrajectoryTracker`` role drives it through
+    the station's torque input. The circle (its arm, center, radius, plane,
+    period and laps) is set in the ``Scenario``. Inverse kinematics turns the
+    circle into a joint trajectory with velocities and accelerations, which the
+    production feeds to the tracker.
+
+    After a simulation, :py:meth:`metrics` reports the peak and RMS wrist error
+    and the execution metrics of :py:mod:`brom_drake.metrics` (peak joint error,
+    peak torque over effort limit, clearance from the table, time in collision).
+
+    *Parameters*
+
+    arm: str, optional
+        Which arm, by its ID in ``CIRCLE_ARMS``; by default "trossen_widowx_ai".
+    circle_center: list of 3 floats, optional
+        The circle's center in the arm's base frame (m), measured at the wrist.
+        By default (None), the arm's default for the plane.
+    circle_radius: float, optional
+        The circle's radius (m). By default (None), the arm's default.
+    circle_plane: str, optional
+        "horizontal" (tool pointing down, the default) or "vertical" (facing the
+        arm, tool pointing forward).
+    circle_period: float, optional
+        Seconds per lap at speed, by default 10.
+    laps: float, optional
+        How many laps to make, by default 1.
+    time_step: float, optional
+        The station's time step, by default 0.001 s.
+    meshcat_port_number: int, optional
+        The Meshcat port, by default 7001. None disables Meshcat.
+
+    *Raises*
+
+    ValueError
+        If the arm cannot follow the circle: inverse kinematics fails, or the arm
+        would touch the table or itself somewhere along it.
+    """
+
+    @dataclass
+    class Scenario(BaseScenario):
+        """
+        *Description*
+
+        The circle a caller may change. The ranges are the Trossen WidowX AI's:
+        its defaults were checked by inverse kinematics at the smallest, default
+        and largest radius (within its joint position, speed and torque limits,
+        clear of the table).
+        """
+
+        arm: str = param(
+            ChoiceParam({arm_id: arm_id for arm_id in CIRCLE_ARMS}),
+            "trossen_widowx_ai",
+            description="Which arm follows the circle.",
+            subject="robot",
+        )
+        circle_center: list = param(
+            VectorParam(3, (0.15, -0.25, 0.10), (0.45, 0.25, 0.45), "m"),
+            description=(
+                "The circle's center in the arm's base frame, measured at the "
+                "wrist. None uses the arm's default for the plane (for the "
+                "WidowX AI: 0.30, 0, 0.20 m for horizontal circles and "
+                "0.35, 0, 0.30 m for vertical ones)."
+            ),
+            subject="robot",
+        )
+        circle_radius: float = param(
+            FloatParam(0.02, 0.15, "m"),
+            description=(
+                "The circle's radius. None uses the arm's default (0.10 m for "
+                "the WidowX AI)."
+            ),
+            subject="robot",
+        )
+        circle_plane: str = param(
+            ChoiceParam({plane.value: plane.value for plane in CirclePlane}),
+            "horizontal",
+            description=(
+                "horizontal: parallel to the table, tool pointing down. vertical: "
+                "facing the arm, tool pointing forward."
+            ),
+            subject="robot",
+        )
+        circle_period: float = param(
+            FloatParam(5.0, 60.0, "s"),
+            10.0,
+            description="Seconds per lap at speed.",
+            subject="robot",
+        )
+        laps: float = param(
+            FloatParam(1.0, 5.0),
+            1.0,
+            description="How many laps to make.",
+            subject="robot",
+        )
+
+    def __init__(
+        self,
+        arm: str = "trossen_widowx_ai",
+        circle_center: Optional[np.ndarray] = None,
+        circle_radius: Optional[float] = None,
+        circle_plane: str = "horizontal",
+        circle_period: float = 10.0,
+        laps: float = 1.0,
+        time_step: float = 1e-3,
+        meshcat_port_number: Optional[int] = 7001,
+        **kwargs,
+    ):
+        super().__init__(**kwargs)
+        if arm not in CIRCLE_ARMS:
+            raise ValueError(f'Unknown arm "{arm}"; choose one of {list(CIRCLE_ARMS)}.')
+        self.arm_id = arm
+        self.arm_info = CIRCLE_ARMS[arm]
+        plane = CirclePlane(circle_plane)
+        if circle_center is None:
+            circle_center = self.arm_info.default_centers[plane.value]
+        self.circle = CircleSpec(
+            center=np.asarray(circle_center, dtype=float),
+            radius=float(
+                self.arm_info.default_radius if circle_radius is None else circle_radius
+            ),
+            plane=plane,
+            period=float(circle_period),
+            laps=float(laps),
+        )
+
+        # The station, with the table top under the arm and the circle drawn in
+        self.station = self.arm_info.make_station(time_step, meshcat_port_number)
+        self.plant, self.scene_graph = self.station.plant, self.station.scene_graph
+        self.arm = self.station.arm
+        self.add_table_and_circle_marks()
+        self.station.Finalize()
+        self.builder.AddSystem(self.station)
+
+        # The joint trajectory around the circle
+        controller_plant = self.station.controller_plant
+        try:
+            self.joints_over_angle = solve_circle_ik(
+                self.circle,
+                controller_plant,
+                controller_plant.GetFrameByName(self.arm_info.wrist_frame_name),
+                np.asarray(self.arm_info.tool_axis_in_wrist),
+                q_seed=np.asarray(self.arm_info.q_seed),
+            )
+        except CircleIKError as error:
+            raise ValueError(f"The {arm} cannot follow this circle: {error}") from error
+        self.reference = self.builder.AddSystem(
+            CircleReference(self.circle, self.joints_over_angle)
+        )
+        self.reference.set_name("circle_reference")
+
+        self.check_circle_is_clear()
+
+        # The arm starts at rest on the circle's first point
+        self.start_configuration = self.joints_over_angle.value(0.0).ravel()
+        self.plant.SetDefaultPositions(self.arm, self.start_configuration)
+
+        self.execution_monitor: Optional[ExecutionMonitor] = None
+        self.wrist_error_monitor: Optional[WristErrorMonitor] = None
+
+    def check_circle_is_clear(self, samples: int = 145):
+        """
+        *Description*
+
+        Checks that, all the way around the circle, the arm (with its gripper)
+        stays clear of the table and of itself. Drake measures meshes by their
+        convex hulls, so "clear" is a little conservative.
+
+        *Raises*
+
+        ValueError
+            If the arm would touch something, naming the two bodies.
+        """
+        plant = self.plant
+        context = plant.GetMyMutableContextFromRoot(self.station.CreateDefaultContext())
+        robot = robot_geometry_ids(plant, robot_model_instances(plant, self.arm))
+        for angle in np.linspace(0.0, 2.0 * np.pi, samples):
+            plant.SetPositions(
+                context, self.arm, self.joints_over_angle.value(angle).ravel()
+            )
+            query = plant.get_geometry_query_input_port().Eval(context)
+            for pair in query.ComputeSignedDistancePairwiseClosestPoints(0.0):
+                if pair.distance < 0.0 and (pair.id_A in robot or pair.id_B in robot):
+                    names = [
+                        plant.GetBodyFromFrameId(
+                            query.inspector().GetFrameId(geometry)
+                        ).name()
+                        for geometry in (pair.id_A, pair.id_B)
+                    ]
+                    raise ValueError(
+                        f"The {self.arm_id} cannot follow this circle: {names[0]} "
+                        f"and {names[1]} would touch, {np.degrees(angle):.0f} "
+                        "degrees around it. Move the center or shrink the radius."
+                    )
+
+    def add_table_and_circle_marks(self):
+        """
+        *Description*
+
+        Adds the table top the arm stands on (with collision geometry, so the
+        clearance metrics include it) and small dots along the circle (visual
+        only), before the station is finalized.
+        """
+        world = self.plant.world_body()
+        X_WorldBase = self.station.X_WorldBase
+        X_BaseTable = RigidTransform([0.2, 0.0, -TABLE_SIZE[2] / 2])
+        self.plant.RegisterCollisionGeometry(
+            world,
+            X_WorldBase @ X_BaseTable,
+            Box(*TABLE_SIZE),
+            "circle_table",
+            CoulombFriction(0.8, 0.6),
+        )
+        self.plant.RegisterVisualGeometry(
+            world,
+            X_WorldBase @ X_BaseTable,
+            Box(*TABLE_SIZE),
+            "circle_table",
+            TABLE_COLOR,
+        )
+        for k, angle in enumerate(np.linspace(0, 2 * np.pi, 36, endpoint=False)):
+            self.plant.RegisterVisualGeometry(
+                world,
+                X_WorldBase @ RigidTransform(self.circle.point(angle)),
+                Sphere(0.004),
+                f"circle_mark_{k}",
+                [0.11, 0.17, 0.85, 0.8],
+            )
+
+    @property
+    def id(self) -> ProductionID:
+        return ProductionID.kCircleCalibration1
+
+    @property
+    def suggested_roles(self) -> List[Role]:
+        return [kJointTrajectoryTracker]
+
+    def default_cameras(self) -> List[CameraSpec]:
+        """
+        *Description*
+
+        An angled view of the arm and the circle, and a view from above.
+        """
+        X = self.station.X_WorldBase
+        center = X @ np.asarray(self.circle.center, dtype=float)
+        return [
+            CameraSpec.looking_at(
+                "angled",
+                position=X @ np.array([0.85, -0.75, 0.55]),
+                target=0.5 * (center + X @ np.array([0.0, 0.0, 0.15])),
+                width=1280,
+                height=720,
+            ),
+            CameraSpec.looking_at(
+                "top",
+                position=center + np.array([0.0, -0.01, 0.9]),
+                target=center,
+                width=720,
+                height=720,
+            ),
+        ]
+
+    @property
+    def simulation_duration(self) -> float:
+        """How long to simulate: the whole circle, plus half a second to settle (s)."""
+        return self.circle.duration + 0.5
+
+    def add_supporting_cast(self):
+        """
+        *Description*
+
+        Adds the monitors behind :py:meth:`metrics`.
+        """
+        station, builder = self.station, self.builder
+        self.execution_monitor = builder.AddSystem(
+            ExecutionMonitor(self.plant, self.arm)
+        )
+        self.wrist_error_monitor = builder.AddSystem(
+            WristErrorMonitor(station.controller_plant, self.arm_info.wrist_frame_name)
+        )
+        for monitor in [self.execution_monitor, self.wrist_error_monitor]:
+            builder.Connect(
+                station.GetOutputPort("measured_arm_position"),
+                monitor.GetInputPort("measured_position"),
+            )
+            builder.Connect(
+                self.reference.GetOutputPort("desired_joint_positions"),
+                monitor.GetInputPort("desired_position"),
+            )
+        builder.Connect(
+            station.GetOutputPort(f"{station.arm_port_prefix}_arm_torque_commanded"),
+            self.execution_monitor.GetInputPort("applied_torque"),
+        )
+        builder.Connect(
+            station.GetOutputPort("query_object"),
+            self.execution_monitor.GetInputPort("query_object"),
+        )
+
+    def build_production(self, *args, **kwargs) -> Tuple[Diagram, Context]:
+        """
+        *Description*
+
+        Builds the production, then hands the built diagram to any performer that
+        writes into the simulated plant (such as ``IdealTracker``).
+        """
+        diagram, context = super().build_production(*args, **kwargs)
+        for performer in self.performers:
+            if hasattr(performer, "bind_plant_context"):
+                performer.bind_plant_context(diagram, context)
+        return diagram, context
+
+    def easy_cast_and_build(
+        self,
+        tracker=None,
+        with_watcher: bool = False,
+        watcher_options: Optional[DiagramWatcherOptions] = None,
+    ) -> Tuple[Diagram, Context]:
+        """
+        *Description*
+
+        Fills the tracker role and builds the production.
+
+        *Parameters*
+
+        tracker: Performer, optional
+            A performer of ``kJointTrajectoryTracker``. By default, the
+            ``InverseDynamicsTracker`` on the station's controller plant.
+        with_watcher: bool, optional
+            Whether to add a DiagramWatcher, by default False.
+        """
+        if tracker is None:
+            tracker = InverseDynamicsTracker(self.station.controller_plant)
+        return self.add_cast_and_build(
+            [(kJointTrajectoryTracker, tracker)],
+            with_watcher=with_watcher,
+            watcher_options=watcher_options,
+        )
+
+    def metrics(self) -> Dict[str, float]:
+        """
+        *Description*
+
+        After a simulation: the peak and RMS wrist error (m) and the execution
+        metrics of :py:mod:`brom_drake.metrics`. See :py:data:`METRIC_DEFINITIONS`
+        of this module for how to compare them.
+        """
+        metrics = {}
+        if self.wrist_error_monitor is not None and self.wrist_error_monitor.errors:
+            errors = np.array(self.wrist_error_monitor.errors)
+            metrics["Circle: Peak Wrist Error"] = float(np.max(errors))
+            metrics["Circle: RMS Wrist Error"] = float(np.sqrt(np.mean(errors**2)))
+        metrics.update(two_level_metrics(monitor=self.execution_monitor))
+        return metrics
+
+
+#: How to compare every metric CircleCalibration1 reports (Saphira's format)
+CIRCLE_CALIBRATION1_METRICS = {
+    **CIRCLE_METRIC_DEFINITIONS,
+    **{k: v for k, v in METRIC_DEFINITIONS.items() if k.startswith("Execution:")},
+}
