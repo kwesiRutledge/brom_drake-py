@@ -197,8 +197,8 @@ class CircleCalibration1(BaseProduction):
     circle_radius: float, optional
         The circle's radius (m). By default (None), the arm's default.
     circle_plane: str, optional
-        "horizontal" (tool pointing down, the default) or "vertical" (facing the
-        arm, tool pointing forward).
+        "vertical" (upright, facing the arm, tool pointing forward; the default)
+        or "horizontal" (parallel to the table, tool pointing down).
     circle_period: float, optional
         Seconds per lap at speed, by default 10.
     laps: float, optional
@@ -252,7 +252,7 @@ class CircleCalibration1(BaseProduction):
         )
         circle_plane: str = param(
             ChoiceParam({plane.value: plane.value for plane in CirclePlane}),
-            "horizontal",
+            "vertical",
             description=(
                 "horizontal: parallel to the table, tool pointing down. vertical: "
                 "facing the arm, tool pointing forward."
@@ -277,7 +277,7 @@ class CircleCalibration1(BaseProduction):
         arm: str = "trossen_widowx_ai",
         circle_center: Optional[np.ndarray] = None,
         circle_radius: Optional[float] = None,
-        circle_plane: str = "horizontal",
+        circle_plane: str = "vertical",
         circle_period: float = 10.0,
         laps: float = 1.0,
         time_step: float = 1e-3,

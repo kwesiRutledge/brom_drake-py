@@ -144,7 +144,9 @@ class CircleDefaultsTest(unittest.TestCase):
         """Test that a circle that brings link_3 and link_5 together is refused."""
         with self.assertRaises(ValueError) as caught:
             CircleCalibration1(
-                meshcat_port_number=None, circle_center=[0.28, 0.15, 0.25]
+                meshcat_port_number=None,
+                circle_center=[0.28, 0.15, 0.25],
+                circle_plane="horizontal",
             )
         self.assertIn("link_3", str(caught.exception))
 
@@ -152,7 +154,9 @@ class CircleDefaultsTest(unittest.TestCase):
         """Test that a circle the arm cannot reach raises a clear error."""
         with self.assertRaises(ValueError):
             CircleCalibration1(
-                meshcat_port_number=None, circle_center=[0.45, 0.25, 0.45]
+                meshcat_port_number=None,
+                circle_center=[0.45, 0.25, 0.45],
+                circle_plane="horizontal",
             )
 
 
@@ -200,6 +204,16 @@ class CircleCalibration1Test(unittest.TestCase):
         simulator = Simulator(diagram, context)
         simulator.AdvanceTo(production.simulation_duration)
         self.assertLess(production.metrics()["Circle: Peak Wrist Error"], 1e-3)
+
+    def test_default_circle_is_upright(self):
+        """Test that the default circle is the upright one, at its own centre."""
+        production = CircleCalibration1(meshcat_port_number=None)
+        self.assertIs(production.circle.plane, CirclePlane.kVertical)
+        np.testing.assert_allclose(production.circle.center, [0.35, 0.0, 0.30])
+        self.assertAlmostEqual(production.circle.radius, 0.10)
+        self.assertEqual(
+            CircleCalibration1.Scenario.schema()["fields"][3]["default"], "vertical"
+        )
 
     def test_scenario_and_catalog(self):
         """Test the scenario's fields and the catalog entry."""
