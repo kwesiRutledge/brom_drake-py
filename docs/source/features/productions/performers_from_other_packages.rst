@@ -51,3 +51,39 @@ and a name that two installed packages declare.
 
     Loading a factory imports the package that declares it. Only load
     performers from packages you trust.
+
+Planners and trackers together
+------------------------------
+
+A production can leave both levels of a (planner -> tracker -> robot) hierarchy
+open: the ``OnlineMotionPlanner`` role reads a list of upcoming goals (the
+``goal_configurations`` port, one row per goal) and sends a desired joint
+trajectory, and the
+``JointTrajectoryTracker`` role turns it into arm torques. brom_drake declares one
+performer for each:
+
+* ``OnlineMotionPlanner``: ``offline_planner_adapter``
+  (:py:class:`~brom_drake.motion_planning.systems.OfflinePlannerAdapter`) plans once
+  with any offline planning algorithm (e.g., an RRT planner's ``plan`` method),
+  through each goal in order, times each leg within the joint limits (stopping at
+  every goal), and plays them.
+* ``JointTrajectoryTracker``: ``inverse_dynamics``
+  (:py:class:`~brom_drake.control.InverseDynamicsTracker`).
+
+:py:class:`~brom_drake.control.IdealTracker` also fills the tracker role, with no
+tracking error, which is useful for testing a planner on its own.
+
+To connect the two roles, the production adds a ``PassThrough`` named after each
+``desired_joint_...`` port. The roles then connect through it in whichever order
+the production fills them:
+
+.. code-block:: python
+
+    from pydrake.all import PassThrough
+
+    for name in ["desired_joint_positions", "desired_joint_velocities",
+                 "desired_joint_accelerations"]:
+        builder.AddNamedSystem(name, PassThrough(n_joints))
+
+    kJointTrajectoryTracker.connect_performer_ports_to(builder, tracker)
+    kOnlineMotionPlanner.connect_performer_ports_to(builder, planner)

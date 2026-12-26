@@ -135,7 +135,15 @@ class RolePortAssignment:
         # Otherwise, port exists.
         performer_port = performer.GetInputPort(self.performer_port_name)
 
-        # Get the external system that has the output port with the correct name
+        # Another role may already have connected this port (e.g., a planner's
+        # output connected to a tracker's input); then there is nothing to do.
+        if builder.IsConnectedOrExported(performer_port):
+            return
+
+        # Get the external system that has the output port with the correct name.
+        # An optional port with nothing to connect to is left unconnected.
+        if not self.is_required and not self.has_output_target_in(builder):
+            return
         systems_list = self.find_any_matching_output_targets(builder)
         assert len(systems_list) == 1, self.create_not_enough_systems_error(
             systems_list
@@ -153,6 +161,19 @@ class RolePortAssignment:
                 systems_list[0].GetOutputPort(self.external_target_name),
                 performer_port,
             )
+
+    def has_output_target_in(self, builder: DiagramBuilder) -> bool:
+        """
+        *Description*
+
+        Checks whether ``builder`` holds a system with an output port named
+        ``external_target_name``, or a system with that name.
+        """
+        name = self.external_target_name
+        return (
+            len(find_all_systems_with_output_port(builder, name)) > 0
+            or len(find_all_systems_with_name(builder, name)) > 0
+        )
 
     def find_any_matching_output_targets(
         self,
@@ -237,20 +258,50 @@ class RolePortAssignment:
         # Otherwise, port exists.
         performer_port = performer.GetOutputPort(self.performer_port_name)
 
-        # Get the external system that has the input port with the correct name
-        systems_list = self.find_any_matching_input_targets(builder)
-        assert len(systems_list) == 1, self.create_not_enough_systems_error(
-            systems_list
-        )
+        # Each target is an input port with the target's name, or the only input
+        # port of a system with the target's name (e.g., a named PassThrough).
+        target_ports = self.find_target_input_ports(builder, performer)
+        if len(target_ports) == 0:
+            raise self.create_no_target_found_error()
 
-        # TODO(kwesi): Create if-else statement to handle the cases of when systems_list
-        # contains either:
-        # 1. A system with the name given by external_target_name
-        # 2. A system that has a port with name given by external_target_name
-        builder.Connect(
-            performer_port,
-            systems_list[0].GetInputPort(self.external_target_name),
-        )
+        # Another role may already have connected a target (e.g., a tracker's input
+        # to a planner's output); only the targets that are still free are candidates.
+        free_ports = [
+            port for port in target_ports if not builder.IsConnectedOrExported(port)
+        ]
+        if len(free_ports) == 0:
+            return
+        assert len(free_ports) == 1, self.create_not_enough_systems_error(free_ports)
+
+        builder.Connect(performer_port, free_ports[0])
+
+    def find_target_input_ports(
+        self,
+        builder: DiagramBuilder,
+        performer: Performer,
+    ) -> list:
+        """
+        *Description*
+
+        Finds the input ports that an OUTPUT assignment can connect to: every input
+        port named ``external_target_name``, and the only input port of every system
+        named ``external_target_name``. The performer's own ports are left out.
+
+        *Returns*
+
+        target_ports: list of InputPort
+            Empty if there is no such port.
+        """
+        name = self.external_target_name
+        target_ports = []
+        for system in builder.GetSystems():
+            if system is performer:
+                continue
+            if system.HasInputPort(name):
+                target_ports.append(system.GetInputPort(name))
+            elif system.get_name() == name and system.num_input_ports() == 1:
+                target_ports.append(system.get_input_port(0))
+        return target_ports
 
     def find_any_matching_input_targets(
         self,
