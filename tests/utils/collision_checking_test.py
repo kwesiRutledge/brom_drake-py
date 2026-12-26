@@ -15,6 +15,7 @@ from brom_drake.utils.collision_checking import (
     CollisionCheckMethod,
     count_collisions,
     find_collisions,
+    smallest_signed_distance,
     using_point_pair_penetration,
 )
 
@@ -56,6 +57,25 @@ class CollisionCheckingTest(unittest.TestCase):
             RigidTransform([x_offset_of_b, 0.0, 0.0]),
         )
         return plant, scene_graph, context
+
+    def _query(self, x_offset_of_b: float):
+        plant, scene_graph, context = self._build_two_boxes(x_offset_of_b)
+        return scene_graph.get_query_output_port().Eval(
+            scene_graph.GetMyContextFromRoot(context)
+        )
+
+    def test_smallest_signed_distance_apart_overlapping_and_far(self):
+        """Gap, overlap, and a gap beyond max_distance."""
+        self.assertAlmostEqual(smallest_signed_distance(self._query(0.15), 1.0), 0.05)
+        self.assertAlmostEqual(smallest_signed_distance(self._query(0.08), 1.0), -0.02)
+        self.assertEqual(smallest_signed_distance(self._query(0.5), 0.1), 0.1)
+
+    def test_smallest_signed_distance_skips_pairs_that_do_not_count(self):
+        """A pair that ``counts`` rejects is left out."""
+        query = self._query(0.08)
+        self.assertEqual(
+            smallest_signed_distance(query, 1.0, counts=lambda a, b: False), 1.0
+        )
 
     def test_overlapping_boxes_are_reported_with_depth_and_body_names(self):
         # 0.1 m cubes 0.08 m apart overlap by 0.02 m

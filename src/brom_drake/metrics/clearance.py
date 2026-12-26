@@ -12,6 +12,9 @@ from pydrake.multibody.plant import MultibodyPlant
 from pydrake.multibody.tree import ModelInstanceIndex
 from pydrake.systems.framework import Diagram
 
+from brom_drake.utils.collision_checking import smallest_signed_distance
+from brom_drake.utils.model_instances import get_all_bodies_in
+
 DEFAULT_MAX_DISTANCE = 0.5  # m; clearances beyond this are reported as this
 
 
@@ -48,8 +51,8 @@ def robot_geometry_ids(
     """
     ids = set()
     for model in model_instances:
-        for body_index in plant.GetBodyIndices(model):
-            ids |= set(plant.GetCollisionGeometriesForBody(plant.get_body(body_index)))
+        for body in get_all_bodies_in(plant, model):
+            ids |= set(plant.GetCollisionGeometriesForBody(body))
     return ids
 
 
@@ -71,11 +74,11 @@ def clearance_from_query(
     clearance: float
         In meters; ``max_distance`` if nothing is closer than that.
     """
-    clearance = max_distance
-    for pair in query.ComputeSignedDistancePairwiseClosestPoints(max_distance):
-        if (pair.id_A in robot_ids) != (pair.id_B in robot_ids):
-            clearance = min(clearance, pair.distance)
-    return float(clearance)
+    return smallest_signed_distance(
+        query,
+        max_distance,
+        counts=lambda id_A, id_B: (id_A in robot_ids) != (id_B in robot_ids),
+    )
 
 
 def make_clearance_function(
