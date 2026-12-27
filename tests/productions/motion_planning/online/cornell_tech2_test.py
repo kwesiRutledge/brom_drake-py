@@ -61,6 +61,17 @@ class CornellTech2SceneTest(unittest.TestCase):
         self.assertEqual(info.role_names, names)
         self.assertIsInstance(self.production.default_planner(), OfflinePlannerAdapter)
 
+    def test_initial_state_is_in_the_plant_before_the_build(self):
+        """Test that the beaker sits on the desk before anything is built."""
+        plant = self.production.plant
+        body = plant.get_body(
+            plant.GetBodyIndices(self.production.beaker_model_index)[0]
+        )
+        np.testing.assert_allclose(
+            plant.GetDefaultFloatingBaseBodyPose(body).translation(),
+            self.production.pose_WorldBeaker.translation(),
+        )
+
     def test_plan_execution_speed_is_refused(self):
         with self.assertRaisesRegex(TypeError, "plan_execution_speed"):
             CornellTech2(meshcat_port_number=None, plan_execution_speed=0.5)
@@ -107,6 +118,17 @@ class CornellTech2TrackersTest(unittest.TestCase):
             production.station.controller_plant, production.station.controller_arm
         )
         self.check_reaches_goal(run(production, tracker=tracker), 1e-2)
+
+    def test_build_metadata_records_the_initial_state(self):
+        production = CornellTech2(meshcat_port_number=None)
+        production.easy_cast_and_build()
+        report = production._metadata["initial_conditions"]
+        arm_name = production.plant.GetModelInstanceName(production.arm)
+        np.testing.assert_allclose(
+            report["configurations"][arm_name]["positions"],
+            production.start_configuration,
+        )
+        self.assertEqual(len(report["poses"]), 1)  # the beaker
 
     def test_metrics_without_a_context_use_the_last_sample(self):
         production = CornellTech2(meshcat_port_number=None)

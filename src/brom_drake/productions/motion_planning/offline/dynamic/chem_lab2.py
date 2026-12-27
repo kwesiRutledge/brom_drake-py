@@ -352,9 +352,9 @@ class ChemLab2(OfflineDynamicMotionPlanningProduction):
         model_idcs = Parser(plant=plant).AddModels(str(new_beaker_urdf))
         self.beaker_model_index = model_idcs[0]
 
-        # Add object to the list we use for initialization
-        self.models_in_supporting_cast.append(
-            (self.beaker_model_index, self.pose_WorldBeaker),
+        # The object's initial pose
+        self.initial_condition_manager.add_initial_pose(
+            self.beaker_model_index, self.pose_WorldBeaker
         )
 
         # # Weld the beaker to the world frame
@@ -505,9 +505,9 @@ class ChemLab2(OfflineDynamicMotionPlanningProduction):
             str(new_test_tube_holder_urdf1)
         )[0]
 
-        # Add object to the list we use for initialization
-        self.models_in_supporting_cast.append(
-            (self.test_tube_holder1, self.pose_WorldHolder),
+        # The object's initial pose
+        self.initial_condition_manager.add_initial_pose(
+            self.test_tube_holder1, self.pose_WorldHolder
         )
 
     def add_cast_and_build(
