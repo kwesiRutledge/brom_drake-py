@@ -232,6 +232,8 @@ class CircleCalibration1(BaseProduction):
         from the start to the circle.
     """
 
+    role_parameters = {"tracker": kJointTrajectoryTracker}
+
     @dataclass
     class Scenario(BaseScenario):
         """

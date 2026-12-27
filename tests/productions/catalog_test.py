@@ -133,6 +133,37 @@ class ProductionCatalogLookupTest(unittest.TestCase):
         self.assertEqual(info.roles, [kKinematicMotionPlanner])
         self.assertEqual(info.role_names, [kKinematicMotionPlanner.name])
 
+    #: Roles whose performers a script passes in, so a production that lists
+    #: one must say which easy_cast_and_build parameter takes it.
+    PASSED_IN_ROLES = {"JointTrajectoryTracker", "OnlineMotionPlanner"}
+
+    def test_role_parameters_match_the_signature_and_roles1(self):
+        """Test that every role parameter exists and fills a listed role."""
+        for info in all_productions():
+            with self.subTest(name=info.name):
+                method = getattr(info.production_class, "easy_cast_and_build", None)
+                parameters = (
+                    {} if method is None else inspect.signature(method).parameters
+                )
+                for parameter, role_name in info.role_parameters.items():
+                    self.assertIn(parameter, parameters)
+                    self.assertIn(role_name, info.role_names)
+                missing = (set(info.role_names) & self.PASSED_IN_ROLES) - set(
+                    info.role_parameters.values()
+                )
+                self.assertEqual(missing, set(), "listed roles with no parameter")
+
+    def test_role_parameters_of_the_role_productions1(self):
+        self.assertEqual(
+            get_production_info("CornellTech2").role_parameters,
+            {"planner": "OnlineMotionPlanner", "tracker": "JointTrajectoryTracker"},
+        )
+        self.assertEqual(
+            get_production_info("CircleCalibration1").role_parameters,
+            {"tracker": "JointTrajectoryTracker"},
+        )
+        self.assertEqual(get_production_info(ShelfPlanning1).role_parameters, {})
+
     def test_register_rejects_duplicates1(self):
         info = get_production_info(ShelfPlanning1)
         with self.assertRaises(ValueError):
@@ -225,6 +256,7 @@ class ProductionCatalogJsonShapeTest(unittest.TestCase):
 
     SCHEMA_V1_KEYS = {
         "schema_version",
+        "role_parameters",
         "id",
         "name",
         "import_path",
