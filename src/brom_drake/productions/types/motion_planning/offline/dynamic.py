@@ -1,6 +1,9 @@
 from dataclasses import dataclass
 import os
 from typing import Callable, List, Optional, Tuple
+from brom_drake.productions.types.base.supporting_cast import (
+    apply_models_in_supporting_cast,
+)
 from brom_drake.watchers.diagram_watcher.diagram_watcher_options import (
     DiagramWatcherOptions,
 )
@@ -77,6 +80,22 @@ class OfflineDynamicMotionPlanningProduction(BaseProduction):
 
     goal_pose: RigidTransform, optional
         The goal pose of the robot, by default None.
+
+    *Attributes*
+
+    initial_condition_manager: InitialConditionManager
+        The production's initial state: the robot's start configuration and the
+        objects' poses. Record object poses with
+        ``self.initial_condition_manager.add_initial_pose(model, pose)``.
+
+    models_in_supporting_cast: list of (ModelInstanceIndex, RigidTransform)
+        Objects and their initial poses.
+
+        .. deprecated:: 1.3.2
+            Use ``self.initial_condition_manager.add_initial_pose(model, pose)``
+            instead. Entries left in this list are moved into the initial
+            condition manager when the production is built, with a
+            ``DeprecationWarning``.
 
     *Usage*
 
@@ -191,8 +210,8 @@ class OfflineDynamicMotionPlanningProduction(BaseProduction):
         # Create placeholder for the robot model index
         self.robot_model_idx_ = None
 
-        # Create a list of all OBJECTS in the supporting cast
-        # and their desired poses. This will be a list of Tuple[ModelInstanceIndex, RigidTransform]
+        # Deprecated: record object poses with
+        # self.initial_condition_manager.add_initial_pose instead.
         self.models_in_supporting_cast = []
 
     def add_supporting_cast(self):
@@ -400,19 +419,8 @@ class OfflineDynamicMotionPlanningProduction(BaseProduction):
             figure_naming_convention=figure_naming_convention,
         )
 
-        # Set the initial poses of the members of the cast that are objects
-        for model_ii, pose_ii in self.models_in_supporting_cast:
-            body_list_ii = self.plant.GetBodyIndices(model_ii)
-            # print(f"body_list_ii contains {len(body_list_ii)} elements")
-            first_body = self.plant.get_body(body_list_ii[0])
-            # first_body.body_frame().SetPoseInParentFrame(
-            #     pose,
-            # )
-            self.plant.SetFreeBodyPose(
-                self.plant.GetMyContextFromRoot(diagram_context),
-                first_body,
-                pose_ii,
-            )
+        # Deprecated: object poses now go to self.initial_condition_manager
+        apply_models_in_supporting_cast(self, diagram_context)
 
         return diagram, diagram_context
 

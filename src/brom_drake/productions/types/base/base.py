@@ -8,6 +8,7 @@ from typing import Dict, Union, Tuple, List, Optional, Sequence
 
 import numpy as np
 from pydrake.math import RigidTransform
+from pydrake.multibody.plant import MultibodyPlant
 
 from pydrake.systems.framework import (
     Context,
@@ -111,11 +112,12 @@ class BaseProduction:
         # Create an extra place to save DiagramWatcher objects
         self.watcher = None
 
+        # Create an initial condition manager. It holds the production's whole
+        # initial state, and attaches to the plant when self.plant is set.
+        self.initial_condition_manager = InitialConditionManager()
+
         # Create a place to save the plant and scene_graph, if needed
         self.plant, self.scene_graph = None, None
-
-        # Create an initial condition manager
-        self.initial_condition_manager = InitialConditionManager()
 
         # Create metadata dictionary, and the file it is saved to (set when
         # the production is built)
@@ -184,6 +186,26 @@ class BaseProduction:
             q = np.array(self.solve_pose_ik_problem(pose, q_seed=seed))
         self._configurations_for_poses[name] = (RigidTransform(pose), seed, q)
         return q.copy()
+
+    @property
+    def plant(self) -> Optional[MultibodyPlant]:
+        """
+        The production's plant. Setting it attaches the
+        ``initial_condition_manager`` to it, so recorded initial conditions are
+        written into the plant as soon as they can be.
+
+        .. versionchanged:: 1.3.2
+            ``plant`` became a property that attaches the initial condition
+            manager. It was a plain attribute.
+        """
+        return self.__dict__.get("_plant")
+
+    @plant.setter
+    def plant(self, plant: Optional[MultibodyPlant]):
+        self._plant = plant
+        manager = self.__dict__.get("initial_condition_manager")
+        if manager is not None and plant is not None:
+            manager.attach(plant)
 
     @property
     def meshcat_port_number(self):
@@ -474,6 +496,10 @@ class BaseProduction:
         self._metadata["production_id"] = self.id.value
         self._metadata["num_performers"] = len(self.performers)
         self._metadata["cameras"] = [spec.name for spec in self._camera_specs]
+        if self.plant is not None:
+            self._metadata["initial_conditions"] = (
+                self.initial_condition_manager.report(self.plant)
+            )
 
         # Record metadata about when the "report file" will be written
         record_time_dt = datetime.datetime.now()
@@ -628,16 +654,18 @@ class BaseProduction:
         diagram_context: Context
             The Context of the built Diagram.
             If with_watcher is True, this will be the Context of the DiagramWatcher, as well.
+
+        .. versionchanged:: 1.3.2
+            Also writes the initial conditions (velocities included) into the
+            built context, and saves them in the build metadata under
+            ``initial_conditions``.
         """
         # Setup
         builder = self.builder
 
-        # Set all initial conditions, if any
+        # Write all initial conditions into the plant (most already are)
         if self.plant is not None:
-            self.initial_condition_manager.set_all_initial_conditions(
-                plant=self.plant,
-                # diagram_context=self.diagram_context,
-            )
+            self.initial_condition_manager.set_all_initial_conditions(plant=self.plant)
 
         # Attach any cameras requested with add_cameras()
         self._attach_cameras()
@@ -652,6 +680,12 @@ class BaseProduction:
         else:
             self.diagram = builder.Build()
             self.diagram_context = self.diagram.CreateDefaultContext()
+
+        # Velocities have no plant default, so they go into the built context
+        if self.plant is not None:
+            self.initial_condition_manager.apply_to_context(
+                self.diagram_context, self.plant
+            )
 
         # Record metadata about the production
         self._record_metadata()

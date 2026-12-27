@@ -246,9 +246,9 @@ class ChemLab3(MotionPlanningAndGraspingProduction):
         model_idcs = Parser(plant=plant).AddModels(str(new_flask_urdf))
         self.flask_model_index = model_idcs[0]
 
-        # Add object to the list we use for initialization
-        self.models_in_supporting_cast.append(
-            (self.flask_model_index, self.pose_WorldFlask0),
+        # The object's initial pose
+        self.initial_condition_manager.add_initial_pose(
+            self.flask_model_index, self.pose_WorldFlask0
         )
 
     def add_motion_planning_components(self):

@@ -370,7 +370,9 @@ class CircleCalibration1(BaseProduction):
         self.circle_start = self.joints_over_angle.value(0.0).ravel()
         self.start_configuration = self.choose_start(start_configuration, start_offset)
         self.check_approach_is_clear()
-        self.plant.SetDefaultPositions(self.arm, self.start_configuration)
+        self.initial_condition_manager.add_initial_configuration(
+            self.arm, self.start_configuration
+        )
 
         self.execution_monitor: Optional[ExecutionMonitor] = None
         self.wrist_error_monitor: Optional[WristErrorMonitor] = None

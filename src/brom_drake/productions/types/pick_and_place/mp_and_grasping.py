@@ -1,6 +1,9 @@
 from dataclasses import dataclass
 import os
 from typing import List, Tuple, Callable, Optional
+from brom_drake.productions.types.base.supporting_cast import (
+    apply_models_in_supporting_cast,
+)
 from brom_drake.watchers.diagram_watcher.diagram_watcher_options import (
     DiagramWatcherOptions,
 )
@@ -62,6 +65,28 @@ from .script import Script as MotionPlanningAndGraspingProductionScript
 
 
 class MotionPlanningAndGraspingProduction(BaseProduction):
+    """
+    *Description*
+
+    Base class for productions where a robot plans motions and grasps objects.
+
+    *Attributes*
+
+    initial_condition_manager: InitialConditionManager
+        The production's initial state: the robot's start configuration and the
+        objects' poses. Record object poses with
+        ``self.initial_condition_manager.add_initial_pose(model, pose)``.
+
+    models_in_supporting_cast: list of (ModelInstanceIndex, RigidTransform)
+        Objects and their initial poses.
+
+        .. deprecated:: 1.3.2
+            Use ``self.initial_condition_manager.add_initial_pose(model, pose)``
+            instead. Entries left in this list are moved into the initial
+            condition manager when the production is built, with a
+            ``DeprecationWarning``.
+    """
+
     @dataclass
     class Scenario(BaseScenario):
         """
@@ -125,8 +150,8 @@ class MotionPlanningAndGraspingProduction(BaseProduction):
         # Create placeholder for the robot model index
         self.robot_model_idx_ = None
 
-        # Create a list of all OBJECTS in the supporting cast
-        # and their desired INITIAL poses. This will be a list of Tuple[ModelInstanceIndex, RigidTransform]
+        # Deprecated: record object poses with
+        # self.initial_condition_manager.add_initial_pose instead.
         self.models_in_supporting_cast = []
 
         # Create placeholder variables for the goal pose
@@ -348,35 +373,8 @@ class MotionPlanningAndGraspingProduction(BaseProduction):
             figure_naming_convention=figure_naming_convention,
         )
 
-        # Set the initial poses of the members of the cast that are objects
-        for model_ii, pose_ii in self.models_in_supporting_cast:
-            body_list_ii = self.plant.GetBodyIndices(model_ii)
-            # print(f"body_list_ii contains {len(body_list_ii)} elements")
-            first_body = self.plant.get_body(body_list_ii[0])
-            # first_body.body_frame().SetPoseInParentFrame(
-            #     pose,
-            # )
-            self.plant.SetFreeBodyPose(
-                self.plant.GetMyContextFromRoot(diagram_context),
-                first_body,
-                pose_ii,
-            )
-            plant.SetFreeBodySpatialVelocity(
-                plant.GetMyContextFromRoot(diagram_context),
-                first_body,
-                SpatialVelocity(
-                    np.zeros((3,)),
-                    np.zeros((3,)),
-                ),
-            )
-
-        # Set the initial configuration of the robot
-        # TODO(kwesi): This is a temporary fix. We need to find a better way to set the initial configuration.
-        self.plant.SetPositions(
-            self.plant.GetMyContextFromRoot(diagram_context),
-            self.robot_model_idx_,
-            self.start_configuration,
-        )
+        # Deprecated: object poses now go to self.initial_condition_manager
+        apply_models_in_supporting_cast(self, diagram_context)
 
         return diagram, diagram_context
 

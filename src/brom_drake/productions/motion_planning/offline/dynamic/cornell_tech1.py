@@ -346,9 +346,9 @@ class CornellTech1(OfflineDynamicMotionPlanningProduction):
             str(new_beaker_urdf)
         )[0]
 
-        # The beaker's initial pose is set when the production is built
-        self.models_in_supporting_cast.append(
-            (self.beaker_model_index, self.pose_WorldBeaker),
+        # The beaker's initial pose
+        self.initial_condition_manager.add_initial_pose(
+            self.beaker_model_index, self.pose_WorldBeaker
         )
 
     def add_cart(self):

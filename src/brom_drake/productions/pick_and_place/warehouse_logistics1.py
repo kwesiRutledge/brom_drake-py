@@ -1158,8 +1158,8 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         )
         self.target.model_instance_index = self.object_model_index
 
-        self.models_in_supporting_cast.append(
-            (self.object_model_index, self.X_WorldObject)
+        self.initial_condition_manager.add_initial_pose(
+            self.object_model_index, self.X_WorldObject
         )
         return self.object_model_index
 

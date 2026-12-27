@@ -243,19 +243,6 @@ class CornellTech2(CornellTech1):
         self.station.Finalize()
         self._scene_ready = True
 
-    def add_beaker(self):
-        """
-        *Description*
-
-        Adds the beaker, and makes its pose on the desk its default pose, so that
-        collision checks on a fresh context see it where it is.
-        """
-        super().add_beaker()
-        body = self.plant.get_body(
-            self.plant.GetBodyIndices(self.beaker_model_index)[0]
-        )
-        self.plant.SetDefaultFloatingBaseBodyPose(body, self.pose_WorldBeaker)
-
     def add_obstacle(self):
         """Welds the obstacle box to the world, with collision geometry."""
         world = self.plant.world_body()
@@ -376,14 +363,11 @@ class CornellTech2(CornellTech1):
         return diagram, context
 
     def build_production(self, *args, **kwargs) -> Tuple[Diagram, Context]:
-        """Builds, then puts the beaker on the desk (as CornellTech1 does)."""
-        diagram, context = BaseProduction.build_production(self, *args, **kwargs)
-        for model, pose in self.models_in_supporting_cast:
-            body = self.plant.get_body(self.plant.GetBodyIndices(model)[0])
-            self.plant.SetFreeBodyPose(
-                self.plant.GetMyContextFromRoot(context), body, pose
-            )
-        return diagram, context
+        """
+        Builds the diagram. (The beaker's pose and the arm's start are already in
+        the plant, through the initial condition manager.)
+        """
+        return BaseProduction.build_production(self, *args, **kwargs)
 
     def default_planner(self) -> OfflinePlannerAdapter:
         """
