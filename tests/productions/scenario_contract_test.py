@@ -140,6 +140,12 @@ class ScenarioContractTest(unittest.TestCase):
             "pedestal_position",
             "pedestal_yaw",
             "grasp_gripper_command",
+            # CircleCalibration1: the circle is the path the robot's wrist follows
+            "circle_center",
+            "circle_radius",
+            "circle_plane",
+            "circle_period",
+            "laps",
         }
         manipulated_object = {"path_to_object", "X_WorldObject"}
         for production in self.productions:
