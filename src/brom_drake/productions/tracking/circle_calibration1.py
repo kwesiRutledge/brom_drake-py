@@ -127,7 +127,12 @@ TABLE_COLOR = [0.78, 0.74, 0.68, 1.0]
 CIRCLE_METRIC_DEFINITIONS = {
     "Circle: Peak Wrist Error": {"better": "lower", "unit": "m"},
     "Circle: RMS Wrist Error": {"better": "lower", "unit": "m"},
+    "Circle: Settling Time": {"better": "lower", "unit": "s"},
+    "Circle: Steady-State Wrist Error": {"better": "lower", "unit": "m"},
 }
+
+#: Wrist errors at or below this count as settled (m), for "Circle: Settling Time"
+SETTLING_TOLERANCE = 1e-3
 
 
 class WristErrorMonitor(LeafSystem):
@@ -151,6 +156,7 @@ class WristErrorMonitor(LeafSystem):
         self.desired_port = self.DeclareVectorInputPort(
             "desired_position", BasicVector(n)
         )
+        self.times: List[float] = []
         self.errors: List[float] = []
         self.DeclareInitializationPublishEvent(self._reset)
         self.DeclarePeriodicPublishEvent(period, 0.0, self._look)
@@ -162,12 +168,13 @@ class WristErrorMonitor(LeafSystem):
         ).ravel()
 
     def _reset(self, context: Context) -> EventStatus:
-        self.errors = []
+        self.times, self.errors = [], []
         return EventStatus.Succeeded()
 
     def _look(self, context: Context) -> EventStatus:
         measured = self._wrist_position(self.measured_port.Eval(context))
         desired = self._wrist_position(self.desired_port.Eval(context))
+        self.times.append(context.get_time())
         self.errors.append(float(np.linalg.norm(measured - desired)))
         return EventStatus.Succeeded()
 
@@ -203,6 +210,13 @@ class CircleCalibration1(BaseProduction):
         Seconds per lap at speed, by default 10.
     laps: float, optional
         How many laps to make, by default 1.
+    start_configuration: list of floats, optional
+        The arm's joint positions at the start (one per joint). By default
+        (None), the circle's first point, so the arm starts on the circle.
+    start_offset: float, optional
+        Instead of ``start_configuration``: start every joint this far (rad)
+        from the circle's first point, clipped to the joint limits, so that the
+        tracker starts with an error to close. By default 0.
     time_step: float, optional
         The station's time step, by default 0.001 s.
     meshcat_port_number: int, optional
@@ -212,7 +226,10 @@ class CircleCalibration1(BaseProduction):
 
     ValueError
         If the arm cannot follow the circle: inverse kinematics fails, or the arm
-        would touch the table or itself somewhere along it.
+        would touch the table or itself somewhere along it. Also if both
+        ``start_configuration`` and ``start_offset`` are given, or if the arm
+        would touch something at the start or on the straight joint-space line
+        from the start to the circle.
     """
 
     @dataclass
@@ -271,6 +288,24 @@ class CircleCalibration1(BaseProduction):
             description="How many laps to make.",
             subject="robot",
         )
+        start_configuration: list = param(
+            VectorParam(None, -2.0 * np.pi, 2.0 * np.pi, "rad"),
+            description=(
+                "Joint positions of the arm at the start. None starts on the "
+                "circle's first point (or start_offset from it)."
+            ),
+            subject="robot",
+        )
+        start_offset: float = param(
+            FloatParam(0.0, 0.5, "rad"),
+            0.0,
+            description=(
+                "How far every joint starts from the circle's first point, "
+                "clipped to the joint limits, so the tracker starts with an "
+                "error to close. Ignored when start_configuration is given."
+            ),
+            subject="robot",
+        )
 
     def __init__(
         self,
@@ -280,6 +315,8 @@ class CircleCalibration1(BaseProduction):
         circle_plane: str = "vertical",
         circle_period: float = 10.0,
         laps: float = 1.0,
+        start_configuration: Optional[np.ndarray] = None,
+        start_offset: float = 0.0,
         time_step: float = 1e-3,
         meshcat_port_number: Optional[int] = 7001,
         **kwargs,
@@ -329,12 +366,90 @@ class CircleCalibration1(BaseProduction):
 
         self.check_circle_is_clear()
 
-        # The arm starts at rest on the circle's first point
-        self.start_configuration = self.joints_over_angle.value(0.0).ravel()
+        # The arm starts at rest: on the circle's first point, or away from it
+        self.circle_start = self.joints_over_angle.value(0.0).ravel()
+        self.start_configuration = self.choose_start(start_configuration, start_offset)
+        self.check_approach_is_clear()
         self.plant.SetDefaultPositions(self.arm, self.start_configuration)
 
         self.execution_monitor: Optional[ExecutionMonitor] = None
         self.wrist_error_monitor: Optional[WristErrorMonitor] = None
+
+    def choose_start(
+        self, start_configuration: Optional[np.ndarray], start_offset: float
+    ) -> np.ndarray:
+        """
+        *Description*
+
+        The arm's joint positions at the start (see the class's parameters).
+        """
+        n = len(self.circle_start)
+        if start_configuration is not None:
+            if start_offset:
+                raise ValueError("Give start_configuration or start_offset, not both.")
+            start = np.asarray(start_configuration, dtype=float)
+            if start.shape != (n,):
+                raise ValueError(
+                    f"start_configuration needs {n} joint positions for the "
+                    f"{self.arm_id}; received {start.shape[0] if start.ndim else 1}."
+                )
+            return start
+        plant = self.station.controller_plant
+        return np.clip(
+            self.circle_start + float(start_offset),
+            plant.GetPositionLowerLimits(),
+            plant.GetPositionUpperLimits(),
+        )
+
+    def first_contact(self, context: Context, q: np.ndarray):
+        """
+        *Description*
+
+        With the arm at q, the names of two bodies (one of them the robot's)
+        that overlap, or None if the robot touches nothing.
+        """
+        plant = self.plant
+        plant.SetPositions(context, self.arm, q)
+        query = plant.get_geometry_query_input_port().Eval(context)
+        for pair in query.ComputeSignedDistancePairwiseClosestPoints(0.0):
+            if pair.distance < 0.0 and (
+                pair.id_A in self._robot_ids or pair.id_B in self._robot_ids
+            ):
+                return [
+                    plant.GetBodyFromFrameId(query.inspector().GetFrameId(g)).name()
+                    for g in (pair.id_A, pair.id_B)
+                ]
+        return None
+
+    def check_approach_is_clear(self, samples: int = 50):
+        """
+        *Description*
+
+        Checks the start, and the straight joint-space line from it to the
+        circle's first point, for contact. The tracker will not follow that line
+        exactly, so this narrows the risk of a collision on the way in rather
+        than ruling it out; the execution metrics report any that happens.
+
+        *Raises*
+
+        ValueError
+            If the arm would touch something, naming the two bodies.
+        """
+        if np.allclose(self.start_configuration, self.circle_start):
+            return
+        context = self.plant.GetMyMutableContextFromRoot(
+            self.station.CreateDefaultContext()
+        )
+        for s in np.linspace(0.0, 1.0, samples):
+            q = (1 - s) * self.start_configuration + s * self.circle_start
+            names = self.first_contact(context, q)
+            if names is not None:
+                where = "at the start" if s == 0 else f"{100 * s:.0f}% of the way in"
+                raise ValueError(
+                    f"The {self.arm_id} cannot start there: {names[0]} and "
+                    f"{names[1]} would touch {where} to the circle. Choose "
+                    "another start_configuration or a smaller start_offset."
+                )
 
     def check_circle_is_clear(self, samples: int = 145):
         """
@@ -351,25 +466,25 @@ class CircleCalibration1(BaseProduction):
         """
         plant = self.plant
         context = plant.GetMyMutableContextFromRoot(self.station.CreateDefaultContext())
-        robot = robot_geometry_ids(plant, robot_model_instances(plant, self.arm))
         for angle in np.linspace(0.0, 2.0 * np.pi, samples):
-            plant.SetPositions(
-                context, self.arm, self.joints_over_angle.value(angle).ravel()
+            names = self.first_contact(
+                context, self.joints_over_angle.value(angle).ravel()
             )
-            query = plant.get_geometry_query_input_port().Eval(context)
-            for pair in query.ComputeSignedDistancePairwiseClosestPoints(0.0):
-                if pair.distance < 0.0 and (pair.id_A in robot or pair.id_B in robot):
-                    names = [
-                        plant.GetBodyFromFrameId(
-                            query.inspector().GetFrameId(geometry)
-                        ).name()
-                        for geometry in (pair.id_A, pair.id_B)
-                    ]
-                    raise ValueError(
-                        f"The {self.arm_id} cannot follow this circle: {names[0]} "
-                        f"and {names[1]} would touch, {np.degrees(angle):.0f} "
-                        "degrees around it. Move the center or shrink the radius."
-                    )
+            if names is not None:
+                raise ValueError(
+                    f"The {self.arm_id} cannot follow this circle: {names[0]} "
+                    f"and {names[1]} would touch, {np.degrees(angle):.0f} "
+                    "degrees around it. Move the center or shrink the radius."
+                )
+
+    @property
+    def _robot_ids(self):
+        """The collision geometries of the arm and what is welded onto it."""
+        if not hasattr(self, "_robot_ids_cache"):
+            self._robot_ids_cache = robot_geometry_ids(
+                self.plant, robot_model_instances(self.plant, self.arm)
+            )
+        return self._robot_ids_cache
 
     def add_table_and_circle_marks(self):
         """
@@ -518,15 +633,36 @@ class CircleCalibration1(BaseProduction):
         """
         *Description*
 
-        After a simulation: the peak and RMS wrist error (m) and the execution
-        metrics of :py:mod:`brom_drake.metrics`. See :py:data:`METRIC_DEFINITIONS`
-        of this module for how to compare them.
+        After a simulation, the wrist error (the distance between the wrist at
+        the measured and at the desired joint positions) and the execution
+        metrics of :py:mod:`brom_drake.metrics`. ``CIRCLE_CALIBRATION1_METRICS``
+        says how to compare them.
+
+        - Peak and RMS Wrist Error: over the whole run (m). With a start offset,
+          the peak is mostly the offset itself.
+        - Settling Time: when the wrist error last exceeded SETTLING_TOLERANCE
+          (1 mm), in seconds from the start; 0 if it never did. If it never
+          settles, this is the time of the last sample.
+        - Steady-State Wrist Error: the peak wrist error over the last quarter
+          of the circle's motion (m), long after any start offset is closed.
         """
         metrics = {}
-        if self.wrist_error_monitor is not None and self.wrist_error_monitor.errors:
-            errors = np.array(self.wrist_error_monitor.errors)
+        monitor = self.wrist_error_monitor
+        if monitor is not None and monitor.errors:
+            times, errors = np.array(monitor.times), np.array(monitor.errors)
             metrics["Circle: Peak Wrist Error"] = float(np.max(errors))
             metrics["Circle: RMS Wrist Error"] = float(np.sqrt(np.mean(errors**2)))
+            unsettled = np.nonzero(errors > SETTLING_TOLERANCE)[0]
+            metrics["Circle: Settling Time"] = (
+                float(times[unsettled[-1]]) if len(unsettled) else 0.0
+            )
+            last_quarter = (times >= 0.75 * self.circle.duration) & (
+                times <= self.circle.duration
+            )
+            if np.any(last_quarter):
+                metrics["Circle: Steady-State Wrist Error"] = float(
+                    np.max(errors[last_quarter])
+                )
         metrics.update(two_level_metrics(monitor=self.execution_monitor))
         return metrics
 
