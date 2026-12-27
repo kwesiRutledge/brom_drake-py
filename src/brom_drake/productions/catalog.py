@@ -246,7 +246,7 @@ class ProductionInfo:
         ``role_parameters``). Empty for productions whose performers are not
         passed in.
 
-        .. versionadded:: 1.3.2
+        .. versionadded:: 1.3.3
         """
         declared = _class_level_property(self.production_class, "role_parameters")
         return {parameter: role.name for parameter, role in declared.items()}

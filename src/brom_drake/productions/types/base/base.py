@@ -98,7 +98,7 @@ class BaseProduction:
     #: listed. Each key must be a parameter of ``easy_cast_and_build`` and each
     #: role one of ``suggested_roles``.
     #:
-    #: .. versionadded:: 1.3.2
+    #: .. versionadded:: 1.3.3
     role_parameters: Dict[str, Role] = {}
 
     def __init__(self, **kwargs):
