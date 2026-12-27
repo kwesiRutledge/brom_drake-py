@@ -89,6 +89,18 @@ class BaseProduction:
 
     """
 
+    #: The ``easy_cast_and_build`` parameters that take a performer for one of
+    #: the production's roles, mapped to that role (for example
+    #: ``{"tracker": kJointTrajectoryTracker}``). Tools such as Saphira read it,
+    #: through the catalog, to find which argument fills which role without
+    #: guessing from names. Parameters that take something other than a
+    #: performer, such as an offline ``planning_algorithm`` function, are not
+    #: listed. Each key must be a parameter of ``easy_cast_and_build`` and each
+    #: role one of ``suggested_roles``.
+    #:
+    #: .. versionadded:: 1.3.2
+    role_parameters: Dict[str, Role] = {}
+
     def __init__(self, **kwargs):
         # Every production passes its leftover keyword arguments up to here.
         # Reject anything that no class in the hierarchy recognized, so that a

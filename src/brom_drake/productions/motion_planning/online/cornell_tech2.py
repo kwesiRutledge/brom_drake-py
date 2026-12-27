@@ -155,6 +155,11 @@ class CornellTech2(CornellTech1):
         planner times its own trajectory.
     """
 
+    role_parameters = {
+        "planner": kOnlineMotionPlanner,
+        "tracker": kJointTrajectoryTracker,
+    }
+
     @dataclass
     class Scenario(CornellTech1.Scenario):
         """

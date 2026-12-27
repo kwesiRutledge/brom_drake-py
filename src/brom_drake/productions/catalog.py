@@ -238,6 +238,19 @@ class ProductionInfo:
         """The names of :attr:`roles`."""
         return [role.name for role in self.roles]
 
+    @property
+    def role_parameters(self) -> Dict[str, str]:
+        """
+        The ``easy_cast_and_build`` parameters that take a performer, mapped to
+        the name of the role each one fills (the production's
+        ``role_parameters``). Empty for productions whose performers are not
+        passed in.
+
+        .. versionadded:: 1.3.2
+        """
+        declared = _class_level_property(self.production_class, "role_parameters")
+        return {parameter: role.name for parameter, role in declared.items()}
+
     def accepted_arguments(self) -> List[str]:
         """The keyword arguments of the production's constructor."""
         return self.production_class.accepted_arguments()
@@ -346,6 +359,7 @@ class ProductionInfo:
             "summary": self.summary,
             "user_provides": self.user_provides,
             "roles": self.role_names,
+            "role_parameters": self.role_parameters,
             "arms": [arm.value for arm in self.arms],
             "hardware": self.hardware,
             "status": self.status.value,
@@ -767,6 +781,13 @@ def describe_production(
         f"Hardware:      {info.hardware or '-'}",
         f"You provide:   {info.user_provides}",
         f"Roles to fill: {', '.join(info.role_names) or '(none)'}",
+    ]
+    if info.role_parameters:
+        lines.append(
+            "Role arguments: "
+            + ", ".join(f"{p} ({r})" for p, r in info.role_parameters.items())
+        )
+    lines += [
         f"Import:        from {info.import_path} import {info.name}",
     ]
     if info.notes:
