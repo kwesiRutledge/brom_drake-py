@@ -108,7 +108,8 @@ def make_clearance_function(
         welded onto it (see :py:func:`robot_model_instances`).
     """
     context = diagram.CreateDefaultContext()
-    plant_context = plant.GetMyMutableContextFromRoot(context)
+    # (The diagram need not be the root: it may since have joined a larger one.)
+    plant_context = diagram.GetMutableSubsystemContext(plant, context)
     robot_ids = robot_geometry_ids(
         plant, robot_models or robot_model_instances(plant, arm_model)
     )

@@ -222,12 +222,7 @@ class CornellTech1(OfflineDynamicMotionPlanningProduction):
         self.initialize_pose_data()
 
         # Set station
-        self.station = KinovaGen3Station(
-            time_step=self.time_step,
-            meshcat_port_number=self.meshcat_port_number,
-            gripper_type=self.gripper_type,
-            variant=self.arm_variant,
-        )
+        self.station = self.make_station()
         self.arm = self.station.arm
         self.robot_model_idx_ = self.arm
 
@@ -250,6 +245,21 @@ class CornellTech1(OfflineDynamicMotionPlanningProduction):
         self.cart_model_index = None
         self.desk_model_index = None
         self.beaker_model_index = None
+
+    def make_station(self) -> KinovaGen3Station:
+        """
+        *Description*
+
+        Creates the production's Kinova Gen3 station (not finalized), with its
+        built-in arm controller. Subclasses that drive the arm differently (e.g.,
+        CornellTech2, through the torque input) override this.
+        """
+        return KinovaGen3Station(
+            time_step=self.time_step,
+            meshcat_port_number=self.meshcat_port_number,
+            gripper_type=self.gripper_type,
+            variant=self.arm_variant,
+        )
 
     def initialize_pose_data(self):
         """
