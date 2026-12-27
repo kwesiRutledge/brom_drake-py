@@ -146,8 +146,13 @@ class CornellTech2(CornellTech1):
     time_step, meshcat_port_number, pose_WorldBeaker, pose_WorldCart,
     pose_WorldDesk, gripper_type, arm_variant, start_configuration, start_pose,
     goal_configuration, goal_pose:
-        As for :py:class:`CornellTech1`. (``plan_execution_speed`` does not apply:
-        the planner times its own trajectory.)
+        As for :py:class:`CornellTech1`.
+
+    *Raises*
+
+    TypeError
+        If ``plan_execution_speed`` is given. It does not apply here: the online
+        planner times its own trajectory.
     """
 
     @dataclass
@@ -176,6 +181,12 @@ class CornellTech2(CornellTech1):
         obstacle_size: Optional[np.ndarray] = None,
         **kwargs,
     ):
+        if "plan_execution_speed" in kwargs:
+            raise TypeError(
+                "CornellTech2 does not take plan_execution_speed: the online "
+                "planner times its own trajectory. To change how fast the arm "
+                "moves, give a planner that times its plan differently."
+            )
         super().__init__(**kwargs)
         self.obstacle_center = np.asarray(
             DEFAULT_OBSTACLE_CENTER if obstacle_center is None else obstacle_center,

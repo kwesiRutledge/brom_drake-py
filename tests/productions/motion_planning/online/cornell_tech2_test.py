@@ -61,6 +61,10 @@ class CornellTech2SceneTest(unittest.TestCase):
         self.assertEqual(info.role_names, names)
         self.assertIsInstance(self.production.default_planner(), OfflinePlannerAdapter)
 
+    def test_plan_execution_speed_is_refused(self):
+        with self.assertRaisesRegex(TypeError, "plan_execution_speed"):
+            CornellTech2(meshcat_port_number=None, plan_execution_speed=0.5)
+
     def test_simulation_duration_needs_a_plan(self):
         with self.assertRaises(RuntimeError):
             CornellTech2(meshcat_port_number=None).simulation_duration
