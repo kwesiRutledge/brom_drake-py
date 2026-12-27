@@ -65,6 +65,28 @@ from .script import Script as MotionPlanningAndGraspingProductionScript
 
 
 class MotionPlanningAndGraspingProduction(BaseProduction):
+    """
+    *Description*
+
+    Base class for productions where a robot plans motions and grasps objects.
+
+    *Attributes*
+
+    initial_condition_manager: InitialConditionManager
+        The production's initial state: the robot's start configuration and the
+        objects' poses. Record object poses with
+        ``self.initial_condition_manager.add_initial_pose(model, pose)``.
+
+    models_in_supporting_cast: list of (ModelInstanceIndex, RigidTransform)
+        Objects and their initial poses.
+
+        .. deprecated:: 1.3.2
+            Use ``self.initial_condition_manager.add_initial_pose(model, pose)``
+            instead. Entries left in this list are moved into the initial
+            condition manager when the production is built, with a
+            ``DeprecationWarning``.
+    """
+
     @dataclass
     class Scenario(BaseScenario):
         """

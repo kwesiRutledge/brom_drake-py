@@ -61,6 +61,13 @@ class InitialConditionManager:
         print(manager.report())
 
     Later conditions for the same model instance (or body) replace earlier ones.
+
+    .. versionchanged:: 1.3.2
+        Conditions are written into the plant when recorded, instead of only when
+        the production is built. A configuration outside the joint limits, or a
+        pose on a body that is not a floating base body, now raises
+        :py:class:`InitialConditionError`. Velocities, :py:meth:`find_collisions`
+        and :py:meth:`report` are new, and nothing is printed any more.
     """
 
     plant: Optional[MultibodyPlant] = None

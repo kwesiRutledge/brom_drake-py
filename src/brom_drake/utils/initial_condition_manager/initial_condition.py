@@ -100,6 +100,9 @@ class InitialCondition:
             finalized.
         :raises InitialConditionError: If the configuration or velocities have
             the wrong size.
+
+        .. versionchanged:: 1.3.2
+            Also writes ``velocities`` into the context, and no longer prints.
         """
         if self.configuration is None and self.velocities is None:
             return
@@ -135,6 +138,10 @@ class InitialCondition:
         :raises InitialConditionError: If the plant is finalized and the target
             body is not a floating base body (for example, it is welded to the
             world), so the pose would have no effect.
+
+        .. versionchanged:: 1.3.2
+            A pose on a body that is not a floating base body raises, instead of
+            silently doing nothing.
         """
         if self.pose_wrt_parent is None:
             return

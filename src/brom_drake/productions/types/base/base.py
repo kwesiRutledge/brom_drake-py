@@ -193,6 +193,10 @@ class BaseProduction:
         The production's plant. Setting it attaches the
         ``initial_condition_manager`` to it, so recorded initial conditions are
         written into the plant as soon as they can be.
+
+        .. versionchanged:: 1.3.2
+            ``plant`` became a property that attaches the initial condition
+            manager. It was a plain attribute.
         """
         return self.__dict__.get("_plant")
 
@@ -650,6 +654,11 @@ class BaseProduction:
         diagram_context: Context
             The Context of the built Diagram.
             If with_watcher is True, this will be the Context of the DiagramWatcher, as well.
+
+        .. versionchanged:: 1.3.2
+            Also writes the initial conditions (velocities included) into the
+            built context, and saves them in the build metadata under
+            ``initial_conditions``.
         """
         # Setup
         builder = self.builder
