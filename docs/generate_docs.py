@@ -430,7 +430,8 @@ def main(
             "html",
             "source",  # Source directory
             "build",  # Build directory
-        ]
+        ],
+        check=True,  # Fail here, so that a broken build is never deployed
     )
 
     print("Completed generating the documentation using sphinx.\n")

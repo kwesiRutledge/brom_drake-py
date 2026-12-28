@@ -19,8 +19,6 @@ import shutil
 from pathlib import Path
 from typing import Dict, List, Optional
 
-import typer
-
 from brom_drake.productions.catalog import (
     ProductionInfo,
     ProductionStatus,
@@ -43,6 +41,7 @@ TASK_TITLES: Dict[ProductionTask, str] = {
     ProductionTask.kDynamicMotionPlanning: "Dynamic motion planning",
     ProductionTask.kGrasping: "Grasping",
     ProductionTask.kPickAndPlace: "Pick and place",
+    ProductionTask.kTrajectoryTracking: "Trajectory tracking",
 }
 
 STATUS_LABELS: Dict[ProductionStatus, str] = {
@@ -376,4 +375,8 @@ def main(source_dir: Path = Path("source")):
 
 
 if __name__ == "__main__":
+    # Imported here so that the tests can import this module without typer,
+    # which is only in the "dev" extra.
+    import typer
+
     typer.run(main)
