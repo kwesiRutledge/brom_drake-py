@@ -59,6 +59,8 @@ from brom_drake.productions.types.base.scenario import (
     Scenario as BaseScenario,
     VectorParam,
     param,
+    SuggestedSetting,
+    time_step_param,
 )
 from brom_drake.stations.classical.classical_arm_station import ClassicalArmStation
 from brom_drake.systems.video.camera_spec import CameraSpec
@@ -89,6 +91,11 @@ class CircleArm:
         The circle's default radius (m).
     q_seed: tuple
         A configuration near the default circle, to start inverse kinematics.
+    name: str
+        The arm's name, for reports.
+    time_step: float
+        The plant time step (s) suggested for this arm. See
+        :py:meth:`CircleCalibration1.suggested_simulation_settings`.
     """
 
     make_station: Callable[[float, Optional[int]], ClassicalArmStation]
@@ -97,6 +104,8 @@ class CircleArm:
     default_centers: Dict[str, Tuple[float, float, float]]
     default_radius: float
     q_seed: Tuple[float, ...]
+    name: str = "the arm"
+    time_step: float = 1e-3
 
 
 #: The arms CircleCalibration1 can be built with, by scenario ID
@@ -116,6 +125,10 @@ CIRCLE_ARMS: Dict[str, CircleArm] = {
         },
         default_radius=0.10,
         q_seed=(0.0, 1.0, 0.8, 0.0, 0.0, 0.0),
+        name="the Trossen WidowX AI",
+        # From the Phase 4 time-step sweep: the default tracker's error does not
+        # change from 0.1 to 2 ms on this arm.
+        time_step=1e-3,
     ),
 }
 
@@ -308,6 +321,23 @@ class CircleCalibration1(BaseProduction):
             ),
             subject="robot",
         )
+        time_step: float = time_step_param()
+
+    @classmethod
+    def suggested_simulation_settings(cls, scenario=None):
+        """
+        *Description*
+
+        The time step for one case: the suggested step of the arm it simulates
+        (see each entry of ``CIRCLE_ARMS``).
+
+        .. versionadded:: 1.3.4
+        """
+        arm_id = (scenario or {}).get("arm") or "trossen_widowx_ai"
+        arm = CIRCLE_ARMS.get(arm_id, CIRCLE_ARMS["trossen_widowx_ai"])
+        return {
+            "time_step": SuggestedSetting(arm.time_step, f"suggested for {arm.name}")
+        }
 
     def __init__(
         self,

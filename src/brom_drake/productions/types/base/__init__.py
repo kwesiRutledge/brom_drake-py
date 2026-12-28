@@ -6,8 +6,10 @@ from .scenario import (
     PoseParam,
     Scenario,
     ScenarioError,
+    SuggestedSetting,
     VectorParam,
     param,
+    time_step_param,
 )
 
 __all__ = [
@@ -18,6 +20,8 @@ __all__ = [
     "PoseParam",
     "Scenario",
     "ScenarioError",
+    "SuggestedSetting",
     "VectorParam",
     "param",
+    "time_step_param",
 ]

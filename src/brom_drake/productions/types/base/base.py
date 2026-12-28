@@ -4,7 +4,7 @@ import inspect
 import json
 import uuid
 from pathlib import Path
-from typing import Dict, Union, Tuple, List, Optional, Sequence
+from typing import Any, Dict, Mapping, Union, Tuple, List, Optional, Sequence
 
 import numpy as np
 from pydrake.math import RigidTransform
@@ -23,6 +23,7 @@ from brom_drake.directories import get_brom_dir
 from brom_drake.watchers.diagram_watcher import DiagramWatcherOptions
 from brom_drake.watchers.port_watcher.plotter import FigureNamingConvention
 from brom_drake.productions.roles.role import Role
+from brom_drake.productions.types.base.scenario import SuggestedSetting
 from brom_drake.productions.ids import ProductionID
 from brom_drake.utils import Performer
 from brom_drake.watchers.diagram_watcher.add_watcher import add_watcher_and_build
@@ -198,6 +199,44 @@ class BaseProduction:
             q = np.array(self.solve_pose_ik_problem(pose, q_seed=seed))
         self._configurations_for_poses[name] = (RigidTransform(pose), seed, q)
         return q.copy()
+
+    @classmethod
+    def suggested_simulation_settings(
+        cls, scenario: Optional[Mapping[str, Any]] = None
+    ) -> Dict[str, SuggestedSetting]:
+        """
+        *Description*
+
+        The values this production suggests for its ``"simulation"`` Scenario
+        fields (such as ``time_step``) in one case, from the robot the case
+        simulates and brom_drake's own performers. A caller such as Saphira
+        applies them to every case it runs, unless the case sets the field
+        itself, and reports each value with its reason. They are not a
+        variation of their own: varying the robot brings its suggested settings
+        along.
+
+        brom_drake knows only its own performers. A performer from another
+        package that needs other settings (a smaller time step, for example)
+        states that in its own package, and the caller combines it with these.
+
+        The base production suggests nothing, so its Scenario defaults apply.
+        Productions whose robots need other settings override this, without
+        building anything.
+
+        *Arguments*
+
+        scenario: Mapping[str, Any], optional
+            The case's Scenario values (missing fields take their defaults), for
+            example the ``arm`` it simulates.
+
+        *Returns*
+
+        dict
+            Field name to :py:class:`~brom_drake.productions.types.base.scenario.SuggestedSetting`.
+
+        .. versionadded:: 1.3.4
+        """
+        return {}
 
     @property
     def plant(self) -> Optional[MultibodyPlant]:

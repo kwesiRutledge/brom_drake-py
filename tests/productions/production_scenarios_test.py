@@ -28,6 +28,7 @@ EXPECTED_FIELDS = {
         "table_width",
         "table_height",
         "shelf_pose",
+        "time_step",
     ],
     ShelfPlanning1: [
         "start_configuration",
@@ -35,6 +36,7 @@ EXPECTED_FIELDS = {
         "goal_configuration",
         "goal_pose",
         "shelf_pose",
+        "time_step",
     ],
     ChemLab2: [
         "start_configuration",
@@ -61,6 +63,7 @@ EXPECTED_FIELDS = {
         "goal_configuration",
         "goal_pose",
         "pose_WorldBeaker",
+        "time_step",
     ],
 }
 

@@ -67,6 +67,9 @@ Each field has a subject, so a caller can vary only one part of the scene:
    * - ``"environment"`` (the default)
      - everything else in the scene, and where objects may be placed
      - ``table_height``, ``shelf_pose``, ``placement_center``
+   * - ``"simulation"``
+     - how the scene is simulated, not what is in it
+     - ``time_step``
 
 .. code-block:: python
 
@@ -78,6 +81,33 @@ fields of the base production types are already ``"robot"``.
 :py:meth:`Scenario.schema
 <brom_drake.productions.types.base.scenario.Scenario.schema>` lists each
 field's ``subject``.
+
+Simulation settings
+-------------------
+
+A ``"simulation"`` field is not an initial condition: varying the start state
+leaves it alone. Instead, each case gets the value that suits the robot it
+simulates. A production says what that is in
+:py:meth:`~brom_drake.productions.types.base.base.BaseProduction.suggested_simulation_settings`,
+a class method that takes the case's Scenario values and returns a
+:py:class:`~brom_drake.productions.types.base.scenario.SuggestedSetting` (a value
+and a reason) for each field it has an opinion on. A caller such as Saphira
+applies these to every case unless the case sets the field itself, and reports
+the reason.
+
+.. code-block:: python
+
+    CornellTech2.suggested_simulation_settings()
+    # {"time_step": SuggestedSetting(value=0.001, reason="suggested for the Kinova Gen3")}
+
+brom_drake's suggestions cover its robots and its own performers only. A
+performer from another package that needs different settings, such as a smaller
+time step, states them in its own package; the caller combines them with the
+production's suggestion.
+
+Use :py:func:`~brom_drake.productions.types.base.scenario.time_step_param` to
+declare a ``time_step`` field. CircleCalibration1 suggests 1 ms on the Trossen
+WidowX AI, and CornellTech2 1 ms on the Kinova Gen3.
 
 Parameter types
 ---------------

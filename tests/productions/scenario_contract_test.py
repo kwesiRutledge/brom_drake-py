@@ -149,6 +149,7 @@ class ScenarioContractTest(unittest.TestCase):
             "start_offset",
         }
         manipulated_object = {"path_to_object", "X_WorldObject"}
+        simulation = {"time_step"}
         for production in self.productions:
             for field in production.Scenario.schema()["fields"]:
                 with self.subTest(production=production.__name__, field=field["name"]):
@@ -156,6 +157,8 @@ class ScenarioContractTest(unittest.TestCase):
                         expected = "robot"
                     elif field["name"] in manipulated_object:
                         expected = "object"
+                    elif field["name"] in simulation:
+                        expected = "simulation"
                     else:
                         expected = "environment"
                     self.assertEqual(field["subject"], expected)

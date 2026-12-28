@@ -58,7 +58,11 @@ from brom_drake.productions.roles.tracking.joint_trajectory_tracker import (
     kJointTrajectoryTracker,
 )
 from brom_drake.productions.types.base.base import BaseProduction
-from brom_drake.productions.types.base.scenario import VectorParam, param
+from brom_drake.productions.types.base.scenario import (
+    VectorParam,
+    param,
+    SuggestedSetting,
+)
 from brom_drake.robots.gripper_type import GripperType
 from brom_drake.stations.classical import KinovaGen3Station
 from brom_drake.utils import AddGround, Performer
@@ -179,6 +183,26 @@ class CornellTech2(CornellTech1):
             VectorParam(3, (0.02, 0.02, 0.02), (0.6, 0.6, 1.8), "m"),
             description="Size of the obstacle box. None: 0.08 x 0.08 x 1.64 m.",
         )
+
+    #: The plant time step (s) suggested for the Kinova Gen3. From the Phase 4
+    #: time-step sweep: the default tracker's error does not change from 0.1 to
+    #: 2 ms.
+    SUGGESTED_TIME_STEP = 1e-3
+
+    @classmethod
+    def suggested_simulation_settings(cls, scenario=None):
+        """
+        *Description*
+
+        The time step for one case on the Kinova Gen3: 1 ms.
+
+        .. versionadded:: 1.3.4
+        """
+        return {
+            "time_step": SuggestedSetting(
+                cls.SUGGESTED_TIME_STEP, "suggested for the Kinova Gen3"
+            )
+        }
 
     def __init__(
         self,

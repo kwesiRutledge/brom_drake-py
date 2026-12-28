@@ -54,7 +54,7 @@ from brom_drake.productions.scenario_presets import (
     UR10E_CONFIGURATION,
     UR10E_TARGET_POSE,
 )
-from brom_drake.productions.types.base.scenario import param
+from brom_drake.productions.types.base.scenario import param, time_step_param
 
 
 class ChemLab1(KinematicMotionPlanningProduction):
@@ -176,6 +176,7 @@ class ChemLab1(KinematicMotionPlanningProduction):
             SHELF_POSE,
             description="Pose of the shelf in the world frame (None: the production's default).",
         )
+        time_step: float = time_step_param()
 
     def __init__(
         self,

@@ -44,7 +44,7 @@ from brom_drake.productions.scenario_presets import (
     KINOVA_GEN3_TARGET_POSE,
     placed_object_pose,
 )
-from brom_drake.productions.types.base.scenario import param
+from brom_drake.productions.types.base.scenario import param, time_step_param
 
 
 class CornellTech1(OfflineDynamicMotionPlanningProduction):
@@ -186,6 +186,7 @@ class CornellTech1(OfflineDynamicMotionPlanningProduction):
             ),
             description="Pose of the beaker in the world frame (None: the production's default).",
         )
+        time_step: float = time_step_param()
 
     def __init__(
         self,
