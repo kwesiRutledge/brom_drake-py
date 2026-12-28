@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../../../genindex.html"><link rel="search" title="Search" href="../../../../search.html"><link rel="next" title="debug" href="../debug/debug.html"><link rel="prev" title="types" href="../types.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>base - brom_drake-py 1.3.3.post1 documentation</title>
+        <title>base - brom_drake-py 1.3.4 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.3.3.post1 documentation</div></a>
+      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.3.4 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.3.3.post1 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.3.4 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -928,6 +928,39 @@ It should return a list of roles that are suggested for the production.</p>
 </dl>
 </dd></dl>
 
+<dl class="py method">
+<dt class="sig sig-object py" id="brom_drake.productions.types.base.base.BaseProduction.suggested_simulation_settings">
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">suggested_simulation_settings</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scenario</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Mapping</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="#brom_drake.productions.types.base.scenario.SuggestedSetting" title="brom_drake.productions.types.base.scenario.SuggestedSetting"><span class="pre">SuggestedSetting</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/base/base.html#BaseProduction.suggested_simulation_settings"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.base.base.BaseProduction.suggested_simulation_settings" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>The values this production suggests for its <code class="docutils literal notranslate"><span class="pre">&quot;simulation&quot;</span></code> Scenario
+fields (such as <code class="docutils literal notranslate"><span class="pre">time_step</span></code>) in one case, from the robot the case
+simulates and brom_drake’s own performers. A caller such as Saphira
+applies them to every case it runs, unless the case sets the field
+itself, and reports each value with its reason. They are not a
+variation of their own: varying the robot brings its suggested settings
+along.</p>
+<p>brom_drake knows only its own performers. A performer from another
+package that needs other settings (a smaller time step, for example)
+states that in its own package, and the caller combines it with these.</p>
+<p>The base production suggests nothing, so its Scenario defaults apply.
+Productions whose robots need other settings override this, without
+building anything.</p>
+<p><em>Arguments</em></p>
+<dl class="simple">
+<dt>scenario: Mapping[str, Any], optional</dt><dd><p>The case’s Scenario values (missing fields take their defaults), for
+example the <code class="docutils literal notranslate"><span class="pre">arm</span></code> it simulates.</p>
+</dd>
+</dl>
+<p><em>Returns</em></p>
+<dl class="simple">
+<dt>dict</dt><dd><p>Field name to <a class="reference internal" href="#brom_drake.productions.types.base.scenario.SuggestedSetting" title="brom_drake.productions.types.base.scenario.SuggestedSetting"><code class="xref py py-class docutils literal notranslate"><span class="pre">SuggestedSetting</span></code></a>.</p>
+</dd>
+</dl>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.3.4.</span></p>
+</div>
+</dd></dl>
+
 </dd></dl>
 
 <dl class="py class">
@@ -1163,6 +1196,17 @@ constructor’s own default”.</p>
 </dd></dl>
 
 <dl class="py class">
+<dt class="sig sig-object py" id="brom_drake.productions.types.base.scenario.SuggestedSetting">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.base.scenario.</span></span><span class="sig-name descname"><span class="pre">SuggestedSetting</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reason</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/base/scenario.html#SuggestedSetting"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.base.scenario.SuggestedSetting" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>A value a production suggests for one of its <code class="docutils literal notranslate"><span class="pre">&quot;simulation&quot;</span></code> Scenario
+fields, and why, so a report can say where it came from.</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.3.4.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py class">
 <dt class="sig sig-object py" id="brom_drake.productions.types.base.scenario.VectorParam">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.base.scenario.</span></span><span class="sig-name descname"><span class="pre">VectorParam</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">units</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/base/scenario.html#VectorParam"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.base.scenario.VectorParam" title="Link to this definition">¶</a></dt>
 <dd><p><em>Description</em></p>
@@ -1277,6 +1321,20 @@ it gives its own. Otherwise the default is <code class="docutils literal notrans
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="brom_drake.productions.types.base.scenario.time_step_param">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.base.scenario.</span></span><span class="sig-name descname"><span class="pre">time_step_param</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">default</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.001</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Any</span></span></span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/base/scenario.html#time_step_param"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.base.scenario.time_step_param" title="Link to this definition">¶</a></dt>
+<dd><p><em>Description</em></p>
+<p>The <code class="docutils literal notranslate"><span class="pre">time_step</span></code> field of a Scenario: the plant’s discrete time step, with
+the subject <code class="docutils literal notranslate"><span class="pre">&quot;simulation&quot;</span></code>.</p>
+<p>A simulation setting is not an initial condition, so a caller that varies
+the start state leaves it alone. Instead a caller asks the production which
+step suits each case’s robot (<a class="reference internal" href="#brom_drake.productions.types.base.base.BaseProduction.suggested_simulation_settings" title="brom_drake.productions.types.base.base.BaseProduction.suggested_simulation_settings"><code class="xref py py-meth docutils literal notranslate"><span class="pre">BaseProduction.suggested_simulation_settings</span></code></a>).</p>
+<div class="versionadded">
+<p><span class="versionmodified added">Added in version 1.3.4.</span></p>
+</div>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="brom_drake.productions.types.base.supporting_cast.apply_models_in_supporting_cast">
 <span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.base.supporting_cast.</span></span><span class="sig-name descname"><span class="pre">apply_models_in_supporting_cast</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">production</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">diagram_context</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Context</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/brom_drake/productions/types/base/supporting_cast.html#apply_models_in_supporting_cast"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.productions.types.base.supporting_cast.apply_models_in_supporting_cast" title="Link to this definition">¶</a></dt>
 <dd><p><em>Description</em></p>
@@ -1385,7 +1443,7 @@ errors defaults to ‘strict’.</p>
 
 <dl class="py data">
 <dt class="sig sig-object py" id="brom_drake.productions.types.base.scenario.SCENARIO_SUBJECTS">
-<span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.base.scenario.</span></span><span class="sig-name descname"><span class="pre">SCENARIO_SUBJECTS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('robot',</span> <span class="pre">'object',</span> <span class="pre">'environment')</span></span><a class="headerlink" href="#brom_drake.productions.types.base.scenario.SCENARIO_SUBJECTS" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.base.scenario.</span></span><span class="sig-name descname"><span class="pre">SCENARIO_SUBJECTS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('robot',</span> <span class="pre">'object',</span> <span class="pre">'environment',</span> <span class="pre">'simulation')</span></span><a class="headerlink" href="#brom_drake.productions.types.base.scenario.SCENARIO_SUBJECTS" title="Link to this definition">¶</a></dt>
 <dd><p>Built-in immutable sequence.</p>
 <p>If no argument is given, the constructor returns an empty tuple.
 If iterable is specified the tuple is initialized from iterable’s items.</p>
@@ -1404,6 +1462,12 @@ Otherwise, returns the result of object.__str__() (if defined)
 or repr(object).
 encoding defaults to ‘utf-8’.
 errors defaults to ‘strict’.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="brom_drake.productions.types.base.scenario.TIME_STEP_RANGE">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.productions.types.base.scenario.</span></span><span class="sig-name descname"><span class="pre">TIME_STEP_RANGE</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">(0.0001,</span> <span class="pre">0.004)</span></span><a class="headerlink" href="#brom_drake.productions.types.base.scenario.TIME_STEP_RANGE" title="Link to this definition">¶</a></dt>
+<dd><p>The time steps a Scenario’s <code class="docutils literal notranslate"><span class="pre">time_step</span></code> field allows (s).</p>
 </dd></dl>
 
 </section>
@@ -1481,6 +1545,7 @@ errors defaults to ‘strict’.</p>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.base.BaseProduction.save_metadata"><code class="docutils literal notranslate"><span class="pre">BaseProduction.save_metadata()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.base.BaseProduction.save_videos"><code class="docutils literal notranslate"><span class="pre">BaseProduction.save_videos()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.base.BaseProduction.suggested_roles"><code class="docutils literal notranslate"><span class="pre">BaseProduction.suggested_roles</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.base.base.BaseProduction.suggested_simulation_settings"><code class="docutils literal notranslate"><span class="pre">BaseProduction.suggested_simulation_settings()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.configuration.Configuration"><code class="docutils literal notranslate"><span class="pre">Configuration</span></code></a></li>
@@ -1509,6 +1574,7 @@ errors defaults to ‘strict’.</p>
 </ul>
 </li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.ScenarioError"><code class="docutils literal notranslate"><span class="pre">ScenarioError</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.SuggestedSetting"><code class="docutils literal notranslate"><span class="pre">SuggestedSetting</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.VectorParam"><code class="docutils literal notranslate"><span class="pre">VectorParam</span></code></a><ul>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.VectorParam.to_python"><code class="docutils literal notranslate"><span class="pre">VectorParam.to_python()</span></code></a></li>
 </ul>
@@ -1528,6 +1594,7 @@ errors defaults to ‘strict’.</p>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario._wrap_angle"><code class="docutils literal notranslate"><span class="pre">_wrap_angle()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.is_choice_id"><code class="docutils literal notranslate"><span class="pre">is_choice_id()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.param"><code class="docutils literal notranslate"><span class="pre">param()</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.time_step_param"><code class="docutils literal notranslate"><span class="pre">time_step_param()</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.supporting_cast.apply_models_in_supporting_cast"><code class="docutils literal notranslate"><span class="pre">apply_models_in_supporting_cast()</span></code></a></li>
 </ul>
 </li>
@@ -1542,6 +1609,7 @@ errors defaults to ‘strict’.</p>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.SCENARIO_DOCS_URL"><code class="docutils literal notranslate"><span class="pre">SCENARIO_DOCS_URL</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.SCENARIO_SUBJECTS"><code class="docutils literal notranslate"><span class="pre">SCENARIO_SUBJECTS</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.SUBJECT_METADATA_KEY"><code class="docutils literal notranslate"><span class="pre">SUBJECT_METADATA_KEY</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.types.base.scenario.TIME_STEP_RANGE"><code class="docutils literal notranslate"><span class="pre">TIME_STEP_RANGE</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -1555,7 +1623,7 @@ errors defaults to ‘strict’.</p>
       
     </aside>
   </div>
-</div><script src="../../../../_static/documentation_options.js?v=427b23f5"></script>
+</div><script src="../../../../_static/documentation_options.js?v=e358f374"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../../genindex.html"><link rel="search" title="Search" href="../../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.productions.types.base.scenario - brom_drake-py 1.3.3.post1 documentation</title>
+        <title>brom_drake.productions.types.base.scenario - brom_drake-py 1.3.4 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.3.3.post1 documentation</div></a>
+      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.3.4 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.3.3.post1 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.3.4 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -660,7 +660,7 @@
 <span class="c1"># What part of the scene a field changes: the robot (its arm, base, start, goal</span>
 <span class="c1"># or gripper command), the object it manipulates, or everything else. Callers</span>
 <span class="c1"># such as Saphira use it to vary only one part.</span>
-<span class="n">SCENARIO_SUBJECTS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"robot"</span><span class="p">,</span> <span class="s2">"object"</span><span class="p">,</span> <span class="s2">"environment"</span><span class="p">)</span>
+<span class="n">SCENARIO_SUBJECTS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"robot"</span><span class="p">,</span> <span class="s2">"object"</span><span class="p">,</span> <span class="s2">"environment"</span><span class="p">,</span> <span class="s2">"simulation"</span><span class="p">)</span>
 <span class="n">DEFAULT_SUBJECT</span> <span class="o">=</span> <span class="s2">"environment"</span>
 
 <span class="c1"># How far a quaternion's norm may be from 1 (hand-typed values such as</span>
@@ -1391,6 +1391,59 @@
 <span class="c1"># ---------------------------------------------------------------------------</span>
 
 
+<div class="viewcode-block" id="SuggestedSetting">
+<a class="viewcode-back" href="../../../../../generated/productions/types/base/base.html#brom_drake.productions.types.base.scenario.SuggestedSetting">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SuggestedSetting</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    *Description*</span>
+
+<span class="sd">    A value a production suggests for one of its ``"simulation"`` Scenario</span>
+<span class="sd">    fields, and why, so a report can say where it came from.</span>
+
+<span class="sd">    .. versionadded:: 1.3.4</span>
+<span class="sd">    """</span>
+
+    <span class="n">value</span><span class="p">:</span> <span class="n">Any</span>
+    <span class="n">reason</span><span class="p">:</span> <span class="nb">str</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">to_dict</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"value"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="s2">"reason"</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">reason</span><span class="p">}</span></div>
+
+
+
+<span class="c1">#: The time steps a Scenario's ``time_step`` field allows (s).</span>
+<span class="n">TIME_STEP_RANGE</span> <span class="o">=</span> <span class="p">(</span><span class="mf">1e-4</span><span class="p">,</span> <span class="mf">4e-3</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="time_step_param">
+<a class="viewcode-back" href="../../../../../generated/productions/types/base/base.html#brom_drake.productions.types.base.scenario.time_step_param">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">time_step_param</span><span class="p">(</span><span class="n">default</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-3</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    *Description*</span>
+
+<span class="sd">    The ``time_step`` field of a Scenario: the plant's discrete time step, with</span>
+<span class="sd">    the subject ``"simulation"``.</span>
+
+<span class="sd">    A simulation setting is not an initial condition, so a caller that varies</span>
+<span class="sd">    the start state leaves it alone. Instead a caller asks the production which</span>
+<span class="sd">    step suits each case's robot (:py:meth:`BaseProduction.suggested_simulation_settings</span>
+<span class="sd">    &lt;brom_drake.productions.types.base.base.BaseProduction.suggested_simulation_settings&gt;`).</span>
+
+<span class="sd">    .. versionadded:: 1.3.4</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">param</span><span class="p">(</span>
+        <span class="n">FloatParam</span><span class="p">(</span><span class="o">*</span><span class="n">TIME_STEP_RANGE</span><span class="p">,</span> <span class="s2">"s"</span><span class="p">),</span>
+        <span class="n">default</span><span class="p">,</span>
+        <span class="n">description</span><span class="o">=</span><span class="p">(</span>
+            <span class="s2">"The plant's discrete time step. Productions suggest one for each "</span>
+            <span class="s2">"robot; see suggested_simulation_settings."</span>
+        <span class="p">),</span>
+        <span class="n">subject</span><span class="o">=</span><span class="s2">"simulation"</span><span class="p">,</span>
+    <span class="p">)</span></div>
+
+
+
 <div class="viewcode-block" id="Scenario">
 <a class="viewcode-back" href="../../../../../generated/productions/types/base/base.html#brom_drake.productions.types.base.scenario.Scenario">[docs]</a>
 <span class="nd">@dataclass</span>
@@ -1708,7 +1761,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=427b23f5"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=e358f374"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

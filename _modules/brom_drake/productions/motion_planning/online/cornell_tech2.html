@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../../genindex.html"><link rel="search" title="Search" href="../../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.productions.motion_planning.online.cornell_tech2 - brom_drake-py 1.3.3.post1 documentation</title>
+        <title>brom_drake.productions.motion_planning.online.cornell_tech2 - brom_drake-py 1.3.4 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.3.3.post1 documentation</div></a>
+      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.3.4 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.3.3.post1 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.3.4 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -681,7 +681,11 @@
     <span class="n">kJointTrajectoryTracker</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.types.base.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseProduction</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.types.base.scenario</span><span class="w"> </span><span class="kn">import</span> <span class="n">VectorParam</span><span class="p">,</span> <span class="n">param</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.types.base.scenario</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">VectorParam</span><span class="p">,</span>
+    <span class="n">param</span><span class="p">,</span>
+    <span class="n">SuggestedSetting</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.robots.gripper_type</span><span class="w"> </span><span class="kn">import</span> <span class="n">GripperType</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.stations.classical</span><span class="w"> </span><span class="kn">import</span> <span class="n">KinovaGen3Station</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">AddGround</span><span class="p">,</span> <span class="n">Performer</span>
@@ -809,6 +813,29 @@
             <span class="n">VectorParam</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="p">(</span><span class="mf">0.02</span><span class="p">,</span> <span class="mf">0.02</span><span class="p">,</span> <span class="mf">0.02</span><span class="p">),</span> <span class="p">(</span><span class="mf">0.6</span><span class="p">,</span> <span class="mf">0.6</span><span class="p">,</span> <span class="mf">1.8</span><span class="p">),</span> <span class="s2">"m"</span><span class="p">),</span>
             <span class="n">description</span><span class="o">=</span><span class="s2">"Size of the obstacle box. None: 0.08 x 0.08 x 1.64 m."</span><span class="p">,</span>
         <span class="p">)</span></div>
+
+
+    <span class="c1">#: The plant time step (s) suggested for the Kinova Gen3. From the Phase 4</span>
+    <span class="c1">#: time-step sweep: the default tracker's error does not change from 0.1 to</span>
+    <span class="c1">#: 2 ms.</span>
+    <span class="n">SUGGESTED_TIME_STEP</span> <span class="o">=</span> <span class="mf">1e-3</span>
+
+<div class="viewcode-block" id="CornellTech2.suggested_simulation_settings">
+<a class="viewcode-back" href="../../../../../generated/productions/motion_planning/online/online.html#brom_drake.productions.motion_planning.online.cornell_tech2.CornellTech2.suggested_simulation_settings">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">suggested_simulation_settings</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">scenario</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        The time step for one case on the Kinova Gen3: 1 ms.</span>
+
+<span class="sd">        .. versionadded:: 1.3.4</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">"time_step"</span><span class="p">:</span> <span class="n">SuggestedSetting</span><span class="p">(</span>
+                <span class="bp">cls</span><span class="o">.</span><span class="n">SUGGESTED_TIME_STEP</span><span class="p">,</span> <span class="s2">"suggested for the Kinova Gen3"</span>
+            <span class="p">)</span>
+        <span class="p">}</span></div>
 
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
@@ -1173,7 +1200,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=427b23f5"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=e358f374"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

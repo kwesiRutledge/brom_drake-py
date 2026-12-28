@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../../genindex.html"><link rel="search" title="Search" href="../../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.productions.types.base.base - brom_drake-py 1.3.3.post1 documentation</title>
+        <title>brom_drake.productions.types.base.base - brom_drake-py 1.3.4 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.3.3.post1 documentation</div></a>
+      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.3.4 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.3.3.post1 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.3.4 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -627,7 +627,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">uuid</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Union</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Sequence</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Union</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Sequence</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pydrake.math</span><span class="w"> </span><span class="kn">import</span> <span class="n">RigidTransform</span>
@@ -646,6 +646,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.watchers.diagram_watcher</span><span class="w"> </span><span class="kn">import</span> <span class="n">DiagramWatcherOptions</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.watchers.port_watcher.plotter</span><span class="w"> </span><span class="kn">import</span> <span class="n">FigureNamingConvention</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.roles.role</span><span class="w"> </span><span class="kn">import</span> <span class="n">Role</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.types.base.scenario</span><span class="w"> </span><span class="kn">import</span> <span class="n">SuggestedSetting</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.ids</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProductionID</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">Performer</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.watchers.diagram_watcher.add_watcher</span><span class="w"> </span><span class="kn">import</span> <span class="n">add_watcher_and_build</span>
@@ -828,6 +829,47 @@
             <span class="n">q</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">solve_pose_ik_problem</span><span class="p">(</span><span class="n">pose</span><span class="p">,</span> <span class="n">q_seed</span><span class="o">=</span><span class="n">seed</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_configurations_for_poses</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">RigidTransform</span><span class="p">(</span><span class="n">pose</span><span class="p">),</span> <span class="n">seed</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">q</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span></div>
+
+
+<div class="viewcode-block" id="BaseProduction.suggested_simulation_settings">
+<a class="viewcode-back" href="../../../../../generated/productions/types/base/base.html#brom_drake.productions.types.base.base.BaseProduction.suggested_simulation_settings">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">suggested_simulation_settings</span><span class="p">(</span>
+        <span class="bp">cls</span><span class="p">,</span> <span class="n">scenario</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">SuggestedSetting</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        The values this production suggests for its ``"simulation"`` Scenario</span>
+<span class="sd">        fields (such as ``time_step``) in one case, from the robot the case</span>
+<span class="sd">        simulates and brom_drake's own performers. A caller such as Saphira</span>
+<span class="sd">        applies them to every case it runs, unless the case sets the field</span>
+<span class="sd">        itself, and reports each value with its reason. They are not a</span>
+<span class="sd">        variation of their own: varying the robot brings its suggested settings</span>
+<span class="sd">        along.</span>
+
+<span class="sd">        brom_drake knows only its own performers. A performer from another</span>
+<span class="sd">        package that needs other settings (a smaller time step, for example)</span>
+<span class="sd">        states that in its own package, and the caller combines it with these.</span>
+
+<span class="sd">        The base production suggests nothing, so its Scenario defaults apply.</span>
+<span class="sd">        Productions whose robots need other settings override this, without</span>
+<span class="sd">        building anything.</span>
+
+<span class="sd">        *Arguments*</span>
+
+<span class="sd">        scenario: Mapping[str, Any], optional</span>
+<span class="sd">            The case's Scenario values (missing fields take their defaults), for</span>
+<span class="sd">            example the ``arm`` it simulates.</span>
+
+<span class="sd">        *Returns*</span>
+
+<span class="sd">        dict</span>
+<span class="sd">            Field name to :py:class:`~brom_drake.productions.types.base.scenario.SuggestedSetting`.</span>
+
+<span class="sd">        .. versionadded:: 1.3.4</span>
+<span class="sd">        """</span>
+        <span class="k">return</span> <span class="p">{}</span></div>
 
 
     <span class="nd">@property</span>
@@ -1426,7 +1468,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=427b23f5"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=e358f374"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

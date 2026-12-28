@@ -25,6 +25,8 @@ Classes
    :members:
 .. autoclass:: brom_drake.productions.types.base.scenario.ScenarioError
    :members:
+.. autoclass:: brom_drake.productions.types.base.scenario.SuggestedSetting
+   :members:
 .. autoclass:: brom_drake.productions.types.base.scenario.VectorParam
    :members:
 
@@ -43,6 +45,7 @@ Functions
 .. autofunction:: brom_drake.productions.types.base.scenario._wrap_angle
 .. autofunction:: brom_drake.productions.types.base.scenario.is_choice_id
 .. autofunction:: brom_drake.productions.types.base.scenario.param
+.. autofunction:: brom_drake.productions.types.base.scenario.time_step_param
 .. autofunction:: brom_drake.productions.types.base.supporting_cast.apply_models_in_supporting_cast
 
 Variables
@@ -58,4 +61,5 @@ Variables
 .. autodata:: brom_drake.productions.types.base.scenario.SCENARIO_DOCS_URL
 .. autodata:: brom_drake.productions.types.base.scenario.SCENARIO_SUBJECTS
 .. autodata:: brom_drake.productions.types.base.scenario.SUBJECT_METADATA_KEY
+.. autodata:: brom_drake.productions.types.base.scenario.TIME_STEP_RANGE
 

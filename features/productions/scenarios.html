@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="Performers From Other Packages" href="performers_from_other_packages.html"><link rel="prev" title="Show Me This Static Grasp" href="debug/show_me_this_static_grasp.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>Scenarios - brom_drake-py 1.3.3.post1 documentation</title>
+        <title>Scenarios - brom_drake-py 1.3.4 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">brom_drake-py 1.3.3.post1 documentation</div></a>
+      <a href="../../index.html"><div class="brand">brom_drake-py 1.3.4 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.3.3.post1 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.3.4 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -694,6 +694,10 @@ then means “keep the value in the user’s script”. Callers must not pass
 <td><p>everything else in the scene, and where objects may be placed</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">table_height</span></code>, <code class="docutils literal notranslate"><span class="pre">shelf_pose</span></code>, <code class="docutils literal notranslate"><span class="pre">placement_center</span></code></p></td>
 </tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;simulation&quot;</span></code></p></td>
+<td><p>how the scene is simulated, not what is in it</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">time_step</span></code></p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -705,6 +709,29 @@ range, keeps the parent’s subject unless it gives its own. The start and goal
 fields of the base production types are already <code class="docutils literal notranslate"><span class="pre">&quot;robot&quot;</span></code>.
 <a class="reference internal" href="../../generated/productions/types/base/base.html#brom_drake.productions.types.base.scenario.Scenario.schema" title="brom_drake.productions.types.base.scenario.Scenario.schema"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Scenario.schema</span></code></a> lists each
 field’s <code class="docutils literal notranslate"><span class="pre">subject</span></code>.</p>
+</section>
+<section id="simulation-settings">
+<h2>Simulation settings<a class="headerlink" href="#simulation-settings" title="Link to this heading">¶</a></h2>
+<p>A <code class="docutils literal notranslate"><span class="pre">&quot;simulation&quot;</span></code> field is not an initial condition: varying the start state
+leaves it alone. Instead, each case gets the value that suits the robot it
+simulates. A production says what that is in
+<a class="reference internal" href="../../generated/productions/types/base/base.html#brom_drake.productions.types.base.base.BaseProduction.suggested_simulation_settings" title="brom_drake.productions.types.base.base.BaseProduction.suggested_simulation_settings"><code class="xref py py-meth docutils literal notranslate"><span class="pre">suggested_simulation_settings()</span></code></a>,
+a class method that takes the case’s Scenario values and returns a
+<a class="reference internal" href="../../generated/productions/types/base/base.html#brom_drake.productions.types.base.scenario.SuggestedSetting" title="brom_drake.productions.types.base.scenario.SuggestedSetting"><code class="xref py py-class docutils literal notranslate"><span class="pre">SuggestedSetting</span></code></a> (a value
+and a reason) for each field it has an opinion on. A caller such as Saphira
+applies these to every case unless the case sets the field itself, and reports
+the reason.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">CornellTech2</span><span class="o">.</span><span class="n">suggested_simulation_settings</span><span class="p">()</span>
+<span class="c1"># {"time_step": SuggestedSetting(value=0.001, reason="suggested for the Kinova Gen3")}</span>
+</pre></div>
+</div>
+<p>brom_drake’s suggestions cover its robots and its own performers only. A
+performer from another package that needs different settings, such as a smaller
+time step, states them in its own package; the caller combines them with the
+production’s suggestion.</p>
+<p>Use <a class="reference internal" href="../../generated/productions/types/base/base.html#brom_drake.productions.types.base.scenario.time_step_param" title="brom_drake.productions.types.base.scenario.time_step_param"><code class="xref py py-func docutils literal notranslate"><span class="pre">time_step_param()</span></code></a> to
+declare a <code class="docutils literal notranslate"><span class="pre">time_step</span></code> field. CircleCalibration1 suggests 1 ms on the Trossen
+WidowX AI, and CornellTech2 1 ms on the Kinova Gen3.</p>
 </section>
 <section id="parameter-types">
 <h2>Parameter types<a class="headerlink" href="#parameter-types" title="Link to this heading">¶</a></h2>
@@ -1039,6 +1066,7 @@ arguments:</p>
 <li><a class="reference internal" href="#">Scenarios</a><ul>
 <li><a class="reference internal" href="#declaring-a-scenario">Declaring a Scenario</a></li>
 <li><a class="reference internal" href="#subjects">Subjects</a></li>
+<li><a class="reference internal" href="#simulation-settings">Simulation settings</a></li>
 <li><a class="reference internal" href="#parameter-types">Parameter types</a><ul>
 <li><a class="reference internal" href="#choice-parameters">Choice parameters</a></li>
 </ul>
@@ -1059,7 +1087,7 @@ arguments:</p>
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=427b23f5"></script>
+</div><script src="../../_static/documentation_options.js?v=e358f374"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>
