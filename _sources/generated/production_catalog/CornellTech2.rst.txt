@@ -1,0 +1,100 @@
+CornellTech2
+============
+
+.. note::
+
+   This production is **experimental**. Reports planning and execution metrics and the final joint error (metrics(final_context)). Built for testing ARMOUR's planner and tracker together; the ideal tracker tests a planner alone.
+
+CornellTech1's workcell with an obstacle; an online motion planner and a joint trajectory tracker drive the Kinova Gen3 together.
+
+:ID: ``CornellTech2``
+:Task: Dynamic motion planning
+:Status: experimental
+:Arms: kinova_gen3_7dof, kinova_gen3_6dof
+:Hardware: Kinova Gen3 (7 or 6 DoF, via arm_variant) with a Robotiq 2F-85 gripper, torque input.
+:You provide: A performer of OnlineMotionPlanner and/or of JointTrajectoryTracker (easy_cast_and_build(planner, tracker)); by default RRT-Connect through OfflinePlannerAdapter, and InverseDynamicsTracker.
+:Roles to fill: OnlineMotionPlanner, JointTrajectoryTracker
+:API reference: :py:class:`brom_drake.productions.motion_planning.online.cornell_tech2.CornellTech2`
+
+How to use it
+-------------
+
+.. code-block:: python
+
+   from brom_drake.all import CornellTech2
+
+   production = CornellTech2(...)  # see the arguments below
+   diagram, diagram_context = production.add_cast_and_build()
+
+   from pydrake.all import Simulator
+   simulator = Simulator(diagram, diagram_context)
+   simulator.AdvanceTo(10.0)
+
+Constructor arguments
+---------------------
+
+- ``arm_variant``
+- ``goal_configuration``
+- ``goal_pose``
+- ``gripper_type``
+- ``meshcat_port_number``
+- ``obstacle_center``
+- ``obstacle_size``
+- ``plan_execution_speed``
+- ``pose_WorldBeaker``
+- ``pose_WorldCart``
+- ``pose_WorldDesk``
+- ``start_configuration``
+- ``start_pose``
+- ``time_step``
+
+Scenario fields
+---------------
+
+These are the initial conditions a caller may change (see :doc:`/features/productions/scenarios`). Each is also a keyword argument of the constructor.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 35 45
+
+   * - Field
+     - Type and range
+     - Description
+   * - ``start_configuration``
+     - vector of values in [-3.142, 3.142] rad
+     - Joint positions of the arm at the start.
+   * - ``start_pose``
+     - pose, xyz in (-0.9, -0.9, -0.2) to (0.9, 0.9, 1.2) m
+     - Pose of the arm's target frame at the start, in the world frame.
+   * - ``goal_configuration``
+     - vector of values in [-3.142, 3.142] rad
+     - Joint positions of the arm at the goal.
+   * - ``goal_pose``
+     - pose, xyz in (-0.9, -0.9, -0.2) to (0.9, 0.9, 1.2) m
+     - Pose of the arm's target frame at the goal, in the world frame.
+   * - ``pose_WorldBeaker``
+     - pose, xyz in (-1.2, 0, 0.3) to (0.5, 1, 0.6) m
+     - Pose of the beaker in the world frame (None: the production's default).
+   * - ``obstacle_center``
+     - vector of 3 values in [(-1, -1, -0.3), (0.6, 0.6, 1.4)] m
+     - Center of the obstacle box in the world frame. None: a pole on the floor in front of the cart, at (-0.25, -0.60, 0.48).
+   * - ``obstacle_size``
+     - vector of 3 values in [(0.02, 0.02, 0.02), (0.6, 0.6, 1.8)] m
+     - Size of the obstacle box. None: 0.08 x 0.08 x 1.64 m.
+
+At most one of ``start_configuration``, ``start_pose`` may be set.
+
+At most one of ``goal_configuration``, ``goal_pose`` may be set.
+
+Example
+-------
+
+There is no example script for this production yet.
+
+Starter script
+--------------
+
+A short, headless script that runs as written with a built-in algorithm. Copy it, then replace the function it marks with your own. Run it with ``python -m brom_drake.productions.starters.cornell_tech2``.
+
+.. literalinclude:: /../../src/brom_drake/productions/starters/cornell_tech2.py
+   :language: python

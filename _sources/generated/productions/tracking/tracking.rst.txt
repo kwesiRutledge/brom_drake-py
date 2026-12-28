@@ -1,0 +1,46 @@
+tracking
+========
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+
+Classes
+-------
+
+.. autoclass:: brom_drake.productions.tracking.circle_calibration1.CircleArm
+   :members:
+.. autoclass:: brom_drake.productions.tracking.circle_calibration1.CircleCalibration1
+   :members:
+.. autoclass:: brom_drake.productions.tracking.circle_calibration1.WristErrorMonitor
+   :members:
+.. autoclass:: brom_drake.productions.tracking.circle_reference.CircleIKError
+   :members:
+.. autoclass:: brom_drake.productions.tracking.circle_reference.CirclePlane
+   :members:
+.. autoclass:: brom_drake.productions.tracking.circle_reference.CircleReference
+   :members:
+.. autoclass:: brom_drake.productions.tracking.circle_reference.CircleSpec
+   :members:
+
+Functions
+---------
+
+.. autofunction:: brom_drake.productions.tracking.circle_reference.solve_circle_ik
+
+Variables
+---------
+
+.. autodata:: brom_drake.productions.tracking.all.CIRCLE_ARMS
+.. autodata:: brom_drake.productions.tracking.all.CIRCLE_CALIBRATION1_METRICS
+.. autodata:: brom_drake.productions.tracking.circle_calibration1.CIRCLE_ARMS
+.. autodata:: brom_drake.productions.tracking.circle_calibration1.CIRCLE_CALIBRATION1_METRICS
+.. autodata:: brom_drake.productions.tracking.circle_calibration1.CIRCLE_METRIC_DEFINITIONS
+.. autodata:: brom_drake.productions.tracking.circle_calibration1.METRIC_DEFINITIONS
+.. autodata:: brom_drake.productions.tracking.circle_calibration1.SETTLING_TOLERANCE
+.. autodata:: brom_drake.productions.tracking.circle_calibration1.TABLE_COLOR
+.. autodata:: brom_drake.productions.tracking.circle_calibration1.TABLE_SIZE
+

@@ -20,8 +20,15 @@ Functions
 .. autofunction:: brom_drake.productions.starters.chem_lab1.make_planner
 .. autofunction:: brom_drake.productions.starters.chem_lab2.main
 .. autofunction:: brom_drake.productions.starters.chem_lab2.make_planner
+.. autofunction:: brom_drake.productions.starters.circle_calibration1.main
+.. autofunction:: brom_drake.productions.starters.circle_calibration1.make_tracker
+.. autofunction:: brom_drake.productions.starters.circle_calibration1.saphira_metrics
 .. autofunction:: brom_drake.productions.starters.cornell_tech1.main
 .. autofunction:: brom_drake.productions.starters.cornell_tech1.make_planner
+.. autofunction:: brom_drake.productions.starters.cornell_tech2.main
+.. autofunction:: brom_drake.productions.starters.cornell_tech2.make_planner
+.. autofunction:: brom_drake.productions.starters.cornell_tech2.make_tracker
+.. autofunction:: brom_drake.productions.starters.cornell_tech2.saphira_metrics
 .. autofunction:: brom_drake.productions.starters.grasp_selection1._shape_corners
 .. autofunction:: brom_drake.productions.starters.grasp_selection1.main
 .. autofunction:: brom_drake.productions.starters.grasp_selection1.top_down_grasp
@@ -35,6 +42,10 @@ Functions
 Variables
 ---------
 
+.. autodata:: brom_drake.productions.starters.circle_calibration1.CIRCLE_CALIBRATION1_METRICS
+.. autodata:: brom_drake.productions.starters.circle_calibration1.SAPHIRA_METRICS
+.. autodata:: brom_drake.productions.starters.cornell_tech2.CORNELL_TECH2_METRICS
+.. autodata:: brom_drake.productions.starters.cornell_tech2.SAPHIRA_METRICS
 .. autodata:: brom_drake.productions.starters.grasp_selection1.GRIPPER_FINGER_PADS
 .. autodata:: brom_drake.productions.starters.grasp_selection1.PAD_DEPTH
 .. autodata:: brom_drake.productions.starters.warehouse_logistics1.GRIPPER_FINGER_PADS

@@ -1,0 +1,34 @@
+online
+======
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+
+Classes
+-------
+
+.. autoclass:: brom_drake.productions.motion_planning.online.cornell_tech2.CornellTech2
+   :members:
+
+Functions
+---------
+
+.. autofunction:: brom_drake.productions.motion_planning.online.cornell_tech2.make_collision_check
+
+Variables
+---------
+
+.. autodata:: brom_drake.productions.motion_planning.online.all.CORNELL_TECH2_METRICS
+.. autodata:: brom_drake.productions.motion_planning.online.cornell_tech2.CORNELL_TECH2_METRICS
+.. autodata:: brom_drake.productions.motion_planning.online.cornell_tech2.DEFAULT_OBSTACLE_CENTER
+.. autodata:: brom_drake.productions.motion_planning.online.cornell_tech2.DEFAULT_OBSTACLE_SIZE
+.. autodata:: brom_drake.productions.motion_planning.online.cornell_tech2.DEFAULT_PLANNER_COLLISION_THRESHOLD
+.. autodata:: brom_drake.productions.motion_planning.online.cornell_tech2.GOAL_METRIC_DEFINITIONS
+.. autodata:: brom_drake.productions.motion_planning.online.cornell_tech2.METRIC_DEFINITIONS
+.. autodata:: brom_drake.productions.motion_planning.online.cornell_tech2.OBSTACLE_COLOR
+.. autodata:: brom_drake.productions.motion_planning.online.cornell_tech2.SETTLE_TIME
+

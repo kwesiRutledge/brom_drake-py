@@ -8,6 +8,7 @@ Submodules
    :maxdepth: 1
 
    offline/offline
+   online/online
 
 Classes
 -------

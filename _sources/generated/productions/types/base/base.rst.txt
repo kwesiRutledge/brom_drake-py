@@ -43,6 +43,7 @@ Functions
 .. autofunction:: brom_drake.productions.types.base.scenario._wrap_angle
 .. autofunction:: brom_drake.productions.types.base.scenario.is_choice_id
 .. autofunction:: brom_drake.productions.types.base.scenario.param
+.. autofunction:: brom_drake.productions.types.base.supporting_cast.apply_models_in_supporting_cast
 
 Variables
 ---------

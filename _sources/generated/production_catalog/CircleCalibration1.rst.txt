@@ -1,0 +1,95 @@
+CircleCalibration1
+==================
+
+.. note::
+
+   This production is **experimental**. Reports the peak and RMS wrist error and the execution metrics (metrics()). The arm is a setting (CIRCLE_ARMS) so other arms, such as the Neura Lara 5, can be added with their own circle defaults.
+
+Move an arm's wrist around a circle (from inverse kinematics), driven by a joint trajectory tracker through the torque input.
+
+:ID: ``CircleCalibration1``
+:Task: Trajectory tracking
+:Status: experimental
+:Arms: —
+:Hardware: Trossen WidowX AI (built-in gripper locked closed) on a table top.
+:You provide: A performer of the JointTrajectoryTracker role (easy_cast_and_build), or nothing for the default InverseDynamicsTracker.
+:Roles to fill: JointTrajectoryTracker
+:API reference: :py:class:`brom_drake.productions.tracking.circle_calibration1.CircleCalibration1`
+
+How to use it
+-------------
+
+.. code-block:: python
+
+   from brom_drake.all import CircleCalibration1
+
+   production = CircleCalibration1(...)  # see the arguments below
+   diagram, diagram_context = production.add_cast_and_build()
+
+   from pydrake.all import Simulator
+   simulator = Simulator(diagram, diagram_context)
+   simulator.AdvanceTo(10.0)
+
+Constructor arguments
+---------------------
+
+- ``arm``
+- ``circle_center``
+- ``circle_period``
+- ``circle_plane``
+- ``circle_radius``
+- ``laps``
+- ``meshcat_port_number``
+- ``start_configuration``
+- ``start_offset``
+- ``time_step``
+
+Scenario fields
+---------------
+
+These are the initial conditions a caller may change (see :doc:`/features/productions/scenarios`). Each is also a keyword argument of the constructor.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 35 45
+
+   * - Field
+     - Type and range
+     - Description
+   * - ``arm``
+     - one of: trossen_widowx_ai
+     - Which arm follows the circle.
+   * - ``circle_center``
+     - vector of 3 values in [(0.15, -0.25, 0.1), (0.45, 0.25, 0.45)] m
+     - The circle's center in the arm's base frame, measured at the wrist. None uses the arm's default for the plane (for the WidowX AI: 0.30, 0, 0.20 m for horizontal circles and 0.35, 0, 0.30 m for vertical ones).
+   * - ``circle_radius``
+     - float in [0.02, 0.15] m
+     - The circle's radius. None uses the arm's default (0.10 m for the WidowX AI).
+   * - ``circle_plane``
+     - one of: horizontal, vertical
+     - horizontal: parallel to the table, tool pointing down. vertical: facing the arm, tool pointing forward.
+   * - ``circle_period``
+     - float in [5, 60] s
+     - Seconds per lap at speed.
+   * - ``laps``
+     - float in [1, 5]
+     - How many laps to make.
+   * - ``start_configuration``
+     - vector of values in [-6.283, 6.283] rad
+     - Joint positions of the arm at the start. None starts on the circle's first point (or start_offset from it).
+   * - ``start_offset``
+     - float in [0, 0.5] rad
+     - How far every joint starts from the circle's first point, clipped to the joint limits, so the tracker starts with an error to close. Ignored when start_configuration is given.
+
+Example
+-------
+
+There is no example script for this production yet.
+
+Starter script
+--------------
+
+A short, headless script that runs as written with a built-in algorithm. Copy it, then replace the function it marks with your own. Run it with ``python -m brom_drake.productions.starters.circle_calibration1``.
+
+.. literalinclude:: /../../src/brom_drake/productions/starters/circle_calibration1.py
+   :language: python
