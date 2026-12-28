@@ -27,6 +27,15 @@ from brom_drake.motion_planning.algorithms.motion_planner import MotionPlanner
 class BiRRTConnectSamplingProbabilities:
     """
     A dataclass that defines the sampling probabilities for a bidirectional RRT planner.
+
+    :param sample_goal_tree: Probability that an iteration grows the goal tree.
+        Otherwise it grows the start tree.
+    :type sample_goal_tree: float
+    :param sample_opposite_tree: Probability that an iteration tries to join the
+        two trees, by extending from a random node of the tree being grown toward
+        the nearest node of the other tree. Otherwise it extends the tree toward
+        a random configuration within the joint limits.
+    :type sample_opposite_tree: float
     """
 
     sample_goal_tree: float = 0.10
@@ -37,6 +46,27 @@ class BiRRTConnectSamplingProbabilities:
 class BidirectionalRRTConnectPlannerConfig:
     """
     A dataclass that defines the configuration for a bidirectional RRT planner.
+
+    :param convergence_threshold: Currently not used by
+        ``BidirectionalRRTConnectPlanner``; changing it has no effect.
+    :type convergence_threshold: float
+    :param max_tree_nodes: Node budget shared by the start and goal trees. It is
+        checked between iterations, and one iteration can add many nodes, so the
+        final count may exceed it. It does not limit the number of iterations:
+        an iteration that adds no node (for example, because of a collision) uses
+        none of the budget, so planning may never return if neither tree can grow.
+    :type max_tree_nodes: int
+    :param probabilities: How often to grow the goal tree and to try joining the trees.
+    :type probabilities: ~brom_drake.motion_planning.algorithms.rrt.bidirectional_connect.BiRRTConnectSamplingProbabilities
+    :param random_seed: Seed for NumPy's global random generator. It is applied
+        when the planner is constructed, not at each call to ``plan``.
+    :type random_seed: int
+    :param steering_step_size: Largest Euclidean distance, in joint space, of one
+        step when extending a tree. Only the new configurations are checked for
+        collisions, not the motion between them.
+    :type steering_step_size: float
+    :param debug: If True, print progress messages while connecting nodes.
+    :type debug: bool
     """
 
     convergence_threshold: float = 1e-3
