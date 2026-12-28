@@ -58,7 +58,11 @@ from brom_drake.productions.roles.tracking.joint_trajectory_tracker import (
     kJointTrajectoryTracker,
 )
 from brom_drake.productions.types.base.base import BaseProduction
-from brom_drake.productions.types.base.scenario import VectorParam, param
+from brom_drake.productions.types.base.scenario import (
+    VectorParam,
+    param,
+    suggest_time_step,
+)
 from brom_drake.robots.gripper_type import GripperType
 from brom_drake.stations.classical import KinovaGen3Station
 from brom_drake.utils import AddGround, Performer
@@ -179,6 +183,34 @@ class CornellTech2(CornellTech1):
             VectorParam(3, (0.02, 0.02, 0.02), (0.6, 0.6, 1.8), "m"),
             description="Size of the obstacle box. None: 0.08 x 0.08 x 1.64 m.",
         )
+
+    #: The plant time step (s) suggested for the Kinova Gen3 with the default
+    #: tracker, and the largest step each listed performer keeps its guarantees
+    #: at. From the Phase 4 time-step sweep, with links 3% heavier than modelled:
+    #: ARMOUR keeps V below V_M at 0.25 ms but exceeds it by 27% at 0.5 ms and
+    #: 3.2 times at 1 ms; the default tracker's error does not change up to 2 ms.
+    SUGGESTED_TIME_STEP = 1e-3
+    PERFORMER_TIME_STEPS = {"armour": 2.5e-4}
+
+    @classmethod
+    def suggested_simulation_settings(cls, scenario=None, performers=None):
+        """
+        *Description*
+
+        The time step for one case: 1 ms, or a smaller step when a cast
+        performer needs it to keep its guarantees on the Gen3 (0.25 ms for
+        ARMOUR).
+
+        .. versionadded:: 1.3.4
+        """
+        return {
+            "time_step": suggest_time_step(
+                cls.SUGGESTED_TIME_STEP,
+                cls.PERFORMER_TIME_STEPS,
+                performers,
+                "the Kinova Gen3",
+            )
+        }
 
     def __init__(
         self,

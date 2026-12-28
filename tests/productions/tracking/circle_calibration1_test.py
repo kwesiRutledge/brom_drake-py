@@ -280,6 +280,7 @@ class CircleCalibration1Test(unittest.TestCase):
                 "laps",
                 "start_configuration",
                 "start_offset",
+                "time_step",
             ],
         )
         for name in names:

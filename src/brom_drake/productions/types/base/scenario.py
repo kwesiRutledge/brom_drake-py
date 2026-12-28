@@ -37,7 +37,7 @@ SUBJECT_METADATA_KEY = "brom_subject"
 # What part of the scene a field changes: the robot (its arm, base, start, goal
 # or gripper command), the object it manipulates, or everything else. Callers
 # such as Saphira use it to vary only one part.
-SCENARIO_SUBJECTS = ("robot", "object", "environment")
+SCENARIO_SUBJECTS = ("robot", "object", "environment", "simulation")
 DEFAULT_SUBJECT = "environment"
 
 # How far a quaternion's norm may be from 1 (hand-typed values such as
@@ -706,6 +706,88 @@ def param(
 # ---------------------------------------------------------------------------
 # Scenario base class
 # ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class SuggestedSetting:
+    """
+    *Description*
+
+    A value a production suggests for one of its ``"simulation"`` Scenario
+    fields, and why, so a report can say where it came from.
+
+    .. versionadded:: 1.3.4
+    """
+
+    value: Any
+    reason: str
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {"value": self.value, "reason": self.reason}
+
+
+def suggest_time_step(
+    default: float,
+    performer_steps: Mapping[str, float],
+    performers: Optional[Mapping[str, str]],
+    subject: str,
+) -> "SuggestedSetting":
+    """
+    *Description*
+
+    The time step for one case: the smallest step any cast performer needs (from
+    ``performer_steps``, by performer name), or ``default`` when none of them
+    needs less.
+
+    *Arguments*
+
+    default: float
+        The step for ``subject`` with the production's own performers.
+    performer_steps: Mapping[str, float]
+        The largest step each listed performer keeps its guarantees at, on this
+        robot.
+    performers: Mapping[str, str], optional
+        Role name to performer name, for the performers this case casts.
+    subject: str
+        What the steps are for, for the reason (for example ``"the Kinova Gen3"``).
+
+    .. versionadded:: 1.3.4
+    """
+    step, reason = default, f"suggested for {subject}"
+    for name in sorted((performers or {}).values()):
+        needed = performer_steps.get(name)
+        if needed is not None and needed < step:
+            step, reason = needed, f"suggested for {name} on {subject}"
+    return SuggestedSetting(step, reason)
+
+
+#: The time steps a Scenario's ``time_step`` field allows (s).
+TIME_STEP_RANGE = (1e-4, 4e-3)
+
+
+def time_step_param(default: float = 1e-3) -> Any:
+    """
+    *Description*
+
+    The ``time_step`` field of a Scenario: the plant's discrete time step, with
+    the subject ``"simulation"``.
+
+    A simulation setting is not an initial condition, so a caller that varies
+    the start state leaves it alone. Instead a caller asks the production which
+    step suits each case (:py:meth:`BaseProduction.suggested_simulation_settings
+    <brom_drake.productions.types.base.base.BaseProduction.suggested_simulation_settings>`).
+
+    .. versionadded:: 1.3.4
+    """
+    return param(
+        FloatParam(*TIME_STEP_RANGE, "s"),
+        default,
+        description=(
+            "The plant's discrete time step. Productions suggest one for each "
+            "robot and cast; see suggested_simulation_settings."
+        ),
+        subject="simulation",
+    )
 
 
 @dataclass
