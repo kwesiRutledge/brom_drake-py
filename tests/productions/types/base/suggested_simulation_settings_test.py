@@ -2,10 +2,12 @@
 Description
 -----------
 Tests the simulation settings productions suggest for each case: the time step
-that suits the robot and the performers cast, which callers such as Saphira
-apply without being asked.
+that suits the robot, which callers such as Saphira apply without being asked.
+brom_drake knows only its own performers, so its suggestions depend on the
+robot alone.
 """
 
+import inspect
 import unittest
 
 from brom_drake.all import (
@@ -16,41 +18,10 @@ from brom_drake.all import (
     ShelfPlanning1,
 )
 from brom_drake.productions.types.base import BaseProduction, SuggestedSetting
-from brom_drake.productions.types.base.scenario import (
-    TIME_STEP_RANGE,
-    suggest_time_step,
-)
-
-TRACKER = "JointTrajectoryTracker"
+from brom_drake.productions.types.base.scenario import TIME_STEP_RANGE
 
 
-class SuggestTimeStepTest(unittest.TestCase):
-    def test_the_default_without_a_performer_that_needs_less(self):
-        setting = suggest_time_step(1e-3, {"armour": 2.5e-4}, None, "the arm")
-        self.assertEqual(setting, SuggestedSetting(1e-3, "suggested for the arm"))
-        setting = suggest_time_step(
-            1e-3, {"armour": 2.5e-4}, {TRACKER: "other"}, "the arm"
-        )
-        self.assertEqual(setting.value, 1e-3)
-
-    def test_the_smallest_step_a_cast_performer_needs(self):
-        steps = {"armour": 2.5e-4, "planner_x": 5e-4}
-        setting = suggest_time_step(
-            1e-3,
-            steps,
-            {TRACKER: "armour", "OnlineMotionPlanner": "planner_x"},
-            "the arm",
-        )
-        self.assertEqual(
-            setting, SuggestedSetting(2.5e-4, "suggested for armour on the arm")
-        )
-
-    def test_a_performer_that_allows_more_does_not_raise_the_step(self):
-        setting = suggest_time_step(
-            1e-3, {"armour": 2e-3}, {TRACKER: "armour"}, "the arm"
-        )
-        self.assertEqual(setting.value, 1e-3)
-
+class SuggestedSettingTest(unittest.TestCase):
     def test_to_dict(self):
         self.assertEqual(
             SuggestedSetting(1e-3, "why").to_dict(), {"value": 1e-3, "reason": "why"}
@@ -64,36 +35,39 @@ class ProductionSuggestionsTest(unittest.TestCase):
             ChemLab1.suggested_simulation_settings({"time_step": 2e-3}), {}
         )
 
-    def test_cornell_tech2_needs_a_quarter_millisecond_for_armour(self):
-        default = CornellTech2.suggested_simulation_settings()["time_step"]
-        self.assertEqual(default.value, 1e-3)
-        armour = CornellTech2.suggested_simulation_settings(
-            performers={TRACKER: "armour"}
-        )["time_step"]
-        self.assertEqual(armour.value, 2.5e-4)
-        self.assertIn("armour", armour.reason)
-        self.assertIn("Kinova Gen3", armour.reason)
+    def test_suggestions_take_only_the_scenario(self):
+        """Test that no suggestion depends on a performer from another package."""
+        for production in (BaseProduction, CircleCalibration1, CornellTech2):
+            with self.subTest(production=production.__name__):
+                parameters = inspect.signature(
+                    production.suggested_simulation_settings
+                ).parameters
+                self.assertEqual(list(parameters), ["scenario"])
 
-    def test_circle_calibration_keeps_a_millisecond_on_the_widowx_ai(self):
-        for performers in (None, {TRACKER: "armour"}, {TRACKER: "inverse_dynamics"}):
-            with self.subTest(performers=performers):
-                setting = CircleCalibration1.suggested_simulation_settings(
-                    {"arm": "trossen_widowx_ai"}, performers
-                )["time_step"]
-                self.assertEqual(setting.value, 1e-3)
-                self.assertIn("WidowX AI", setting.reason)
+    def test_cornell_tech2_suggests_a_millisecond_on_the_gen3(self):
+        setting = CornellTech2.suggested_simulation_settings()["time_step"]
+        self.assertEqual(
+            setting, SuggestedSetting(1e-3, "suggested for the Kinova Gen3")
+        )
+
+    def test_circle_calibration_suggests_the_arms_step(self):
+        setting = CircleCalibration1.suggested_simulation_settings(
+            {"arm": "trossen_widowx_ai"}
+        )["time_step"]
+        self.assertEqual(
+            setting, SuggestedSetting(1e-3, "suggested for the Trossen WidowX AI")
+        )
+        # No arm given: the default arm's
+        self.assertEqual(
+            CircleCalibration1.suggested_simulation_settings()["time_step"], setting
+        )
 
     def test_suggestions_stay_inside_the_time_step_range(self):
         for production in (CircleCalibration1, CornellTech2):
-            for performers in (None, {TRACKER: "armour"}):
-                with self.subTest(
-                    production=production.__name__, performers=performers
-                ):
-                    value = production.suggested_simulation_settings(None, performers)[
-                        "time_step"
-                    ].value
-                    self.assertGreaterEqual(value, TIME_STEP_RANGE[0])
-                    self.assertLessEqual(value, TIME_STEP_RANGE[1])
+            with self.subTest(production=production.__name__):
+                value = production.suggested_simulation_settings()["time_step"].value
+                self.assertGreaterEqual(value, TIME_STEP_RANGE[0])
+                self.assertLessEqual(value, TIME_STEP_RANGE[1])
 
     def test_time_step_is_a_simulation_field_with_the_constructor_default(self):
         for production in (

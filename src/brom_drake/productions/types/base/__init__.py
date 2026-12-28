@@ -9,7 +9,6 @@ from .scenario import (
     SuggestedSetting,
     VectorParam,
     param,
-    suggest_time_step,
     time_step_param,
 )
 
@@ -24,6 +23,5 @@ __all__ = [
     "SuggestedSetting",
     "VectorParam",
     "param",
-    "suggest_time_step",
     "time_step_param",
 ]

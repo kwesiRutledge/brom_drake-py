@@ -202,33 +202,32 @@ class BaseProduction:
 
     @classmethod
     def suggested_simulation_settings(
-        cls,
-        scenario: Optional[Mapping[str, Any]] = None,
-        performers: Optional[Mapping[str, str]] = None,
+        cls, scenario: Optional[Mapping[str, Any]] = None
     ) -> Dict[str, SuggestedSetting]:
         """
         *Description*
 
         The values this production suggests for its ``"simulation"`` Scenario
-        fields (such as ``time_step``) in one case, so that the simulation suits
-        the robot and the performers cast. A caller such as Saphira applies them
-        to every case it runs, unless the case sets the field itself, and
-        reports each value with its reason. They are not a variation of their
-        own: varying the robot or the cast brings its suggested settings along.
+        fields (such as ``time_step``) in one case, from the robot the case
+        simulates and brom_drake's own performers. A caller such as Saphira
+        applies them to every case it runs, unless the case sets the field
+        itself, and reports each value with its reason. They are not a
+        variation of their own: varying the robot brings its suggested settings
+        along.
+
+        brom_drake knows only its own performers. A performer from another
+        package that needs other settings (a smaller time step, for example)
+        states that in its own package, and the caller combines it with these.
 
         The base production suggests nothing, so its Scenario defaults apply.
-        Productions whose robots or performers need other settings override
-        this, without building anything.
+        Productions whose robots need other settings override this, without
+        building anything.
 
         *Arguments*
 
         scenario: Mapping[str, Any], optional
             The case's Scenario values (missing fields take their defaults), for
             example the ``arm`` it simulates.
-        performers: Mapping[str, str], optional
-            Role name to performer name (its entry point name, such as
-            ``"armour"``), for the performers the case casts. A role not listed
-            is played by the production's default.
 
         *Returns*
 
