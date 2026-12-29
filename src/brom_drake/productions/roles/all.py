@@ -1,6 +1,6 @@
 from .grasping.grasp_selector import kGraspSelector
 from .motion_planners.kinematic import kKinematicMotionPlanner
-from .motion_planners.online import kOnlineMotionPlanner
+from .motion_planners.online import kOnlineMotionPlanner, simulation_duration_for
 from .performers import (
     PERFORMER_GROUP_PREFIX,
     PerformerInfo,
@@ -27,4 +27,5 @@ __all__ = [
     "PairingType",
     "Role",
     "RolePortAssignment",
+    "simulation_duration_for",
 ]

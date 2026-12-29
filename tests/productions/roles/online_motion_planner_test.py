@@ -171,3 +171,74 @@ class OnlineMotionPlannerTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SimulationDurationForTest(unittest.TestCase):
+    """The shared rule for how long to simulate a production with an online planner."""
+
+    @staticmethod
+    def planner(plan_ends=(1.0,), expected=None):
+        from types import SimpleNamespace
+
+        from pydrake.trajectories import PiecewisePolynomial
+
+        from brom_drake.metrics import PlanningRecord
+
+        records = [
+            PlanningRecord(
+                time=start,
+                solve_time=0.1,
+                succeeded=True,
+                trajectory=PiecewisePolynomial.FirstOrderHold(
+                    [0.0, length], np.zeros((2, 2))
+                ),
+            )
+            for start, length in plan_ends
+        ]
+        planner = SimpleNamespace(planning_records=records, asked=None)
+        if expected is not None:
+
+            def expected_duration(q_start, goals):
+                planner.asked = (q_start, goals)
+                return expected
+
+            planner.expected_duration = expected_duration
+        return planner
+
+    def test_until_the_last_plan_ends(self):
+        from brom_drake.productions.roles.all import simulation_duration_for
+
+        planner = self.planner(plan_ends=[(0.0, 1.0), (0.5, 2.0)])
+        self.assertAlmostEqual(
+            simulation_duration_for(planner, np.zeros(2), np.ones(2)), 3.5
+        )
+        self.assertAlmostEqual(
+            simulation_duration_for(planner, np.zeros(2), np.ones(2), settle_time=0.0),
+            2.5,
+        )
+
+    def test_asks_a_replanning_planner(self):
+        from brom_drake.productions.roles.all import simulation_duration_for
+
+        planner = self.planner(plan_ends=[(0.0, 1.0)], expected=8.0)
+        self.assertAlmostEqual(
+            simulation_duration_for(planner, [0.1, 0.2], [1.0, 2.0]), 9.0
+        )
+        q_start, goals = planner.asked
+        np.testing.assert_allclose(q_start, [0.1, 0.2])
+        self.assertEqual(goals.shape, (1, 2))  # a single goal becomes a 1 x n array
+        # Never shorter than the plans already made
+        planner = self.planner(plan_ends=[(0.0, 3.0)], expected=0.5)
+        self.assertAlmostEqual(
+            simulation_duration_for(planner, [0.0, 0.0], [1.0, 1.0]), 4.0
+        )
+
+    def test_needs_a_plan(self):
+        from types import SimpleNamespace
+
+        from brom_drake.productions.roles.all import simulation_duration_for
+
+        with self.assertRaises(RuntimeError):
+            simulation_duration_for(
+                SimpleNamespace(planning_records=[]), np.zeros(2), np.ones(2)
+            )

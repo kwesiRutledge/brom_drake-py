@@ -52,7 +52,10 @@ from brom_drake.productions.ids import ProductionID
 from brom_drake.productions.motion_planning.offline.dynamic.cornell_tech1 import (
     CornellTech1,
 )
-from brom_drake.productions.roles.motion_planners.online import kOnlineMotionPlanner
+from brom_drake.productions.roles.motion_planners.online import (
+    kOnlineMotionPlanner,
+    simulation_duration_for,
+)
 from brom_drake.productions.roles.role import Role
 from brom_drake.productions.roles.tracking.joint_trajectory_tracker import (
     kJointTrajectoryTracker,
@@ -465,18 +468,22 @@ class CornellTech2(CornellTech1):
         How long to simulate: until the planner's last plan ends, plus one
         second to settle. Needs the plan, so call it after
         ``simulator.Initialize()`` (the default planner plans then).
+
+        A planner that replans as the arm moves only knows its first plan by
+        then. If it has an ``expected_duration(q_start, goals)`` method (see
+        ``kOnlineMotionPlanner``), the simulation lasts at least that long,
+        plus the settling second. (This is ``simulation_duration_for``, shared
+        by every production that casts an online planner.)
+
+        .. versionchanged:: 1.3.5
+           Asks replanning planners how long they expect to need.
         """
-        records = getattr(self.planner, "planning_records", None)
-        if not records:
-            raise RuntimeError(
-                "No plan yet: call simulator.Initialize() before simulation_duration."
-            )
-        ends = [
-            r.time + r.trajectory.end_time() - r.trajectory.start_time()
-            for r in records
-            if r.trajectory is not None and np.isfinite(r.trajectory.end_time())
-        ]
-        return (max(ends) if ends else 0.0) + SETTLE_TIME
+        return simulation_duration_for(
+            self.planner,
+            self.start_configuration,
+            np.asarray(self.goal_configuration).reshape(1, -1),
+            SETTLE_TIME,
+        )
 
     def metrics(self, final_context: Optional[Context] = None) -> Dict[str, float]:
         """

@@ -88,6 +88,26 @@ the production fills them:
     kJointTrajectoryTracker.connect_performer_ports_to(builder, tracker)
     kOnlineMotionPlanner.connect_performer_ports_to(builder, planner)
 
+How long to simulate
+--------------------
+
+A planner that plans once knows its whole plan as soon as the simulator is
+initialized; one that replans as the arm moves only knows its first plan then.
+Such a planner can have an ``expected_duration(q_start, goals)`` method that says
+how long (s) it expects to need. Productions that cast an online planner decide how
+long to simulate with
+:py:func:`~brom_drake.productions.roles.motion_planners.simulation_duration_for`:
+until the last plan ends or for as long as the planner expects, whichever is later,
+plus time to settle.
+
+.. code-block:: python
+
+    from brom_drake.productions.roles.all import simulation_duration_for
+
+    simulator.Initialize()
+    duration = simulation_duration_for(planner, q_start, goals)
+    simulator.AdvanceTo(duration)
+
 Metrics at two levels
 ---------------------
 

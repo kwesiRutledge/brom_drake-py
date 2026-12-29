@@ -80,6 +80,36 @@ class CornellTech2SceneTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             CornellTech2(meshcat_port_number=None).simulation_duration
 
+    def test_simulation_duration_asks_a_replanning_planner(self):
+        from pydrake.trajectories import PiecewisePolynomial
+
+        from brom_drake.metrics import PlanningRecord
+
+        class Replanner:
+            def __init__(self, expected):
+                self.expected, self.asked = expected, None
+                first = PiecewisePolynomial.FirstOrderHold([0.0, 1.0], np.zeros((7, 2)))
+                self.planning_records = [
+                    PlanningRecord(
+                        time=0.0, solve_time=0.1, succeeded=True, trajectory=first
+                    )
+                ]
+
+            def expected_duration(self, q_start, goals):
+                self.asked = (q_start, goals)
+                return self.expected
+
+        production = CornellTech2(meshcat_port_number=None)
+        production.prepare_scene()  # the start configuration needs the finalized scene
+        production.planner = Replanner(12.0)
+        self.assertAlmostEqual(production.simulation_duration, 13.0)
+        q_start, goals = production.planner.asked
+        np.testing.assert_allclose(q_start, production.start_configuration)
+        self.assertEqual(goals.shape, (1, len(production.goal_configuration)))
+        # Never shorter than the plans already made
+        production.planner = Replanner(0.2)
+        self.assertAlmostEqual(production.simulation_duration, 2.0)
+
 
 class CornellTech2TrackersTest(unittest.TestCase):
     """The default planner reaches the goal with each tracker."""
