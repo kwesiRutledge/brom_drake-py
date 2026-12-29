@@ -32,6 +32,11 @@ from brom_drake.productions.roles.role_port_assignment import (
 # "planning_records" attribute gets planning metrics (solve time, missed deadlines,
 # fail-safe stops, planned clearance, final speed).
 #
+# A performer that replans as the arm moves can have an
+# "expected_duration(q_start, goals)" method, returning how long (s) it expects to
+# need to reach every goal (goals as above). Productions that choose how long to
+# simulate use it, since such a planner's first plan does not reach the goals.
+#
 # Obstacles are not a port: a performer's factory gets the plant (and scene graph)
 # that holds them.
 #

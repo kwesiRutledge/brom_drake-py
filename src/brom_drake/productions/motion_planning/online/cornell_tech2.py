@@ -465,6 +465,14 @@ class CornellTech2(CornellTech1):
         How long to simulate: until the planner's last plan ends, plus one
         second to settle. Needs the plan, so call it after
         ``simulator.Initialize()`` (the default planner plans then).
+
+        A planner that replans as the arm moves only knows its first plan by
+        then. If it has an ``expected_duration(q_start, goals)`` method (see
+        ``kOnlineMotionPlanner``), the simulation lasts at least that long,
+        plus the settling second.
+
+        .. versionchanged:: 1.3.5
+           Asks replanning planners how long they expect to need.
         """
         records = getattr(self.planner, "planning_records", None)
         if not records:
@@ -476,7 +484,15 @@ class CornellTech2(CornellTech1):
             for r in records
             if r.trajectory is not None and np.isfinite(r.trajectory.end_time())
         ]
-        return (max(ends) if ends else 0.0) + SETTLE_TIME
+        duration = max(ends) if ends else 0.0
+        expected_duration = getattr(self.planner, "expected_duration", None)
+        if callable(expected_duration):
+            goals = np.asarray(self.goal_configuration, dtype=float).reshape(1, -1)
+            duration = max(
+                duration,
+                float(expected_duration(np.asarray(self.start_configuration), goals)),
+            )
+        return duration + SETTLE_TIME
 
     def metrics(self, final_context: Optional[Context] = None) -> Dict[str, float]:
         """
