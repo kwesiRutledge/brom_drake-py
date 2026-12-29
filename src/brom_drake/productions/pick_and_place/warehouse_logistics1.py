@@ -167,6 +167,15 @@ from brom_drake.utils.pick_and_place.target_description import (
 #: The YCB sugar box from Drake's drake_models package (86.7 x 170.3 x 39.1 mm).
 SUGAR_BOX_URL = "package://drake_models/ycb/004_sugar_box.sdf"
 
+#: How far the Robotiq 2F-85 closes on the object, from 0 (open) to 1 (closed). The
+#: gripper is a PD controller on its finger positions, so its squeeze grows with how far
+#: past the object's faces the command asks the fingers to go. At 0.7 (GraspSelection1's
+#: command) the sugar box, 39 mm thick, creeps down through the fingers at about 2 mm/s
+#: while it is carried and on Drake 1.60 can leave the grip before the place; from 0.85
+#: the closing fingers twist it by up to 0.25 rad. At 0.8 it creeps about half as far and
+#: twists about 0.02 rad on all three arms.
+DEFAULT_GRASP_GRIPPER_COMMAND = [0.8]
+
 #: Orientation of an object in the tote, for objects that should not rest in
 #: their model's own orientation. Other objects keep their model orientation.
 #: The sugar box's model lies on a large face, where both of its horizontal
@@ -403,7 +412,7 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             VectorParam(1, (0.0,), (1.0,)),
             description=(
                 "Gripper command that closes the gripper on the object, from 0 "
-                "(open) to 1 (closed) (None: 0.7)."
+                "(open) to 1 (closed) (None: 0.8)."
             ),
             subject="robot",
         )
@@ -610,8 +619,11 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
 
         grasp_gripper_command: Sequence[float], optional
             The gripper command that closes the gripper on the object, from 0
-            (open) to 1 (closed). By default (None), ``[0.7]``, as in
-            GraspSelection1.
+            (open) to 1 (closed). By default (None), ``[0.8]``
+            (``DEFAULT_GRASP_GRIPPER_COMMAND``).
+
+            .. versionchanged:: 1.3.5
+                The default was ``[0.7]``, as in GraspSelection1.
 
         gripper_type: GripperType, optional
             The gripper on the arm, by default the Robotiq 2F-85.
@@ -691,7 +703,11 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             else RigidTransform(X_WorldObject)
         )
         self.grasp_gripper_command = np.array(
-            [0.7] if grasp_gripper_command is None else grasp_gripper_command,
+            (
+                DEFAULT_GRASP_GRIPPER_COMMAND
+                if grasp_gripper_command is None
+                else grasp_gripper_command
+            ),
             dtype=float,
         )
         self.grasp_plan: Optional[GraspPlan] = None

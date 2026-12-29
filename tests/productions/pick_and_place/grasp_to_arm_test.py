@@ -207,7 +207,7 @@ class PlanGraspForEveryArmTest(unittest.TestCase):
         The plan carries the production's grasp gripper command.
         """
         production, plan = self.runs[ArmChoice.kUR10e]
-        np.testing.assert_array_equal(plan.grasp_gripper_command, [0.7])
+        np.testing.assert_array_equal(plan.grasp_gripper_command, [0.8])
 
 
 class PlanGraspOptionsTest(unittest.TestCase):
