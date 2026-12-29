@@ -1,7 +1,9 @@
 from enum import Enum
 from importlib import resources as impresources
 from pydrake.all import RigidTransform
-from typing import Optional
+from typing import Optional, Sequence, Union
+
+import numpy as np
 
 # Local imports
 from brom_drake import robots
@@ -41,6 +43,13 @@ class KinovaGen3Variant(Enum):
         The number of joints (and actuators) in this variant of the arm.
         """
         return {KinovaGen3Variant.kSevenDof: 7, KinovaGen3Variant.kSixDof: 6}[self]
+
+
+#: The reflected inertia of each Gen3 joint's motor and gearbox (kg m^2), as the
+#: "armature" of MuJoCo Menagerie's Gen3 model (kinova_gen3/gen3.xml). brom_drake's URDFs
+#: have no motor inertia; without it the wrist is unrealistically light, which makes
+#: simulations need very small time steps and robust controllers' guarantees very loose.
+DEFAULT_GEN3_REFLECTED_INERTIA = 0.1
 
 
 class KinovaGen3Station(ClassicalArmStation):
@@ -83,6 +92,15 @@ class KinovaGen3Station(ClassicalArmStation):
         the arm takes torques on ``applied_arm_torque``, for a performer of
         ``kJointTrajectoryTracker`` (see ``ClassicalArmStation``).
 
+    reflected_inertia: float or list of floats, optional
+        The reflected inertia of each joint's motor and gearbox (kg m^2), one value
+        for every joint or one per joint, set on the arm's actuators in both the
+        simulated plant and the controller's plant. By default 0.1 kg m^2 per joint
+        (``DEFAULT_GEN3_REFLECTED_INERTIA``, the armature of MuJoCo Menagerie's Gen3
+        model). Use 0 for none, as before brom_drake 1.3.5.
+
+        .. versionadded:: 1.3.5
+
     *Diagram*
 
     The diagram's inputs and outputs can be represented as: ::
@@ -119,9 +137,19 @@ class KinovaGen3Station(ClassicalArmStation):
         model_gripper_in_controller: bool = True,
         X_WorldBase: Optional[RigidTransform] = None,
         use_built_in_arm_controller: bool = True,
+        reflected_inertia: Union[
+            float, Sequence[float]
+        ] = DEFAULT_GEN3_REFLECTED_INERTIA,
     ):
-        # The variant must be known before the parent constructor calls AddArm()
+        # The variant and the motors must be known before the parent constructor calls AddArm()
         self.variant = variant
+        values = np.asarray(reflected_inertia, dtype=float).reshape(-1)
+        if values.size not in (1, variant.num_dofs) or np.any(values < 0):
+            raise ValueError(
+                f"reflected_inertia must be one non-negative value or {variant.num_dofs} "
+                f"(one per joint); received {reflected_inertia}."
+            )
+        self.reflected_inertia = np.broadcast_to(values, (variant.num_dofs,)).copy()
 
         super().__init__(
             time_step=time_step,
@@ -131,6 +159,24 @@ class KinovaGen3Station(ClassicalArmStation):
             X_WorldBase=X_WorldBase,
             use_built_in_arm_controller=use_built_in_arm_controller,
         )
+
+    def add_arm_to_plant_with_ee_frame(self, arm_urdf_path, plant, *args, **kwargs):
+        """
+        Adds the arm as ``ClassicalArmStation`` does, then gives each of its actuators
+        the station's reflected inertia (rotor inertia, with a gear ratio of 1).
+        """
+        arm, end_effector_frame = super().add_arm_to_plant_with_ee_frame(
+            arm_urdf_path, plant, *args, **kwargs
+        )
+        actuators = [
+            plant.get_joint_actuator(index)
+            for index in plant.GetJointActuatorIndices(arm)
+        ]
+        actuators.sort(key=lambda actuator: actuator.joint().velocity_start())
+        for actuator, inertia in zip(actuators, self.reflected_inertia):
+            actuator.set_default_gear_ratio(1.0)
+            actuator.set_default_rotor_inertia(float(inertia))
+        return arm, end_effector_frame
 
     def arm_urdf_path(self) -> str:
         """

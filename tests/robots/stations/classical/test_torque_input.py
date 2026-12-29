@@ -121,7 +121,7 @@ class TestTorqueInputStation(unittest.TestCase):
         builder.Connect(
             target.get_output_port(), station.GetInputPort("desired_joint_positions")
         )
-        built_in = simulate(builder, station, 1.0, q0)
+        built_in = simulate(builder, station, 2.0, q0)
 
         # Torque input, with the tracker filling the role
         builder = DiagramBuilder()
@@ -145,7 +145,7 @@ class TestTorqueInputStation(unittest.TestCase):
             use_desired_acceleration=False,
         )
         kJointTrajectoryTracker.connect_performer_ports_to(builder, tracker)
-        with_tracker = simulate(builder, station, 1.0, q0)
+        with_tracker = simulate(builder, station, 2.0, q0)
 
         np.testing.assert_allclose(with_tracker, built_in, atol=1e-9)
         # (and it is a real motion, from zero to most of the way to Q_DES)

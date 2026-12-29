@@ -362,14 +362,18 @@ class TestControllerGripperModelBehavior(unittest.TestCase):
     def test_sags_without_gripper_model1(self):
         """
         Without the gripper in the controller's model, the 6-DoF Gen3's wrist
-        sags noticeably under the gripper's weight (this is the behavior the
+        sags under the gripper's weight (this is the behavior the
         gripper model fixes).
         """
         name, make, q_hold = station_factories()[2]
         station = make(model_gripper_in_controller=False)
         station.Finalize()
         q, _ = simulate_holding(station, q_hold)
-        self.assertGreater(np.max(np.abs(q - q_hold)), 0.03)
+        # With the gripper model the error stays under 1e-3 (test above). Since brom_drake
+        # 1.3.5 the Gen3's motors add inertia, which makes the inverse-dynamics controller
+        # stiffer (its feedback is scaled by the mass matrix), so the sag is about 5 mm,
+        # not several centimetres; still several times what the gripper model leaves.
+        self.assertGreater(np.max(np.abs(q - q_hold)), 0.004)
 
     def test_wrench_at_rest1(self):
         """
