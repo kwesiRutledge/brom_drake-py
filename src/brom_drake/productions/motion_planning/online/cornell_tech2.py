@@ -52,7 +52,10 @@ from brom_drake.productions.ids import ProductionID
 from brom_drake.productions.motion_planning.offline.dynamic.cornell_tech1 import (
     CornellTech1,
 )
-from brom_drake.productions.roles.motion_planners.online import kOnlineMotionPlanner
+from brom_drake.productions.roles.motion_planners.online import (
+    kOnlineMotionPlanner,
+    simulation_duration_for,
+)
 from brom_drake.productions.roles.role import Role
 from brom_drake.productions.roles.tracking.joint_trajectory_tracker import (
     kJointTrajectoryTracker,
@@ -469,30 +472,18 @@ class CornellTech2(CornellTech1):
         A planner that replans as the arm moves only knows its first plan by
         then. If it has an ``expected_duration(q_start, goals)`` method (see
         ``kOnlineMotionPlanner``), the simulation lasts at least that long,
-        plus the settling second.
+        plus the settling second. (This is ``simulation_duration_for``, shared
+        by every production that casts an online planner.)
 
         .. versionchanged:: 1.3.5
            Asks replanning planners how long they expect to need.
         """
-        records = getattr(self.planner, "planning_records", None)
-        if not records:
-            raise RuntimeError(
-                "No plan yet: call simulator.Initialize() before simulation_duration."
-            )
-        ends = [
-            r.time + r.trajectory.end_time() - r.trajectory.start_time()
-            for r in records
-            if r.trajectory is not None and np.isfinite(r.trajectory.end_time())
-        ]
-        duration = max(ends) if ends else 0.0
-        expected_duration = getattr(self.planner, "expected_duration", None)
-        if callable(expected_duration):
-            goals = np.asarray(self.goal_configuration, dtype=float).reshape(1, -1)
-            duration = max(
-                duration,
-                float(expected_duration(np.asarray(self.start_configuration), goals)),
-            )
-        return duration + SETTLE_TIME
+        return simulation_duration_for(
+            self.planner,
+            self.start_configuration,
+            np.asarray(self.goal_configuration).reshape(1, -1),
+            SETTLE_TIME,
+        )
 
     def metrics(self, final_context: Optional[Context] = None) -> Dict[str, float]:
         """
