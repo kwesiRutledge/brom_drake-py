@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html"><link rel="next" title="roles" href="../roles/roles.html"><link rel="prev" title="online" href="../motion_planning/online/online.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>pick_and_place - brom_drake-py 1.3.4 documentation</title>
+        <title>pick_and_place - brom_drake-py 1.3.5 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../index.html"><div class="brand">brom_drake-py 1.3.4 documentation</div></a>
+      <a href="../../../index.html"><div class="brand">brom_drake-py 1.3.5 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.3.4 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.3.5 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -2276,6 +2276,18 @@ for k, v in iterable:</p>
 </dd></dl>
 
 <dl class="py data">
+<dt class="sig sig-object py" id="brom_drake.productions.pick_and_place.warehouse_logistics1.DEFAULT_GRASP_GRIPPER_COMMAND">
+<span class="sig-prename descclassname"><span class="pre">brom_drake.productions.pick_and_place.warehouse_logistics1.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_GRASP_GRIPPER_COMMAND</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">[0.8]</span></span><a class="headerlink" href="#brom_drake.productions.pick_and_place.warehouse_logistics1.DEFAULT_GRASP_GRIPPER_COMMAND" title="Link to this definition">¶</a></dt>
+<dd><p>How far the Robotiq 2F-85 closes on the object, from 0 (open) to 1 (closed). The
+gripper is a PD controller on its finger positions, so its squeeze grows with how far
+past the object’s faces the command asks the fingers to go. At 0.7 (GraspSelection1’s
+command) the sugar box, 39 mm thick, creeps down through the fingers at about 2 mm/s
+while it is carried and on Drake 1.60 can leave the grip before the place; from 0.85
+the closing fingers twist it by up to 0.25 rad. At 0.8 it creeps about half as far and
+twists about 0.02 rad on all three arms.</p>
+</dd></dl>
+
+<dl class="py data">
 <dt class="sig sig-object py" id="brom_drake.productions.pick_and_place.warehouse_logistics1.DEFAULT_LIFT_HEIGHT">
 <span class="sig-prename descclassname"><span class="pre">brom_drake.productions.pick_and_place.warehouse_logistics1.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_LIFT_HEIGHT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">0.15</span></span><a class="headerlink" href="#brom_drake.productions.pick_and_place.warehouse_logistics1.DEFAULT_LIFT_HEIGHT" title="Link to this definition">¶</a></dt>
 <dd><p>Convert a string or number to a floating-point number, if possible.</p>
@@ -2564,6 +2576,7 @@ and the YCB objects GraspSelection1’s scenarios offer.</p>
 <li><a class="reference internal" href="#brom_drake.productions.pick_and_place.placement_to_arm.DEFAULT_RETREAT_DISTANCE"><code class="docutils literal notranslate"><span class="pre">DEFAULT_RETREAT_DISTANCE</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.pick_and_place.placement_to_arm.GRIPPER_FINGER_PADS"><code class="docutils literal notranslate"><span class="pre">GRIPPER_FINGER_PADS</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.pick_and_place.warehouse_logistics1.ARM_SPECS"><code class="docutils literal notranslate"><span class="pre">ARM_SPECS</span></code></a></li>
+<li><a class="reference internal" href="#brom_drake.productions.pick_and_place.warehouse_logistics1.DEFAULT_GRASP_GRIPPER_COMMAND"><code class="docutils literal notranslate"><span class="pre">DEFAULT_GRASP_GRIPPER_COMMAND</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.pick_and_place.warehouse_logistics1.DEFAULT_LIFT_HEIGHT"><code class="docutils literal notranslate"><span class="pre">DEFAULT_LIFT_HEIGHT</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.pick_and_place.warehouse_logistics1.DEFAULT_OBJECT_ORIENTATIONS"><code class="docutils literal notranslate"><span class="pre">DEFAULT_OBJECT_ORIENTATIONS</span></code></a></li>
 <li><a class="reference internal" href="#brom_drake.productions.pick_and_place.warehouse_logistics1.DEFAULT_PRE_GRASP_DISTANCE"><code class="docutils literal notranslate"><span class="pre">DEFAULT_PRE_GRASP_DISTANCE</span></code></a></li>
@@ -2587,7 +2600,7 @@ and the YCB objects GraspSelection1’s scenarios offer.</p>
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=e358f374"></script>
+</div><script src="../../../_static/documentation_options.js?v=4720776d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

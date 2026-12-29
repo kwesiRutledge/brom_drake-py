@@ -97,7 +97,7 @@ These are the initial conditions a caller may change (see :doc:`/features/produc
      - The yaw (about world z) the object may rest at, as [min, max] (None: any yaw).
    * - ``grasp_gripper_command``
      - vector of 1 values in [(0), (1)]
-     - Gripper command that closes the gripper on the object, from 0 (open) to 1 (closed) (None: 0.7).
+     - Gripper command that closes the gripper on the object, from 0 (open) to 1 (closed) (None: 0.8).
 
 At most one of ``start_configuration``, ``start_pose`` may be set.
 

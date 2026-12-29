@@ -76,6 +76,7 @@ Variables
 .. autodata:: brom_drake.productions.pick_and_place.placement_to_arm.DEFAULT_RETREAT_DISTANCE
 .. autodata:: brom_drake.productions.pick_and_place.placement_to_arm.GRIPPER_FINGER_PADS
 .. autodata:: brom_drake.productions.pick_and_place.warehouse_logistics1.ARM_SPECS
+.. autodata:: brom_drake.productions.pick_and_place.warehouse_logistics1.DEFAULT_GRASP_GRIPPER_COMMAND
 .. autodata:: brom_drake.productions.pick_and_place.warehouse_logistics1.DEFAULT_LIFT_HEIGHT
 .. autodata:: brom_drake.productions.pick_and_place.warehouse_logistics1.DEFAULT_OBJECT_ORIENTATIONS
 .. autodata:: brom_drake.productions.pick_and_place.warehouse_logistics1.DEFAULT_PRE_GRASP_DISTANCE

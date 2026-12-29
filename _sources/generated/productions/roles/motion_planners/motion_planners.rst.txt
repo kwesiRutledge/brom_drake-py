@@ -16,7 +16,7 @@ Classes
 Functions
 ---------
 
-(None found)
+.. autofunction:: brom_drake.productions.roles.motion_planners.online.simulation_duration_for
 
 Variables
 ---------

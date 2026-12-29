@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html"><link rel="prev" title="diagram_watcher" href="../diagram_watcher/diagram_watcher.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>port_watcher - brom_drake-py 1.3.4 documentation</title>
+        <title>port_watcher - brom_drake-py 1.3.5 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../index.html"><div class="brand">brom_drake-py 1.3.4 documentation</div></a>
+      <a href="../../../index.html"><div class="brand">brom_drake-py 1.3.5 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.3.4 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.3.5 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -1094,12 +1094,35 @@ or just one figure for the entire port.</p>
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.watchers.port_watcher.port_watcher_options.</span></span><span class="sig-name descname"><span class="pre">FigureNamingConvention</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">values</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/watchers/port_watcher/port_watcher_options.html#FigureNamingConvention"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.watchers.port_watcher.port_watcher_options.FigureNamingConvention" title="Link to this definition">¶</a></dt>
 <dd><p><strong>Description</strong></p>
 <p>This enum is used to define the naming convention for the figures.</p>
+<p>With one figure per dimension, the figure for dimension 0 of the port
+<code class="docutils literal notranslate"><span class="pre">state</span></code> on the system <code class="docutils literal notranslate"><span class="pre">plant</span></code> is saved in the <code class="docutils literal notranslate"><span class="pre">plots</span></code> directory as:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">kFlat</span></code>: <code class="docutils literal notranslate"><span class="pre">system_plant_port_state_dim0.png</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">kHierarchical</span></code>: <code class="docutils literal notranslate"><span class="pre">system_plant/port_state/dim0.png</span></code></p></li>
+</ul>
+<p>With one figure per port, the <code class="docutils literal notranslate"><span class="pre">dim0</span></code> part is omitted.</p>
 </dd></dl>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherOptions">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.watchers.port_watcher.port_watcher_options.</span></span><span class="sig-name descname"><span class="pre">PortWatcherOptions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">plotting</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">raw_data</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/watchers/port_watcher/port_watcher_options.html#PortWatcherOptions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherOptions" title="Link to this definition">¶</a></dt>
-<dd><dl class="py attribute">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.watchers.port_watcher.port_watcher_options.</span></span><span class="sig-name descname"><span class="pre">PortWatcherOptions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">plotting</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherPlottingOptions" title="brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherPlottingOptions"><span class="pre">PortWatcherPlottingOptions</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">(PortFigureArrangement.OnePlotPerPort,</span> <span class="pre">300,</span> <span class="pre">True,</span> <span class="pre">'png',</span> <span class="pre">FigureNamingConvention.kFlat)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">raw_data</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherRawDataOptions" title="brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherRawDataOptions"><span class="pre">PortWatcherRawDataOptions</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">(True,</span> <span class="pre">'npy',</span> <span class="pre">PathOrganizationConvention.kHierarchical)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/watchers/port_watcher/port_watcher_options.html#PortWatcherOptions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherOptions" title="Link to this definition">¶</a></dt>
+<dd><p><strong>Description</strong></p>
+<p>The options of a single
+<a class="reference internal" href="#brom_drake.watchers.port_watcher.port_watcher.PortWatcher" title="brom_drake.watchers.port_watcher.port_watcher.PortWatcher"><code class="xref py py-class docutils literal notranslate"><span class="pre">PortWatcher</span></code></a>.</p>
+<p>When using a
+<a class="reference internal" href="../diagram_watcher/diagram_watcher.html#brom_drake.watchers.diagram_watcher.diagram_watcher.DiagramWatcher" title="brom_drake.watchers.diagram_watcher.diagram_watcher.DiagramWatcher"><code class="xref py py-class docutils literal notranslate"><span class="pre">DiagramWatcher</span></code></a>,
+set the <code class="docutils literal notranslate"><span class="pre">plotting_options</span></code> and <code class="docutils literal notranslate"><span class="pre">raw_data_options</span></code> of its
+<a class="reference internal" href="../diagram_watcher/diagram_watcher.html#brom_drake.watchers.diagram_watcher.diagram_watcher_options.DiagramWatcherOptions" title="brom_drake.watchers.diagram_watcher.diagram_watcher_options.DiagramWatcherOptions"><code class="xref py py-class docutils literal notranslate"><span class="pre">DiagramWatcherOptions</span></code></a>
+instead; they are passed to every <code class="docutils literal notranslate"><span class="pre">PortWatcher</span></code> that it creates.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>plotting</strong> (<a class="reference internal" href="#brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherPlottingOptions" title="brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherPlottingOptions"><em>PortWatcherPlottingOptions</em></a>) – Options for the saved figures.</p></li>
+<li><p><strong>raw_data</strong> (<a class="reference internal" href="#brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherRawDataOptions" title="brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherRawDataOptions"><em>PortWatcherRawDataOptions</em></a>) – Options for the saved raw data.</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py attribute">
 <dt class="sig sig-object py" id="brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherOptions.plotting">
 <span class="sig-name descname"><span class="pre">plotting</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherPlottingOptions" title="brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherPlottingOptions"><span class="pre">PortWatcherPlottingOptions</span></a></span><a class="headerlink" href="#brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherOptions.plotting" title="Link to this definition">¶</a></dt>
 <dd><p>Alias for field number 0</p>
@@ -1115,8 +1138,29 @@ or just one figure for the entire port.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherPlottingOptions">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.watchers.port_watcher.port_watcher_options.</span></span><span class="sig-name descname"><span class="pre">PortWatcherPlottingOptions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">plot_arrangement</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">plot_dpi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">save_to_file</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">file_format</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">figure_naming_convention</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/watchers/port_watcher/port_watcher_options.html#PortWatcherPlottingOptions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherPlottingOptions" title="Link to this definition">¶</a></dt>
-<dd><dl class="py attribute">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.watchers.port_watcher.port_watcher_options.</span></span><span class="sig-name descname"><span class="pre">PortWatcherPlottingOptions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">plot_arrangement</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#brom_drake.watchers.port_watcher.port_figure_arrangement.PortFigureArrangement" title="brom_drake.watchers.port_watcher.port_figure_arrangement.PortFigureArrangement"><span class="pre">PortFigureArrangement</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">PortFigureArrangement.OnePlotPerPort</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">plot_dpi</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">300</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">save_to_file</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">file_format</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'png'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">figure_naming_convention</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#brom_drake.watchers.port_watcher.port_watcher_options.FigureNamingConvention" title="brom_drake.watchers.port_watcher.port_watcher_options.FigureNamingConvention"><span class="pre">FigureNamingConvention</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">FigureNamingConvention.kFlat</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/watchers/port_watcher/port_watcher_options.html#PortWatcherPlottingOptions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherPlottingOptions" title="Link to this definition">¶</a></dt>
+<dd><p><strong>Description</strong></p>
+<p>Options for the figures that a
+<a class="reference internal" href="#brom_drake.watchers.port_watcher.port_watcher.PortWatcher" title="brom_drake.watchers.port_watcher.port_watcher.PortWatcher"><code class="xref py py-class docutils literal notranslate"><span class="pre">PortWatcher</span></code></a>
+saves in its <code class="docutils literal notranslate"><span class="pre">plots</span></code> directory.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>plot_arrangement</strong> (<a class="reference internal" href="#brom_drake.watchers.port_watcher.port_figure_arrangement.PortFigureArrangement" title="brom_drake.watchers.port_watcher.port_figure_arrangement.PortFigureArrangement"><em>PortFigureArrangement</em></a>) – <code class="docutils literal notranslate"><span class="pre">OnePlotPerPort</span></code> (default) saves one figure with a
+subplot for each dimension. <code class="docutils literal notranslate"><span class="pre">OnePlotPerDim</span></code> saves a separate figure for
+each dimension, but only for vector-valued ports: no figure is saved for
+abstract-valued ports (for example, <code class="docutils literal notranslate"><span class="pre">RigidTransform</span></code> or <code class="docutils literal notranslate"><span class="pre">bool</span></code>).</p></li>
+<li><p><strong>plot_dpi</strong> (<em>int</em>) – Resolution of the saved figures, in dots per inch.</p></li>
+<li><p><strong>save_to_file</strong> (<em>bool</em>) – If False, no figures are saved, and calling
+<code class="docutils literal notranslate"><span class="pre">PortWatcher.save_all_figures</span></code> raises an <code class="docutils literal notranslate"><span class="pre">AssertionError</span></code>.</p></li>
+<li><p><strong>file_format</strong> (<em>str</em>) – File extension of the figures, without the dot. It must be
+a format that Matplotlib can save, such as <code class="docutils literal notranslate"><span class="pre">&quot;png&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;pdf&quot;</span></code>.</p></li>
+<li><p><strong>figure_naming_convention</strong> (<a class="reference internal" href="#brom_drake.watchers.port_watcher.port_watcher_options.FigureNamingConvention" title="brom_drake.watchers.port_watcher.port_watcher_options.FigureNamingConvention"><em>FigureNamingConvention</em></a>) – How figure files are named. See
+<a class="reference internal" href="#brom_drake.watchers.port_watcher.port_watcher_options.FigureNamingConvention" title="brom_drake.watchers.port_watcher.port_watcher_options.FigureNamingConvention"><code class="xref py py-class docutils literal notranslate"><span class="pre">FigureNamingConvention</span></code></a>.</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py attribute">
 <dt class="sig sig-object py" id="brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherPlottingOptions.figure_naming_convention">
 <span class="sig-name descname"><span class="pre">figure_naming_convention</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#brom_drake.watchers.port_watcher.port_watcher_options.FigureNamingConvention" title="brom_drake.watchers.port_watcher.port_watcher_options.FigureNamingConvention"><span class="pre">FigureNamingConvention</span></a></span><a class="headerlink" href="#brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherPlottingOptions.figure_naming_convention" title="Link to this definition">¶</a></dt>
 <dd><p>Alias for field number 4</p>
@@ -1150,8 +1194,29 @@ or just one figure for the entire port.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherRawDataOptions">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.watchers.port_watcher.port_watcher_options.</span></span><span class="sig-name descname"><span class="pre">PortWatcherRawDataOptions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">save_to_file</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">file_format</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">file_organization_convention</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/watchers/port_watcher/port_watcher_options.html#PortWatcherRawDataOptions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherRawDataOptions" title="Link to this definition">¶</a></dt>
-<dd><dl class="py attribute">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">brom_drake.watchers.port_watcher.port_watcher_options.</span></span><span class="sig-name descname"><span class="pre">PortWatcherRawDataOptions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">save_to_file</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">file_format</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'npy'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">file_organization_convention</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#brom_drake.watchers.port_watcher.file_naming_convention.PathOrganizationConvention" title="brom_drake.watchers.port_watcher.file_naming_convention.PathOrganizationConvention"><span class="pre">PathOrganizationConvention</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">PathOrganizationConvention.kHierarchical</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/brom_drake/watchers/port_watcher/port_watcher_options.html#PortWatcherRawDataOptions"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherRawDataOptions" title="Link to this definition">¶</a></dt>
+<dd><p><strong>Description</strong></p>
+<p>Options for the raw signal data (values and sample times) that a
+<a class="reference internal" href="#brom_drake.watchers.port_watcher.port_watcher.PortWatcher" title="brom_drake.watchers.port_watcher.port_watcher.PortWatcher"><code class="xref py py-class docutils literal notranslate"><span class="pre">PortWatcher</span></code></a>
+saves in its <code class="docutils literal notranslate"><span class="pre">raw_data</span></code> directory.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>save_to_file</strong> (<em>bool</em>) – If False, a
+<a class="reference internal" href="../diagram_watcher/diagram_watcher.html#brom_drake.watchers.diagram_watcher.diagram_watcher.DiagramWatcher" title="brom_drake.watchers.diagram_watcher.diagram_watcher.DiagramWatcher"><code class="xref py py-class docutils literal notranslate"><span class="pre">DiagramWatcher</span></code></a>
+skips saving raw data. A direct call to <code class="docutils literal notranslate"><span class="pre">PortWatcher.save_raw_data</span></code>
+writes the files regardless of this value.</p></li>
+<li><p><strong>file_format</strong> (<em>str</em>) – Extension used in the file names. It does not change the
+file contents, which are always written with <code class="docutils literal notranslate"><span class="pre">numpy.save</span></code>. Any value
+other than <code class="docutils literal notranslate"><span class="pre">&quot;npy&quot;</span></code> gets <code class="docutils literal notranslate"><span class="pre">.npy</span></code> appended (for example, <code class="docutils literal notranslate"><span class="pre">&quot;csv&quot;</span></code>
+produces <code class="docutils literal notranslate"><span class="pre">*.csv.npy</span></code> files, not CSV).</p></li>
+<li><p><strong>file_organization_convention</strong> (<a class="reference internal" href="#brom_drake.watchers.port_watcher.file_naming_convention.PathOrganizationConvention" title="brom_drake.watchers.port_watcher.file_naming_convention.PathOrganizationConvention"><em>PathOrganizationConvention</em></a>) – <code class="docutils literal notranslate"><span class="pre">kHierarchical</span></code> (default) nests files
+in a directory per system and port. <code class="docutils literal notranslate"><span class="pre">kFlat</span></code> puts them all directly in
+<code class="docutils literal notranslate"><span class="pre">raw_data</span></code>. This is independent of the figure naming convention.</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py attribute">
 <dt class="sig sig-object py" id="brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherRawDataOptions.file_format">
 <span class="sig-name descname"><span class="pre">file_format</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#brom_drake.watchers.port_watcher.port_watcher_options.PortWatcherRawDataOptions.file_format" title="Link to this definition">¶</a></dt>
 <dd><p>Alias for field number 1</p>
@@ -1389,7 +1454,7 @@ This is used because some output ports produce dictionaries of data, where each 
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=e358f374"></script>
+</div><script src="../../../_static/documentation_options.js?v=4720776d"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../../genindex.html"><link rel="search" title="Search" href="../../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.productions.motion_planning.online.cornell_tech2 - brom_drake-py 1.3.4 documentation</title>
+        <title>brom_drake.productions.motion_planning.online.cornell_tech2 - brom_drake-py 1.3.5 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.3.4 documentation</div></a>
+      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.3.5 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.3.4 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.3.5 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -675,7 +675,10 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.motion_planning.offline.dynamic.cornell_tech1</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">CornellTech1</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.roles.motion_planners.online</span><span class="w"> </span><span class="kn">import</span> <span class="n">kOnlineMotionPlanner</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.roles.motion_planners.online</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">kOnlineMotionPlanner</span><span class="p">,</span>
+    <span class="n">simulation_duration_for</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.roles.role</span><span class="w"> </span><span class="kn">import</span> <span class="n">Role</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.roles.tracking.joint_trajectory_tracker</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">kJointTrajectoryTracker</span><span class="p">,</span>
@@ -1126,18 +1129,22 @@
 <span class="sd">        How long to simulate: until the planner's last plan ends, plus one</span>
 <span class="sd">        second to settle. Needs the plan, so call it after</span>
 <span class="sd">        ``simulator.Initialize()`` (the default planner plans then).</span>
+
+<span class="sd">        A planner that replans as the arm moves only knows its first plan by</span>
+<span class="sd">        then. If it has an ``expected_duration(q_start, goals)`` method (see</span>
+<span class="sd">        ``kOnlineMotionPlanner``), the simulation lasts at least that long,</span>
+<span class="sd">        plus the settling second. (This is ``simulation_duration_for``, shared</span>
+<span class="sd">        by every production that casts an online planner.)</span>
+
+<span class="sd">        .. versionchanged:: 1.3.5</span>
+<span class="sd">           Asks replanning planners how long they expect to need.</span>
 <span class="sd">        """</span>
-        <span class="n">records</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">planner</span><span class="p">,</span> <span class="s2">"planning_records"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">records</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
-                <span class="s2">"No plan yet: call simulator.Initialize() before simulation_duration."</span>
-            <span class="p">)</span>
-        <span class="n">ends</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="n">r</span><span class="o">.</span><span class="n">time</span> <span class="o">+</span> <span class="n">r</span><span class="o">.</span><span class="n">trajectory</span><span class="o">.</span><span class="n">end_time</span><span class="p">()</span> <span class="o">-</span> <span class="n">r</span><span class="o">.</span><span class="n">trajectory</span><span class="o">.</span><span class="n">start_time</span><span class="p">()</span>
-            <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">records</span>
-            <span class="k">if</span> <span class="n">r</span><span class="o">.</span><span class="n">trajectory</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">trajectory</span><span class="o">.</span><span class="n">end_time</span><span class="p">())</span>
-        <span class="p">]</span>
-        <span class="k">return</span> <span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">ends</span><span class="p">)</span> <span class="k">if</span> <span class="n">ends</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">+</span> <span class="n">SETTLE_TIME</span>
+        <span class="k">return</span> <span class="n">simulation_duration_for</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">planner</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">start_configuration</span><span class="p">,</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">goal_configuration</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span>
+            <span class="n">SETTLE_TIME</span><span class="p">,</span>
+        <span class="p">)</span>
 
 <div class="viewcode-block" id="CornellTech2.metrics">
 <a class="viewcode-back" href="../../../../../generated/productions/motion_planning/online/online.html#brom_drake.productions.motion_planning.online.cornell_tech2.CornellTech2.metrics">[docs]</a>
@@ -1200,7 +1207,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=e358f374"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=4720776d"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -38,6 +38,7 @@ Variables
 .. autodata:: brom_drake.stations.classical.arm_choice.ARM_SPECS
 .. autodata:: brom_drake.stations.classical.arm_choice.KINOVA_PI
 .. autodata:: brom_drake.stations.classical.arm_choice.TWO_PI
+.. autodata:: brom_drake.stations.classical.kinova_gen3.DEFAULT_GEN3_REFLECTED_INERTIA
 .. autodata:: brom_drake.stations.classical.trossen_widowx_ai.WIDOWX_AI_FINGERTIP_OFFSET
 .. autodata:: brom_drake.stations.classical.trossen_widowx_ai.WIDOWX_AI_URDF_PATH
 

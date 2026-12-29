@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../../genindex.html"><link rel="search" title="Search" href="../../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.motion_planning.algorithms.rrt.bidirectional_connect - brom_drake-py 1.3.4 documentation</title>
+        <title>brom_drake.motion_planning.algorithms.rrt.bidirectional_connect - brom_drake-py 1.3.5 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.3.4 documentation</div></a>
+      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.3.5 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.3.4 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.3.5 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -652,6 +652,15 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">BiRRTConnectSamplingProbabilities</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    A dataclass that defines the sampling probabilities for a bidirectional RRT planner.</span>
+
+<span class="sd">    :param sample_goal_tree: Probability that an iteration grows the goal tree.</span>
+<span class="sd">        Otherwise it grows the start tree.</span>
+<span class="sd">    :type sample_goal_tree: float</span>
+<span class="sd">    :param sample_opposite_tree: Probability that an iteration tries to join the</span>
+<span class="sd">        two trees, by extending from a random node of the tree being grown toward</span>
+<span class="sd">        the nearest node of the other tree. Otherwise it extends the tree toward</span>
+<span class="sd">        a random configuration within the joint limits.</span>
+<span class="sd">    :type sample_opposite_tree: float</span>
 <span class="sd">    """</span>
 
     <span class="n">sample_goal_tree</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.10</span>
@@ -665,6 +674,27 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">BidirectionalRRTConnectPlannerConfig</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    A dataclass that defines the configuration for a bidirectional RRT planner.</span>
+
+<span class="sd">    :param convergence_threshold: Currently not used by</span>
+<span class="sd">        ``BidirectionalRRTConnectPlanner``; changing it has no effect.</span>
+<span class="sd">    :type convergence_threshold: float</span>
+<span class="sd">    :param max_tree_nodes: Node budget shared by the start and goal trees. It is</span>
+<span class="sd">        checked between iterations, and one iteration can add many nodes, so the</span>
+<span class="sd">        final count may exceed it. It does not limit the number of iterations:</span>
+<span class="sd">        an iteration that adds no node (for example, because of a collision) uses</span>
+<span class="sd">        none of the budget, so planning may never return if neither tree can grow.</span>
+<span class="sd">    :type max_tree_nodes: int</span>
+<span class="sd">    :param probabilities: How often to grow the goal tree and to try joining the trees.</span>
+<span class="sd">    :type probabilities: ~brom_drake.motion_planning.algorithms.rrt.bidirectional_connect.BiRRTConnectSamplingProbabilities</span>
+<span class="sd">    :param random_seed: Seed for NumPy's global random generator. It is applied</span>
+<span class="sd">        when the planner is constructed, not at each call to ``plan``.</span>
+<span class="sd">    :type random_seed: int</span>
+<span class="sd">    :param steering_step_size: Largest Euclidean distance, in joint space, of one</span>
+<span class="sd">        step when extending a tree. Only the new configurations are checked for</span>
+<span class="sd">        collisions, not the motion between them.</span>
+<span class="sd">    :type steering_step_size: float</span>
+<span class="sd">    :param debug: If True, print progress messages while connecting nodes.</span>
+<span class="sd">    :type debug: bool</span>
 <span class="sd">    """</span>
 
     <span class="n">convergence_threshold</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-3</span>
@@ -1156,7 +1186,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=e358f374"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=4720776d"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>
