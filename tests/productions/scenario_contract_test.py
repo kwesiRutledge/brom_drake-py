@@ -147,6 +147,12 @@ class ScenarioContractTest(unittest.TestCase):
             "circle_period",
             "laps",
             "start_offset",
+            # CornerTracking1: the wrist's path, and the arm that follows it
+            "path_plane",
+            "speed_scale",
+            "corner_radius",
+            "payload_mass",
+            "friction_scale",
         }
         manipulated_object = {"path_to_object", "X_WorldObject"}
         simulation = {"time_step"}

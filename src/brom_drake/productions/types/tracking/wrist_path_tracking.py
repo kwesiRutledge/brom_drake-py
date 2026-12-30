@@ -165,6 +165,9 @@ class WristPathTrackingProduction(BaseProduction):
     #: compare those only between runs with the same settle_time.
     settle_time: float = 0.5
 
+    #: How often to record the wrist error (s)
+    monitor_period: float = 0.01
+
     #: What to change when the arm cannot reach some of the path, or touches something
     path_advice: str = "Move or shrink the path."
 
@@ -512,7 +515,11 @@ class WristPathTrackingProduction(BaseProduction):
             ExecutionMonitor(self.plant, self.arm)
         )
         self.wrist_error_monitor = builder.AddSystem(
-            WristErrorMonitor(station.controller_plant, self.arm_info.wrist_frame_name)
+            WristErrorMonitor(
+                station.controller_plant,
+                self.arm_info.wrist_frame_name,
+                period=self.monitor_period,
+            )
         )
         for monitor in [self.execution_monitor, self.wrist_error_monitor]:
             builder.Connect(

@@ -60,6 +60,10 @@ class ProductionID(Enum):
     #: the JointTrajectoryTracker role (the arm: Trossen WidowX AI or UFACTORY 850)
     kCircleCalibration1 = "CircleCalibration1"
 
+    #: Corner Tracking 1, a UFACTORY 850's wrist follows a rounded rectangle at process
+    #: speed, then holds still, driven by a performer of the JointTrajectoryTracker role
+    kCornerTracking1 = "CornerTracking1"
+
     #: Cornell Tech 2, CornellTech1's workcell with an obstacle, driven by an online
     #: motion planner and a joint trajectory tracker (two roles)
     kCornellTech2 = "CornellTech2"
