@@ -95,9 +95,13 @@ class KinovaGen3Station(ClassicalArmStation):
         for every joint or one per joint, set on the arm's actuators in both the
         simulated plant and the controller's plant. By default 0.1 kg m^2 per joint
         (``DEFAULT_GEN3_REFLECTED_INERTIA``, the armature of MuJoCo Menagerie's Gen3
-        model). Use 0 for none, as before brom_drake 1.3.5.
+        model). Use 0 (or None) for none, as before brom_drake 1.3.5.
 
         .. versionadded:: 1.3.5
+
+        .. versionchanged:: 1.3.6
+            Also takes effect with Drake 1.59 and older, where it was silently
+            left out.
 
     *Diagram*
 

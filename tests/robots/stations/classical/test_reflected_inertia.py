@@ -8,6 +8,7 @@ stations set it by default, and how the values are checked.
 import unittest
 
 import numpy as np
+from pydrake.all import MultibodyPlant
 
 from brom_drake.stations.classical import (
     KinovaGen3Station,
@@ -15,6 +16,7 @@ from brom_drake.stations.classical import (
     UF850Station,
     UR10eStation,
 )
+from brom_drake.stations.classical.classical_arm_station import set_reflected_inertia
 from brom_drake.stations.classical.kinova_gen3 import DEFAULT_GEN3_REFLECTED_INERTIA
 from brom_drake.stations.classical.uf850 import DEFAULT_UF850_REFLECTED_INERTIA
 
@@ -80,6 +82,13 @@ class ReflectedInertiaTest(unittest.TestCase):
             with self.subTest(reflected_inertia=bad):
                 with self.assertRaisesRegex(ValueError, "reflected_inertia"):
                     UF850Station(meshcat_port_number=None, reflected_inertia=bad)
+
+    def test_rejects_an_arm_without_actuators(self):
+        """Test that the inertia is never dropped without an error."""
+        plant = MultibodyPlant(1e-3)
+        arm = plant.AddModelInstance("no_motors")
+        with self.assertRaisesRegex(ValueError, "no_motors.*no actuators"):
+            set_reflected_inertia(plant, arm, 0.1)
 
 
 if __name__ == "__main__":

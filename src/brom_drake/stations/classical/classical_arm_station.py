@@ -66,7 +66,8 @@ def set_reflected_inertia(
 
     reflected_inertia: float or list of floats
         The reflected inertias (kg m^2): one value for every joint, or one per
-        joint, in the order that the arm's URDF lists them.
+        joint, in the order that the arm's URDF lists them (the order of the
+        station's joint ports too, for every bundled arm).
 
     *Returns*
 
@@ -76,7 +77,8 @@ def set_reflected_inertia(
     *Raises*
 
     ValueError
-        If a value is negative or not finite, or there are too few or too many.
+        If a value is negative or not finite, there are too few or too many, or the
+        arm has no actuators.
     """
     # Before the plant is finalized, Drake 1.59 and older return no actuators from
     # GetJointActuatorIndices(arm), and no Drake knows the joints' velocity_start().
@@ -85,6 +87,12 @@ def set_reflected_inertia(
     ]
     actuators = [a for a in actuators if a.model_instance() == arm]
     actuators.sort(key=lambda actuator: int(actuator.joint().index()))
+
+    if not actuators:
+        raise ValueError(
+            f'The model "{plant.GetModelInstanceName(arm)}" has no actuators to give '
+            "a reflected inertia to."
+        )
 
     values = np.asarray(reflected_inertia, dtype=float).reshape(-1)
     if values.size not in (1, len(actuators)) or not np.all(
@@ -159,8 +167,9 @@ class ClassicalArmStation(Diagram):
     - ``flange_frame_name``: the name of the arm's tool flange frame in its model.
     - ``arm_urdf_path()``: the path to the arm's URDF file.
 
-    An arm whose URDF has no motor inertia should also pass a ``reflected_inertia``
-    (see ``KinovaGen3Station`` and ``UF850Station``).
+    An arm whose URDF has no motor inertia can also pass a ``reflected_inertia``, as
+    ``KinovaGen3Station`` and ``UF850Station`` do (``UR10eStation`` and
+    ``TrossenWidowXAIStation`` do not yet).
     """
 
     #: Name given to the station diagram (and used as a prefix for its subsystems)
@@ -227,10 +236,11 @@ class ClassicalArmStation(Diagram):
         reflected_inertia: float or list of floats, optional
             The reflected inertia of each joint's motor and gearbox (kg m^2), one
             value for every joint or one per joint (in the order that the URDF
-            lists them), set on the arm's actuators in both the simulated plant and the controller plant. By default (None),
-            whatever the arm's URDF says (none, for the bundled models).
+            lists them), set on the arm's actuators in both the simulated plant and
+            the controller plant. By default (None), whatever the arm's URDF says
+            (none, for the bundled models).
 
-            .. versionadded:: 1.3.5
+            .. versionadded:: 1.3.6
         """
         if type(self) is ClassicalArmStation:
             raise TypeError(

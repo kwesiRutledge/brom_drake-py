@@ -58,7 +58,9 @@ class UF850Station(ClassicalArmStation):
       URDF has no motor inertia, so the wrist would be too light for the gains to move:
       with the arm bent, joints 4, 5 and 6 could stop 0.25, 0.85 and 4.7 rad off. The
       station therefore adds motor inertia (see ``reflected_inertia``), after which
-      each joint moved on its own stops within about 0.03 rad.
+      each joint moved on its own stops within about 0.03 rad. For the wrist joints
+      that error is roughly inversely proportional to this placeholder inertia, so
+      compare trackers with it, but do not read much into its size.
     - ``measured_ee_wrench`` subtracts only gravity, so it reports the torques that
       friction and damping cost as a wrench on the end effector: tens of newtons,
       from friction even when the arm is still and touches nothing.
@@ -95,7 +97,7 @@ class UF850Station(ClassicalArmStation):
         for every joint or one per joint, in both the simulated plant and the
         controller plant. By default 0.1 kg m^2 per joint
         (``DEFAULT_UF850_REFLECTED_INERTIA``), a placeholder until a value for this arm
-        is known. Use 0 for none, as in UFACTORY's URDF.
+        is known. Use 0 (or None) for none, as in UFACTORY's URDF.
 
     *Diagram*
 
