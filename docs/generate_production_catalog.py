@@ -330,7 +330,7 @@ def _catalog_index(infos: List[ProductionInfo]) -> str:
     no_arm = [i for i in infos if not i.arms]
     if no_arm:
         names = ", ".join(f":doc:`{i.name}`" for i in no_arm)
-        lines += [f"- No arm (a gripper alone, or a model you provide): {names}"]
+        lines += [f"- None of these (see the Hardware on each page): {names}"]
     lines.append("")
 
     lines += [

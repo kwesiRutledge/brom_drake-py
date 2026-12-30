@@ -1,11 +1,12 @@
 """
-A starter script for the CircleCalibration1 production (a Trossen WidowX AI's
-wrist follows a circle, driven by a joint trajectory tracker).
+A starter script for the CircleCalibration1 production (an arm's wrist follows a
+circle, driven by a joint trajectory tracker).
 
 It builds CircleCalibration1 without Meshcat, tracks the circle with brom_drake's
 default tracker (InverseDynamicsTracker) and prints the metrics. To test your own
 tracker, replace ``make_tracker`` below: it must return a performer of the
 JointTrajectoryTracker role (see brom_drake.all.kJointTrajectoryTracker).
+The arm is a Trossen WidowX AI; pass arm="ufactory_uf850" for a UFACTORY 850.
 Change the circle with CircleCalibration1's arguments (circle_radius,
 circle_center, circle_plane, circle_period, laps).
 """

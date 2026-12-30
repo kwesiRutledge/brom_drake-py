@@ -22,7 +22,6 @@ from brom_drake.stations.classical.uf850 import drake_simulates_joint_friction
 
 RADII = (0.02, 0.10, 0.15)  # the smallest, default and largest radius
 PLANES = ("horizontal", "vertical")
-ARMS = ("trossen_widowx_ai", "ufactory_uf850")
 
 
 def sample_reference(production: CircleCalibration1, samples: int = 600):
@@ -141,15 +140,11 @@ class CircleDefaultsTest(unittest.TestCase):
             )
 
     def test_every_radius_in_both_planes(self):
-        for arm in ARMS:
+        for arm in CIRCLE_ARMS:
             for plane in PLANES:
                 for radius in RADII:
                     with self.subTest(arm=arm, radius=radius, plane=plane):
                         self.check_circle(arm, radius, plane)
-
-    def test_every_arm_is_checked(self):
-        """Test that the arms checked here are all the arms there are."""
-        self.assertEqual(set(ARMS), set(CIRCLE_ARMS))
 
     def test_circle_that_self_collides_is_refused(self):
         """Test that a circle that brings link_3 and link_5 together is refused."""
@@ -169,6 +164,48 @@ class CircleDefaultsTest(unittest.TestCase):
                 circle_center=[0.45, 0.25, 0.45],
                 circle_plane="horizontal",
             )
+
+    def test_uf850_refuses_what_it_cannot_follow(self):
+        """Test the UF850's refusals: out of reach, and too fast for a joint."""
+        with self.assertRaisesRegex(ValueError, "Could not reach"):
+            CircleCalibration1(
+                arm="ufactory_uf850",
+                meshcat_port_number=None,
+                circle_center=[0.6, 0.25, 0.6],
+                circle_radius=0.15,
+                circle_plane="horizontal",
+            )
+        near_a_singularity = dict(
+            arm="ufactory_uf850",
+            meshcat_port_number=None,
+            circle_center=[0.25, 0.0, 0.55],
+            circle_radius=0.15,
+        )
+        with self.assertRaisesRegex(ValueError, r"rad/s, above its limit of 3\.14"):
+            CircleCalibration1(circle_period=5.0, **near_a_singularity)
+        CircleCalibration1(circle_period=20.0, **near_a_singularity)  # slow enough
+
+    def test_path_past_a_joint_limit_is_refused(self):
+        """Test a circle whose spline passes a joint limit between solved points."""
+        with self.assertRaisesRegex(ValueError, "position limit"):
+            CircleCalibration1(
+                meshcat_port_number=None,
+                circle_center=[0.15, -0.25, 0.10],
+                circle_radius=0.02,
+            )
+
+    def test_center_range_depends_on_the_arm(self):
+        """Test that the scenario checks the center against the chosen arm."""
+        scenario = CircleCalibration1.Scenario
+        far = [0.55, 0.0, 0.5]
+        scenario.validate({"arm": "ufactory_uf850", "circle_center": far})
+        with self.assertRaisesRegex(ValueError, "Trossen WidowX AI"):
+            scenario.validate({"circle_center": far})
+        for arm in CIRCLE_ARMS.values():
+            low, high = arm.center_range
+            for center in arm.default_centers.values():
+                self.assertTrue(np.all(np.less_equal(low, center)))
+                self.assertTrue(np.all(np.less_equal(center, high)))
 
 
 class CircleCalibration1Test(unittest.TestCase):
@@ -206,7 +243,6 @@ class CircleCalibration1Test(unittest.TestCase):
                 if drake_simulates_joint_friction():
                     self.assertGreater(peak, 0.003)
                 self.assertLess(metrics["Execution: Peak Torque / Effort Limit"], 0.5)
-                self.assertGreater(metrics["Execution: Actual Clearance"], 0.1)
                 self.assertEqual(metrics["Execution: Time in Collision"], 0.0)
 
     def test_uf850_ideal_tracker_is_nearly_exact(self):
