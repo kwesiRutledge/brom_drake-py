@@ -627,6 +627,32 @@ class PositionCommandsTest(unittest.TestCase):
                         metrics["Execution: Peak Torque / Effort Limit"], 1.0
                     )
 
+    def test_softest_servo_with_the_heaviest_payload(self):
+        """Test the weakest gains of the scenario: far off, but touching nothing."""
+        fields = {f.name: spec for f, spec in CornerTracking1.Scenario.param_fields()}
+        for plane in PLANES:
+            with self.subTest(plane=plane):
+                _, _, metrics = self.run_with(
+                    PositionCommandTracker,
+                    path_plane=plane,
+                    payload_mass=5.0,
+                    friction_scale=0.0,
+                    servo_position_gain=fields["servo_position_gain"].min,
+                )
+                self.assertEqual(metrics["Execution: Time in Collision"], 0.0)
+                self.assertLess(metrics["Corner: Peak Contour Error"], 0.1)
+
+    def test_strong_servo_far_from_the_path(self):
+        """Test that a start in a lighter pose warns, but runs."""
+        fields = {f.name: spec for f, spec in CornerTracking1.Scenario.param_fields()}
+        with self.assertWarnsRegex(UserWarning, "where the arm starts"):
+            _, _, metrics = self.run_with(
+                PositionCommandTracker,
+                start_offset=0.5,
+                servo_position_gain=fields["servo_position_gain"].max,
+            )
+        self.assertLess(metrics["Corner: Residual Motion"], 0.01)
+
     def test_softer_servo_at_a_longer_time_step(self):
         """Test that the scenario's damping is what is checked, not the default's."""
         with self.assertRaisesRegex(ValueError, "unstable at a time step of 0.004"):

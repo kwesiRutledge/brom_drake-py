@@ -143,8 +143,8 @@ class JointTrajectoryTable:
         *Raises*
 
         ValueError
-            If a needed column is missing or repeated, the joints are not numbered 1, 2,
-            3 and so on, or a needed value is not a number.
+            If a needed column is missing, repeated or in another unit, the joints are
+            not numbered 1, 2, 3 and so on, or a needed value is not a number.
         """
         with open(path, newline="", encoding="utf-8-sig") as file:
             rows = [
@@ -173,17 +173,27 @@ class JointTrajectoryTable:
         fields, joints = {"times": column("time_s")}, None
         for kind, unit in _KINDS:
             pattern = re.compile(rf"{kind}_(\d+)_{unit}")
-            found = sorted({int(m[1]) for m in map(pattern.fullmatch, names) if m})
+            found = [(int(m[1]), m[0]) for m in map(pattern.fullmatch, names) if m]
+            matched = {name for _, name in found}
+            similar = [
+                n for n in names if n.startswith(f"{kind}_") and n not in matched
+            ]
+            if similar:
+                raise ValueError(
+                    f"{path} has the column {similar[0]}; {kind} columns must be named "
+                    f"like {kind}_1_{unit}."
+                )
             if not found:
                 continue
-            joints = joints or list(range(1, max(found) + 1))
-            if found != joints:
+            numbers = sorted(number for number, _ in found)
+            joints = joints or list(range(1, max(numbers) + 1))
+            if numbers != joints:
                 raise ValueError(
-                    f"{path} has {kind} columns for the joints {found}; it needs "
+                    f"{path} has {kind} columns for the joints {numbers}; it needs "
                     f"{joints}."
                 )
             fields[_plural(kind)] = np.column_stack(
-                [column(f"{kind}_{j}_{unit}") for j in joints]
+                [column(name) for _, name in sorted(found)]
             )
         return cls(**fields)
 

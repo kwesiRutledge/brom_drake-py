@@ -4,6 +4,7 @@ Description:
     sent joint positions, and it decides the torques.
 """
 
+import warnings
 from typing import Optional, Union
 
 import numpy as np
@@ -41,12 +42,13 @@ class JointServo(LeafSystem):
 
     limited to the actuators' effort limits. g(q) is the gravity torque of the model in
     ``plant``, which is all the servo knows about the arm. So it is imperfect on
-    purpose: it trails a moving command (see :py:attr:`lag`), stops short when a joint has friction, and sags under a payload that is not in its model.
+    purpose: it trails a moving command (see :py:attr:`lag`), stops short when a joint
+    has friction, and sags under a payload that is not in its model.
 
     The default gains are placeholders, not those of any real robot.
 
     The torque is computed once per time step, so strong gains on a light joint make the
-    simulation unstable. The servo refuses to start in a pose where they would (see
+    simulation unstable. The servo refuses such gains (see
     :py:meth:`check_stability`). ::
 
                                          --------------
@@ -110,6 +112,12 @@ class JointServo(LeafSystem):
                     "from; please give one."
                 )
             position_gain = self.effort_limits / FULL_TORQUE_ERROR
+        self.joint_damping = np.zeros(n)
+        for index in plant.GetJointIndices():
+            joint = plant.get_joint(index)
+            if joint.num_velocities() == 1:
+                self.joint_damping[joint.velocity_start()] = joint.default_damping()
+        self._path_is_checked = False
         self._damping_is_given = False
         self.configure(position_gain, damping, hold_time)
 
@@ -143,11 +151,16 @@ class JointServo(LeafSystem):
         *Raises*
 
         ValueError
-            If a value is negative or not finite, or there are too few or too many.
+            If a value is negative or not finite, a position gain or the hold time is
+            0, or there are too few or too many values.
         """
         if position_gain is None:
             position_gain = self.position_gain
         position_gain = self._one_per_joint("position_gain", position_gain)
+        if np.any(position_gain == 0):
+            raise ValueError(
+                f"position_gain must be positive; received {position_gain}."
+            )
         damping_is_given = damping is not None or self._damping_is_given
         if damping is None:
             damping = self.damping if damping_is_given else DEFAULT_LAG * position_gain
@@ -176,14 +189,23 @@ class JointServo(LeafSystem):
         """
         *Description*
 
-        About how long each joint trails a command that moves at constant speed (s):
-        damping / position_gain, plus half the hold time (a held command is that old on
-        average), plus one time step (to act on it). Joint friction and damping in the
-        simulated arm add to it.
+        About how long each joint trails a command that moves at constant speed (s): the
+        servo's damping and the joint's own, over the position gain, plus how old the
+        held command is on average. Joint friction in the simulated arm adds to it.
         """
-        with np.errstate(divide="ignore", invalid="ignore"):
-            ratio = np.where(self.damping > 0, self.damping / self.position_gain, 0.0)
-        return ratio + 0.5 * self.hold_time + self.plant.time_step()
+        time_step = self.plant.time_step()
+        age = 0.5 * (max(self.hold_time, time_step) + time_step)
+        return (self.damping + self.joint_damping) / self.position_gain + age
+
+    def check_path(self, positions: np.ndarray):
+        """
+        *Description*
+
+        Checks the gains along a whole path (see :py:meth:`check_stability`). After
+        that, a start in a pose where they are too strong only warns.
+        """
+        self.check_stability(positions)
+        self._path_is_checked = True
 
     def check_stability(self, configurations: np.ndarray):
         """
@@ -229,7 +251,13 @@ class JointServo(LeafSystem):
 
     def _read_first_command(self, context: Context, state: DiscreteValues):
         # (The simulation may start at any time, and in any pose)
-        self.check_stability(self.position_port.Eval(context))
+        try:
+            self.check_stability(self.position_port.Eval(context))
+        except ValueError as error:
+            if not self._path_is_checked:
+                raise
+            # The arm soon leaves this pose for a path along which the gains are fine
+            warnings.warn(f"In the pose where the arm starts: {error}", stacklevel=2)
         self._read_command(context, state)
         return EventStatus.Succeeded()
 

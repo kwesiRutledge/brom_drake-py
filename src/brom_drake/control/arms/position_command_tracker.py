@@ -26,6 +26,9 @@ from brom_drake.control.arms.joint_trajectory_table import JointTrajectoryTable
 #: another trajectory (rad)
 SUSPICIOUS_DISTANCE = 0.3
 
+#: Commands that end this far from the desired end probably stop too early (rad)
+SUSPICIOUS_END = 0.1
+
 #: Turns the desired trajectory into the positions to command, given the servo that
 #: will follow them
 CommandShaper = Callable[[JointTrajectoryTable, JointServo], JointTrajectoryTable]
@@ -193,7 +196,7 @@ class PositionCommandTracker(Diagram):
         """
         desired = JointTrajectoryTable.from_reference(reference, self.servo.hold_time)
         every = max(1, len(desired.times) // 100)
-        self.servo.check_stability(desired.positions[::every])
+        self.servo.check_path(desired.positions[::every])
         if self.shaper is not None:
             commands = self.shaper(desired, self.servo)
             self._check_commands(commands)
@@ -203,11 +206,21 @@ class PositionCommandTracker(Diagram):
                 [self.source.table.position_at(t) for t in desired.times]
             )
             distance = np.max(np.abs(commanded - desired.positions))
+            end = np.max(
+                np.abs(self.source.table.positions[-1] - desired.positions[-1])
+            )
             if distance > SUSPICIOUS_DISTANCE:
                 warnings.warn(
                     f"The commands are up to {distance:.2f} rad from the desired "
-                    "positions. Were they computed for this trajectory, at this speed, "
-                    "and in radians?",
+                    "positions at the same moment. Were they computed for this "
+                    "trajectory, at this speed, and in radians? (If they are late on "
+                    "purpose, ignore this.)",
+                    stacklevel=2,
+                )
+            elif end > SUSPICIOUS_END:
+                warnings.warn(
+                    f"The commands end {end:.2f} rad from where the desired trajectory "
+                    "ends. Do they stop too early?",
                     stacklevel=2,
                 )
 

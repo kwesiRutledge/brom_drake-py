@@ -19,7 +19,9 @@ from pydrake.all import (
     DiscreteTimeDelay,
     LeafSystem,
     LogVectorOutput,
+    PiecewisePolynomial,
     Simulator,
+    TrajectorySource,
 )
 
 from brom_drake.all import (
@@ -40,6 +42,29 @@ def uf850_plant(**kwargs):
     station = UF850Station(meshcat_port_number=None, time_step=1e-3, **kwargs)
     station.Finalize()
     return station.controller_plant
+
+
+def frictionless_station():
+    """A UF850 with a torque input and no dry friction."""
+    station = UF850Station(
+        meshcat_port_number=None, time_step=1e-3, use_built_in_arm_controller=False
+    )
+    for index in station.plant.GetJointIndices(station.arm):
+        joint = station.plant.get_joint(index)
+        if joint.num_velocities() == 1 and hasattr(joint, "set_default_dry_friction"):
+            joint.set_default_dry_friction(0.0)
+    station.Finalize()
+    return station
+
+
+def connect_servo(builder, station, servo):
+    """Connects everything but the servo's command."""
+    for name, port in [
+        ("measured_arm_position", servo.position_port),
+        ("measured_arm_velocity", servo.velocity_port),
+    ]:
+        builder.Connect(station.GetOutputPort(name), port)
+    builder.Connect(servo.get_output_port(), station.GetInputPort("applied_arm_torque"))
 
 
 class Ramp(LeafSystem):
@@ -135,7 +160,19 @@ class JointTrajectoryTableTest(unittest.TestCase):
                 ),
                 (
                     "time_s,position_1_rad,position_1_rad\n0,1,2\n",
-                    "more than one column position_1_rad",
+                    r"joints \[1, 1\]; it needs \[1\]",
+                ),
+                (
+                    "time_s,position_1_rad,position_01_rad\n0,1,2\n",
+                    r"joints \[1, 1\]; it needs \[1\]",
+                ),
+                (
+                    "time_s,position_1_rad,position_2_deg\n0,1,2\n",
+                    "must be named like position_1_rad",
+                ),
+                (
+                    "time_s,time_s,position_1_rad\n0,0,1\n",
+                    "more than one column time_s",
                 ),
             ]:
                 path.write_text(text)
@@ -243,6 +280,7 @@ class JointServoTest(unittest.TestCase):
         plant = uf850_plant()
         for bad, message in [
             (dict(position_gain=-1.0), "position_gain must be"),
+            (dict(position_gain=0.0), "position_gain must be positive"),
             (dict(position_gain=[1.0, 2.0]), "position_gain must be"),
             (dict(damping=np.nan), "damping must be"),
             (dict(hold_time=0.0), "hold_time must be positive"),
@@ -280,16 +318,7 @@ class JointServoTest(unittest.TestCase):
 
     def swing(self, damping, q0):
         """The arm's largest late joint speed, held at q0 by a servo, frictionless."""
-        station = UF850Station(
-            meshcat_port_number=None, time_step=1e-3, use_built_in_arm_controller=False
-        )
-        for joint_index in station.plant.GetJointIndices(station.arm):
-            joint = station.plant.get_joint(joint_index)
-            if joint.num_velocities() == 1 and hasattr(
-                joint, "set_default_dry_friction"
-            ):
-                joint.set_default_dry_friction(0.0)
-        station.Finalize()
+        station = frictionless_station()
         builder = DiagramBuilder()
         builder.AddSystem(station)
         servo = builder.AddSystem(
@@ -297,14 +326,7 @@ class JointServoTest(unittest.TestCase):
         )
         command = builder.AddSystem(ConstantVectorSource(q0 + 0.01))
         builder.Connect(command.get_output_port(), servo.command_port)
-        for name, port in [
-            ("measured_arm_position", servo.position_port),
-            ("measured_arm_velocity", servo.velocity_port),
-        ]:
-            builder.Connect(station.GetOutputPort(name), port)
-        builder.Connect(
-            servo.get_output_port(), station.GetInputPort("applied_arm_torque")
-        )
+        connect_servo(builder, station, servo)
         simulator = Simulator(builder.Build())
         root = simulator.get_mutable_context()
         context = station.plant.GetMyMutableContextFromRoot(root)
@@ -344,12 +366,51 @@ class JointServoTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unstable"):  # when it starts
             self.torque(servo, Q, Q, np.zeros(6))
 
-    def test_lag(self):
-        """Test the documented lag."""
-        servo = JointServo(uf850_plant(), hold_time=0.01)
-        np.testing.assert_allclose(servo.lag, 0.05 + 0.005 + 0.001)
-        servo.configure(position_gain=0.0, damping=0.0)
-        np.testing.assert_allclose(servo.lag, 0.006)
+    def test_lag_matches_a_simulation(self):
+        """Test the documented lag against joint1 turning at 0.5 rad/s, frictionless."""
+        for settings in [
+            {},
+            dict(hold_time=0.02),
+            dict(position_gain=2000.0, damping=50.0, hold_time=0.001),
+        ]:
+            with self.subTest(**settings):
+                station = frictionless_station()
+                builder = DiagramBuilder()
+                builder.AddSystem(station)
+                servo = builder.AddSystem(
+                    JointServo(station.controller_plant, **settings)
+                )
+                # A joint1-only ramp: Q, plus 0.5 t on joint1
+                ramp = builder.AddSystem(
+                    TrajectorySource(
+                        PiecewisePolynomial.FirstOrderHold(
+                            [0.0, 2.0], np.column_stack([Q, Q + np.eye(6)[0]])
+                        )
+                    )
+                )
+                builder.Connect(ramp.get_output_port(), servo.command_port)
+                connect_servo(builder, station, servo)
+                simulator = Simulator(builder.Build())
+                root = simulator.get_mutable_context()
+                context = station.plant.GetMyMutableContextFromRoot(root)
+                station.plant.SetPositions(context, station.arm, Q)
+                simulator.AdvanceTo(1.0)
+                lags = []
+                for _ in range(40):  # over whole holds
+                    simulator.AdvanceTo(root.get_time() + 0.001)
+                    q1 = station.plant.GetPositions(context, station.arm)[0]
+                    lags.append(root.get_time() - (q1 - Q[0]) / 0.5)
+                self.assertAlmostEqual(np.mean(lags), servo.lag[0], delta=6e-4)
+
+    def test_start_in_a_pose_that_is_too_light(self):
+        """Test that it is an error, or a warning once the path has been checked."""
+        servo = JointServo(uf850_plant(reflected_inertia=0.0))
+        with self.assertRaisesRegex(ValueError, "unstable"):
+            self.torque(servo, Q, Q, np.zeros(6))
+        servo = JointServo(uf850_plant(reflected_inertia=0.0))
+        servo._path_is_checked = True
+        with self.assertWarnsRegex(UserWarning, "where the arm starts.*unstable"):
+            self.torque(servo, Q, Q, np.zeros(6))
 
 
 class PositionCommandTrackerTest(unittest.TestCase):

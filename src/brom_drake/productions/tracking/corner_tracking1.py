@@ -199,9 +199,11 @@ class CornerTracking1(WristPathTrackingProduction):
         *Description*
 
         The path, its speed, and how the simulated arm differs from the tracker's
-        model of it. The arm can follow the path everywhere in these ranges. The
-        strongest servo gains need the suggested ``time_step`` (1 ms) or a shorter one;
-        a servo that would be unstable is refused when the production is built.
+        model of it. The arm can follow the path everywhere in these ranges,
+        but how well it does is up to the tracker: a soft servo misses it by centimeters.
+        Strong servo gains need the suggested ``time_step`` (1 ms) or a shorter one. A
+        servo that would be unstable along the path is refused when the production is
+        built; at 4 ms, that includes the default one.
         """
 
         path_plane: str = param(
@@ -261,7 +263,12 @@ class CornerTracking1(WristPathTrackingProduction):
             subject="robot",
         )
         servo_position_gain: list = param(
-            VectorParam(6, (50.0,) * 6, (2e4, 2e4, 1e4, 3e3, 2e3, 2e3), "N m/rad"),
+            VectorParam(
+                6,
+                (1000, 1000, 600, 300, 100, 100),
+                (2e4, 2e4, 1e4, 3e3, 2e3, 2e3),
+                "N m/rad",
+            ),
             description=(
                 "The position gain of each joint of the arm's own servo, for trackers "
                 "that send it position commands. None keeps the tracker's own (by "

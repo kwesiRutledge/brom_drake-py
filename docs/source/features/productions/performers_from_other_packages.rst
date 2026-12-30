@@ -155,8 +155,8 @@ The commands can also come from a program that runs elsewhere, through CSV files
     )
 
 The files have a header row (``time_s``, ``position_1_rad``, ``position_2_rad``, ...).
-Commands may also have velocities and accelerations, which the servo does not use. The arm is scored against
-the desired trajectory, not against the commands.
+Commands may also have velocities and accelerations, which the servo does not use. The
+arm is scored against the desired trajectory, not against the commands.
 
 How long to simulate
 --------------------
