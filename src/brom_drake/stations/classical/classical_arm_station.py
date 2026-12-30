@@ -19,7 +19,7 @@ from pydrake.systems.framework import Diagram, DiagramBuilder
 from pydrake.systems.primitives import Demultiplexer
 from importlib import resources as impresources
 from pathlib import Path
-from typing import Dict, Optional, Tuple
+from typing import Dict, Optional, Sequence, Tuple, Union
 
 # Local imports
 from brom_drake.directories import get_brom_dir
@@ -43,6 +43,63 @@ def _file_stamp(path: Path) -> Optional[Tuple[int, int]]:
     if stat.st_size == 0:
         return None
     return (stat.st_size, stat.st_mtime_ns)
+
+
+def set_reflected_inertia(
+    plant: MultibodyPlant,
+    arm: ModelInstanceIndex,
+    reflected_inertia: Union[float, Sequence[float]],
+) -> np.ndarray:
+    """
+    *Description*
+
+    Sets the reflected inertia of each of the arm's actuators, as rotor inertia with
+    a gear ratio of 1.
+
+    *Parameters*
+
+    plant: MultibodyPlant
+        The plant, before it is finalized.
+
+    arm: ModelInstanceIndex
+        The arm in ``plant``.
+
+    reflected_inertia: float or list of floats
+        The reflected inertias (kg m^2): one value for every joint, or one per
+        joint, in the order that the arm's URDF lists them.
+
+    *Returns*
+
+    values: np.ndarray
+        The reflected inertia of each joint.
+
+    *Raises*
+
+    ValueError
+        If a value is negative or not finite, or there are too few or too many.
+    """
+    # Before the plant is finalized, Drake 1.59 and older return no actuators from
+    # GetJointActuatorIndices(arm), and no Drake knows the joints' velocity_start().
+    actuators = [
+        plant.get_joint_actuator(index) for index in plant.GetJointActuatorIndices()
+    ]
+    actuators = [a for a in actuators if a.model_instance() == arm]
+    actuators.sort(key=lambda actuator: int(actuator.joint().index()))
+
+    values = np.asarray(reflected_inertia, dtype=float).reshape(-1)
+    if values.size not in (1, len(actuators)) or not np.all(
+        np.isfinite(values) & (values >= 0)
+    ):
+        raise ValueError(
+            f"reflected_inertia must be one non-negative value or {len(actuators)} "
+            f"(one per joint); received {reflected_inertia}."
+        )
+    values = np.broadcast_to(values, (len(actuators),)).copy()
+
+    for actuator, inertia in zip(actuators, values):
+        actuator.set_default_gear_ratio(1.0)
+        actuator.set_default_rotor_inertia(float(inertia))
+    return values
 
 
 class ClassicalArmStation(Diagram):
@@ -101,6 +158,9 @@ class ClassicalArmStation(Diagram):
       (e.g., ``ur10e`` gives ``ur10e_arm_position_measured``).
     - ``flange_frame_name``: the name of the arm's tool flange frame in its model.
     - ``arm_urdf_path()``: the path to the arm's URDF file.
+
+    An arm whose URDF has no motor inertia should also pass a ``reflected_inertia``
+    (see ``KinovaGen3Station`` and ``UF850Station``).
     """
 
     #: Name given to the station diagram (and used as a prefix for its subsystems)
@@ -125,6 +185,7 @@ class ClassicalArmStation(Diagram):
         model_gripper_in_controller: bool = True,
         X_WorldBase: Optional[RigidTransform] = None,
         use_built_in_arm_controller: bool = True,
+        reflected_inertia: Optional[Union[float, Sequence[float]]] = None,
     ):
         """
         *Description*
@@ -162,6 +223,14 @@ class ClassicalArmStation(Diagram):
             ``measured_arm_position`` and ``measured_arm_velocity``, so a
             performer of ``kJointTrajectoryTracker`` can control the arm. It then
             has no ``desired_joint_positions`` input.
+
+        reflected_inertia: float or list of floats, optional
+            The reflected inertia of each joint's motor and gearbox (kg m^2), one
+            value for every joint or one per joint (in the order that the URDF
+            lists them), set on the arm's actuators in both the simulated plant and the controller plant. By default (None),
+            whatever the arm's URDF says (none, for the bundled models).
+
+            .. versionadded:: 1.3.5
         """
         if type(self) is ClassicalArmStation:
             raise TypeError(
@@ -174,6 +243,7 @@ class ClassicalArmStation(Diagram):
         self.time_step = time_step
         self.model_gripper_in_controller = model_gripper_in_controller
         self.use_built_in_arm_controller = use_built_in_arm_controller
+        self.reflected_inertia = reflected_inertia
         self.controller = None
         self.X_WorldBase = (
             RigidTransform() if X_WorldBase is None else RigidTransform(X_WorldBase)
@@ -260,6 +330,12 @@ class ClassicalArmStation(Diagram):
 
         # Add the arm to the provided plant
         arm = Parser(plant=plant).AddModels(arm_urdf_path)[0]
+
+        # Give its motors their inertia
+        if self.reflected_inertia is not None:
+            self.reflected_inertia = set_reflected_inertia(
+                plant, arm, self.reflected_inertia
+            )
 
         # Fix the base of the arm to the world
         plant.WeldFrames(

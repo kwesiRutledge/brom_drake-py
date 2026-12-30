@@ -43,7 +43,8 @@ loaded (as `UF850Station` does).
 - The **velocity limit** is 3.14 rad/s for every joint. Drake stores it but does not
   enforce it in simulation (it does enforce the effort limits, without a warning).
   UFACTORY's MoveIt configuration plans with less: 2.14 rad/s and 10 rad/s^2.
-- The URDF has **no motor (rotor) inertia**.
+- The URDF has **no motor (rotor) inertia**. `UF850Station` adds a placeholder of
+  0.1 kg·m² per joint, the value brom_drake uses for the Kinova Gen3.
 
 `UF850Station` also turns off contact between `link4` and `link6`: Drake collides the
 convex hulls of the meshes, and those two overlap near joint5's limits although the
