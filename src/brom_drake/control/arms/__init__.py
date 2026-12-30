@@ -8,6 +8,7 @@ from .ideal_tracker import IdealTracker
 from .joint_servo import JointServo
 from .joint_trajectory_table import JointTrajectoryTable
 from .position_command_tracker import CommandShaper, PositionCommandTracker
+from .inverse_servo_shaper import InverseServoShaper
 from .cartesian_arm_controller import CartesianArmController
 
 __all__ = [
@@ -20,6 +21,7 @@ __all__ = [
     "IdealTracker",
     "CartesianArmController",
     "CommandShaper",
+    "InverseServoShaper",
     "JointServo",
     "JointTrajectoryTable",
     "PositionCommandTracker",

@@ -25,6 +25,7 @@ from pydrake.all import (
 )
 
 from brom_drake.all import (
+    InverseServoShaper,
     JointServo,
     JointTrajectoryTable,
     PositionCommandTracker,
@@ -487,6 +488,96 @@ class PositionCommandTrackerTest(unittest.TestCase):
             self.assertEqual(
                 any("in radians?" in str(w.message) for w in caught), warns
             )
+
+
+class InverseServoShaperTest(unittest.TestCase):
+    def setUp(self):
+        self.plant = uf850_plant()
+        self.servo = JointServo(self.plant, hold_time=0.001)
+
+    def trajectory(self, q, v, a, n=5):
+        rows = [np.tile(row, (n, 1)) for row in (q, v, a)]
+        return JointTrajectoryTable(0.001 * np.arange(n), *rows)
+
+    def test_servo_applies_the_torque_of_the_motion(self):
+        """Test the commands against the arm's equations of motion."""
+        v = np.array([0.5, -0.4, 0.3, 0.6, -0.5, 0.2])
+        a = np.array([1.0, 2.0, -1.5, 0.5, -3.0, 2.0])
+        friction = np.array([3.0, 2.0, 2.0, 1.0, 1.0, 0.5])
+        commands = InverseServoShaper(friction)(self.trajectory(Q, v, a), self.servo)
+        context = self.plant.CreateDefaultContext()
+        self.plant.SetPositions(context, Q)
+        self.plant.SetVelocities(context, v)
+        expected = (
+            self.plant.CalcMassMatrix(context) @ a
+            + self.plant.CalcBiasTerm(context)
+            + self.servo.joint_damping * v
+            + friction * np.sign(v)
+        )
+        applied = (
+            self.servo.position_gain * (commands.positions[0] - Q)
+            - self.servo.damping * v
+        )
+        np.testing.assert_allclose(applied, expected, atol=1e-6)
+
+    def test_friction(self):
+        """Test the model's friction by default, and none for a joint at rest."""
+        v = np.array([0.5, 0.0, 0.0, 0.0, 0.0, -0.5])
+        moving = self.trajectory(Q, v, np.zeros(6))
+        default, none = [
+            InverseServoShaper(friction)(moving, self.servo).positions[0]
+            for friction in (None, 0.0)
+        ]
+        joints = [
+            self.plant.get_joint(i)
+            for i in self.plant.GetJointIndices()
+            if self.plant.get_joint(i).num_velocities() == 1
+        ]
+        friction = np.array(
+            [getattr(j, "default_dry_friction", lambda: 0.0)() for j in joints]
+        )
+        np.testing.assert_allclose(
+            self.servo.position_gain * (default - none),
+            friction * np.sign(v),
+            atol=1e-9,
+        )
+
+    def test_commands_are_taken_ahead_of_time(self):
+        """Test that they make up for how long the servo holds each one."""
+        servo = JointServo(self.plant, damping=0.0, hold_time=0.01)
+        reference = SimpleNamespace(
+            duration=0.5,
+            evaluate=lambda t: (Q + 0.1 * min(t, 0.5), np.zeros(6), np.zeros(6)),
+        )
+        desired = JointTrajectoryTable.from_reference(reference, 0.01)
+        commands = InverseServoShaper(0.0)(desired, servo)
+        early = commands.positions - desired.positions
+        np.testing.assert_allclose(early[:-1], 0.1 * 0.0055, atol=1e-9)
+        np.testing.assert_allclose(early[-1], 0.0, atol=1e-9)
+
+    def test_bad_values(self):
+        for kwargs, message in [
+            (dict(friction=-1.0), "friction must be"),
+            (dict(friction=np.nan), "friction must be"),
+            (dict(friction_speed=0.0), "friction_speed must be positive"),
+        ]:
+            with self.subTest(**kwargs), self.assertRaisesRegex(ValueError, message):
+                InverseServoShaper(**kwargs)
+        trajectory = self.trajectory(Q, Q, Q)
+        with self.assertRaisesRegex(ValueError, "2 values, but the arm has 6"):
+            InverseServoShaper([1.0, 2.0])(trajectory, self.servo)
+        positions = JointTrajectoryTable(trajectory.times, trajectory.positions)
+        with self.assertRaisesRegex(ValueError, "needs a trajectory with velocities"):
+            InverseServoShaper()(positions, self.servo)
+
+    def test_is_discovered(self):
+        factory = load_performer_factory(
+            kJointTrajectoryTracker, "shaped_position_command"
+        )
+        tracker = factory(self.plant, friction=1.0, hold_time=0.002)
+        self.assertIsInstance(tracker, PositionCommandTracker)
+        np.testing.assert_allclose(tracker.shaper.friction, 1.0)
+        self.assertEqual(tracker.servo.hold_time, 0.002)
 
 
 if __name__ == "__main__":
