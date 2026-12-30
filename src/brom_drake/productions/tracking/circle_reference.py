@@ -10,13 +10,13 @@ from enum import Enum
 from typing import Optional
 
 import numpy as np
-from pydrake.math import RigidTransform
 from pydrake.multibody.inverse_kinematics import InverseKinematics
 from pydrake.multibody.plant import MultibodyPlant
 from pydrake.multibody.tree import Frame
 from pydrake.solvers import Solve
-from pydrake.systems.framework import BasicVector, Context, LeafSystem
 from pydrake.trajectories import PiecewisePolynomial
+
+from brom_drake.productions.types.tracking.path_reference import PathReference
 
 
 class CirclePlane(str, Enum):
@@ -213,7 +213,7 @@ def solve_circle_ik(
     )
 
 
-class CircleReference(LeafSystem):
+class CircleReference(PathReference):
     """
     *Description*
 
@@ -225,35 +225,10 @@ class CircleReference(LeafSystem):
     """
 
     def __init__(self, circle: CircleSpec, joints_over_angle: PiecewisePolynomial):
-        LeafSystem.__init__(self)
+        super().__init__(
+            joints_over_path=joints_over_angle,
+            parameter=circle.angle,
+            duration=circle.duration,
+            period=2.0 * np.pi,
+        )
         self.circle = circle
-        self.q_of_angle = joints_over_angle
-        self.dq_of_angle = joints_over_angle.derivative(1)
-        self.ddq_of_angle = joints_over_angle.derivative(2)
-        n = joints_over_angle.rows()
-        for name, calc in [
-            ("desired_joint_positions", self.calc_positions),
-            ("desired_joint_velocities", self.calc_velocities),
-            ("desired_joint_accelerations", self.calc_accelerations),
-        ]:
-            self.DeclareVectorOutputPort(
-                name, BasicVector(n), calc, {self.time_ticket()}
-            )
-
-    def evaluate(self, t: float):
-        """The desired joint positions, velocities and accelerations at time t."""
-        angle, speed, acceleration = self.circle.angle(t)
-        lap_angle = np.mod(angle, 2.0 * np.pi)
-        q = self.q_of_angle.value(lap_angle).ravel()
-        dq_da = self.dq_of_angle.value(lap_angle).ravel()
-        ddq_da = self.ddq_of_angle.value(lap_angle).ravel()
-        return q, dq_da * speed, ddq_da * speed**2 + dq_da * acceleration
-
-    def calc_positions(self, context: Context, output: BasicVector):
-        output.SetFromVector(self.evaluate(context.get_time())[0])
-
-    def calc_velocities(self, context: Context, output: BasicVector):
-        output.SetFromVector(self.evaluate(context.get_time())[1])
-
-    def calc_accelerations(self, context: Context, output: BasicVector):
-        output.SetFromVector(self.evaluate(context.get_time())[2])
