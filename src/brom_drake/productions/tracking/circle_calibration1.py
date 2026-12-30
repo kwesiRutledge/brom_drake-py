@@ -2,8 +2,8 @@
 Description:
     CircleCalibration1: an arm's wrist follows a circle, driven by a performer of
     the JointTrajectoryTracker role, so that trackers can be compared on the same
-    motion. Starts with the Trossen WidowX AI; the arm is a setting, so others
-    (such as the Neura Lara 5) can be added with their own circle defaults.
+    motion. The arm is a setting: the Trossen WidowX AI (the default) or the
+    UFACTORY 850. Others can be added with their own circle defaults.
 
 Usage: ::
 
@@ -65,6 +65,7 @@ from brom_drake.productions.types.base.scenario import (
 from brom_drake.stations.classical.classical_arm_station import ClassicalArmStation
 from brom_drake.systems.video.camera_spec import CameraSpec
 from brom_drake.stations.classical.trossen_widowx_ai import TrossenWidowXAIStation
+from brom_drake.stations.classical.uf850 import UF850Station
 from brom_drake.watchers.diagram_watcher import DiagramWatcherOptions
 
 
@@ -118,7 +119,7 @@ CIRCLE_ARMS: Dict[str, CircleArm] = {
         ),
         wrist_frame_name="link_6",
         tool_axis_in_wrist=(1.0, 0.0, 0.0),
-        # Checked at radii of 2, 10 and 15 cm (see the tests)
+        # Checked at radii of 2, 10 and 15 cm (see the tests), as are the UF850's
         default_centers={
             "horizontal": (0.30, 0.0, 0.20),
             "vertical": (0.35, 0.0, 0.30),
@@ -128,6 +129,25 @@ CIRCLE_ARMS: Dict[str, CircleArm] = {
         name="the Trossen WidowX AI",
         # From the Phase 4 time-step sweep: the default tracker's error does not
         # change from 0.1 to 2 ms on this arm.
+        time_step=1e-3,
+    ),
+    "ufactory_uf850": CircleArm(
+        make_station=lambda time_step, port: UF850Station(
+            time_step=time_step,
+            meshcat_port_number=port,
+            use_built_in_arm_controller=False,
+        ),
+        wrist_frame_name="link6",
+        tool_axis_in_wrist=(0.0, 0.0, 1.0),
+        default_centers={
+            "horizontal": (0.45, 0.0, 0.25),
+            "vertical": (0.45, 0.0, 0.45),
+        },
+        default_radius=0.10,
+        q_seed=(0.0, -0.3, -1.2, 0.0, -0.6, 0.0),
+        name="the UFACTORY 850",
+        # The default tracker's wrist error changes by less than 0.1% from 0.25 to
+        # 2 ms on this arm (whose joints have friction; see UF850Station).
         time_step=1e-3,
     ),
 }
@@ -210,7 +230,10 @@ class CircleCalibration1(BaseProduction):
     *Parameters*
 
     arm: str, optional
-        Which arm, by its ID in ``CIRCLE_ARMS``; by default "trossen_widowx_ai".
+        Which arm, by its ID in ``CIRCLE_ARMS``: "trossen_widowx_ai" (the default)
+        or "ufactory_uf850". The UF850's joints have friction (on Drake 1.60 or
+        later), which the default tracker does not compensate for, so its wrist
+        error is millimeters where the WidowX AI's is micrometers.
     circle_center: list of 3 floats, optional
         The circle's center in the arm's base frame (m), measured at the wrist.
         By default (None), the arm's default for the plane.
@@ -252,10 +275,11 @@ class CircleCalibration1(BaseProduction):
         """
         *Description*
 
-        The circle a caller may change. The ranges are the Trossen WidowX AI's:
-        its defaults were checked by inverse kinematics at the smallest, default
-        and largest radius (within its joint position, speed and torque limits,
-        clear of the table).
+        The circle a caller may change. Each arm's default circles were checked
+        by inverse kinematics at the smallest, default and largest radius (within
+        its joint position, speed and torque limits, clear of the table). The
+        range of ``circle_center`` covers both arms, so some of it is out of
+        reach of one or the other; the production refuses those circles.
         """
 
         arm: str = param(
@@ -265,12 +289,12 @@ class CircleCalibration1(BaseProduction):
             subject="robot",
         )
         circle_center: list = param(
-            VectorParam(3, (0.15, -0.25, 0.10), (0.45, 0.25, 0.45), "m"),
+            VectorParam(3, (0.15, -0.25, 0.10), (0.60, 0.25, 0.60), "m"),
             description=(
                 "The circle's center in the arm's base frame, measured at the "
-                "wrist. None uses the arm's default for the plane (for the "
-                "WidowX AI: 0.30, 0, 0.20 m for horizontal circles and "
-                "0.35, 0, 0.30 m for vertical ones)."
+                "wrist. None uses the arm's default for the plane: for the "
+                "WidowX AI, 0.30, 0, 0.20 m (horizontal) or 0.35, 0, 0.30 m "
+                "(vertical); for the UF850, 0.45, 0, 0.25 m or 0.45, 0, 0.45 m."
             ),
             subject="robot",
         )
@@ -278,7 +302,7 @@ class CircleCalibration1(BaseProduction):
             FloatParam(0.02, 0.15, "m"),
             description=(
                 "The circle's radius. None uses the arm's default (0.10 m for "
-                "the WidowX AI)."
+                "both arms)."
             ),
             subject="robot",
         )

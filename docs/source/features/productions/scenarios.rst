@@ -107,7 +107,7 @@ production's suggestion.
 
 Use :py:func:`~brom_drake.productions.types.base.scenario.time_step_param` to
 declare a ``time_step`` field. CircleCalibration1 suggests 1 ms on the Trossen
-WidowX AI, and CornellTech2 1 ms on the Kinova Gen3.
+WidowX AI and on the UFACTORY 850, and CornellTech2 1 ms on the Kinova Gen3.
 
 Parameter types
 ---------------
