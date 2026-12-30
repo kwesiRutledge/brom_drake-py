@@ -237,8 +237,11 @@ class ClassicalArmStation(Diagram):
             The reflected inertia of each joint's motor and gearbox (kg m^2), one
             value for every joint or one per joint (in the order that the URDF
             lists them), set on the arm's actuators in both the simulated plant and
-            the controller plant. By default (None), whatever the arm's URDF says
-            (none, for the bundled models).
+            the controller plant. By default (None), the motors have none.
+            (A ``<drake:rotor_inertia>`` in the arm's URDF does not help:
+            ``DrakeReadyURDFConverter`` does not keep ``drake:`` elements readable.)
+            ``station.reflected_inertia`` holds one value per joint, or None if None
+            was passed.
 
             .. versionadded:: 1.3.6
         """
