@@ -500,25 +500,42 @@ class InverseServoShaperTest(unittest.TestCase):
         return JointTrajectoryTable(0.001 * np.arange(n), *rows)
 
     def test_servo_applies_the_torque_of_the_motion(self):
-        """Test the commands against the arm's equations of motion."""
-        v = np.array([0.5, -0.4, 0.3, 0.6, -0.5, 0.2])
-        a = np.array([1.0, 2.0, -1.5, 0.5, -3.0, 2.0])
+        """Test the commands against the arm's equations of motion, in every row."""
+        rng = np.random.default_rng(0)
+        n = 4
+        q = Q + rng.uniform(-0.4, 0.4, (n, 6))
+        v = rng.uniform(-0.6, 0.6, (n, 6))
+        v[1] = [0.01, -0.01, 0.005, 0.0, -0.02, 0.01]  # where the sign is smoothed
+        a = rng.uniform(-3.0, 3.0, (n, 6))
         friction = np.array([3.0, 2.0, 2.0, 1.0, 1.0, 0.5])
-        commands = InverseServoShaper(friction)(self.trajectory(Q, v, a), self.servo)
+        # Rows far apart, so that taking them ahead of time hardly matters
+        times = 1e6 * np.arange(n)
+        commands = InverseServoShaper(friction, friction_speed=0.01)(
+            JointTrajectoryTable(times, q, v, a), self.servo
+        )
         context = self.plant.CreateDefaultContext()
-        self.plant.SetPositions(context, Q)
-        self.plant.SetVelocities(context, v)
-        expected = (
-            self.plant.CalcMassMatrix(context) @ a
-            + self.plant.CalcBiasTerm(context)
-            + self.servo.joint_damping * v
-            + friction * np.sign(v)
-        )
-        applied = (
-            self.servo.position_gain * (commands.positions[0] - Q)
-            - self.servo.damping * v
-        )
-        np.testing.assert_allclose(applied, expected, atol=1e-6)
+        for k in range(n):
+            self.plant.SetPositions(context, q[k])
+            self.plant.SetVelocities(context, v[k])
+            expected = (
+                self.plant.CalcMassMatrix(context) @ a[k]
+                + self.plant.CalcBiasTerm(context)
+                + self.servo.joint_damping * v[k]
+                + friction * np.tanh(v[k] / 0.01)
+            )
+            applied = (
+                self.servo.position_gain * (commands.positions[k] - q[k])
+                - self.servo.damping * v[k]
+            )
+            np.testing.assert_allclose(applied, expected, atol=1e-4)
+
+    def test_warns_beyond_the_effort_limits(self):
+        moving = self.trajectory(Q, np.full(6, 0.1), np.zeros(6))
+        with self.assertWarnsRegex(UserWarning, "times the effort limit of .*joint"):
+            InverseServoShaper(friction=500.0)(moving, self.servo)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            InverseServoShaper()(moving, self.servo)
 
     def test_friction(self):
         """Test the model's friction by default, and none for a joint at rest."""
@@ -578,6 +595,10 @@ class InverseServoShaperTest(unittest.TestCase):
         self.assertIsInstance(tracker, PositionCommandTracker)
         np.testing.assert_allclose(tracker.shaper.friction, 1.0)
         self.assertEqual(tracker.servo.hold_time, 0.002)
+        with self.assertRaisesRegex(ValueError, "2 values, but the arm has 6"):
+            factory(self.plant, friction=[1.0, 2.0])
+        with self.assertRaisesRegex(TypeError, "to give shaper, use position_command"):
+            factory(self.plant, shaper=InverseServoShaper())
 
 
 if __name__ == "__main__":

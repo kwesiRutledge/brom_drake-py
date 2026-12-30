@@ -685,10 +685,11 @@ class PositionCommandsTest(unittest.TestCase):
                         )
                         _, _, alone = self.run_with(PositionCommandTracker, **scenario)
                         _, _, shaped = self.run_with(self.shaped, **scenario)
-                        # Without friction, only the sag under the payload is left of
-                        # the slow contour error, and the shaper can't change that
-                        tie = 1.01 if payload and not friction else 1.0
                         for kind in ["Peak", "RMS"]:
+                            # Most of the contour error under a payload is sag, which
+                            # the shaper can't change: all of it without friction
+                            sag_only = payload and (kind == "RMS" or not friction)
+                            tie = 1.01 if sag_only else 1.0
                             metric = f"Corner: {kind} Contour Error"
                             self.assertLess(shaped[metric], tie * alone[metric])
                             metric = f"Corner: {kind} Tracking Error"
@@ -710,6 +711,8 @@ class PositionCommandsTest(unittest.TestCase):
         name = "Corner: Peak Contour Error"
         if drake_simulates_joint_friction():
             self.assertGreater(wrong[name], 2 * alone[name])
+            overshoot = "Corner: Corner Overshoot"
+            self.assertGreater(wrong[overshoot], alone[overshoot] + 1e-3)
         self.assertLess(right[name], 0.2 * alone[name])
 
     def test_shaper_on_the_circle(self):

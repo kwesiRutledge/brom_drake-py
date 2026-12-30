@@ -4,6 +4,7 @@ Description:
     PositionCommandTracker.
 """
 
+import warnings
 from typing import Optional
 
 import numpy as np
@@ -15,7 +16,7 @@ from brom_drake.control.arms.joint_trajectory_table import JointTrajectoryTable
 from brom_drake.control.arms.position_command_tracker import PositionCommandTracker
 
 #: By default, the joint speed above which friction is made up for in full (rad/s)
-DEFAULT_FRICTION_SPEED = 0.003
+DEFAULT_FRICTION_SPEED = 0.001
 
 
 class InverseServoShaper:
@@ -35,9 +36,12 @@ class InverseServoShaper:
     It uses no measurements, so it is only as good as the model:
 
     - it does not know about a payload that is not in the model. The arm sags under it
-      about as much as without the shaper, and can overshoot corners more;
+      about as much as without the shaper, and can overshoot corners more. With a soft
+      servo and a heavy payload, it can end up slightly further off the path than without
+      the shaper, though less late;
     - where the arm has less friction than the model, it pushes too hard, which can be
-      worse than sending the desired positions unchanged.
+      worse than sending the desired positions unchanged;
+    - it cannot ask for more than the servo's effort limits, and warns if it needs to.
 
     It is a baseline for other shapers, and in simulation a flattering one: the station's
     arm has the same friction, damping and inertia as the model, unless a scenario
@@ -50,7 +54,9 @@ class InverseServoShaper:
         default (None), the model's. Before Drake 1.60, models have no dry friction, and
         this is 0.
     friction_speed: float, optional
-        The friction's sign is smoothed with tanh(v / friction_speed) (rad/s).
+        The friction's sign is smoothed with tanh(v / friction_speed) (rad/s). A larger
+        value makes up for less friction in slow motions, and does a little less harm
+        where there is less friction than in the model.
 
     *Usage*
 
@@ -95,19 +101,29 @@ class InverseServoShaper:
                 "InverseServoShaper needs a trajectory with velocities and "
                 "accelerations."
             )
-        friction = self._friction_in(servo)
+        friction = self._friction_of(servo.plant)
         plant, context = servo.plant, servo.plant.CreateDefaultContext()
         no_forces = MultibodyForces(plant)
         no_forces.SetZero()
 
-        torques = np.empty_like(q)
+        torques, gravity = np.empty_like(q), np.empty_like(q)
         for k in range(len(q)):
             plant.SetPositions(context, q[k])
             plant.SetVelocities(context, v[k])
             # (Inertia only: gravity and joint damping are forces in Drake)
             torques[k] = plant.CalcInverseDynamics(context, a[k], no_forces)
-        torques += (servo.joint_damping + servo.damping) * v
+            gravity[k] = plant.CalcGravityGeneralizedForces(context)
+        torques += servo.joint_damping * v
         torques += friction * np.tanh(v / self.friction_speed)
+        used = np.max(np.abs(torques - gravity), axis=0) / servo.effort_limits
+        if np.any(used > 1):
+            warnings.warn(
+                f"The motion needs {np.max(used):.1f} times the effort limit of "
+                f"{plant.GetPositionNames()[int(np.argmax(used))]}, so the servo cannot "
+                "follow the commands.",
+                stacklevel=2,
+            )
+        torques += servo.damping * v
         ideal = JointTrajectoryTable(
             trajectory.times, q + torques / servo.position_gain
         )
@@ -118,17 +134,18 @@ class InverseServoShaper:
             ),
         )
 
-    def _friction_in(self, servo: JointServo) -> np.ndarray:
+    def _friction_of(self, plant: MultibodyPlant) -> np.ndarray:
+        n = plant.num_velocities()
         if self.friction is not None:
-            if self.friction.size not in (1, servo.n):
+            if self.friction.size not in (1, n):
                 raise ValueError(
-                    f"friction has {self.friction.size} values, but the arm has "
-                    f"{servo.n} joints."
+                    f"friction has {self.friction.size} values, but the arm has {n} "
+                    "joints."
                 )
-            return np.broadcast_to(self.friction, (servo.n,))
-        friction = np.zeros(servo.n)
-        for index in servo.plant.GetJointIndices():
-            joint = servo.plant.get_joint(index)
+            return np.broadcast_to(self.friction, (n,))
+        friction = np.zeros(n)
+        for index in plant.GetJointIndices():
+            joint = plant.get_joint(index)
             if joint.num_velocities() == 1 and hasattr(joint, "default_dry_friction"):
                 friction[joint.velocity_start()] = joint.default_dry_friction()
         return friction
@@ -147,9 +164,16 @@ def create_performer(
     The factory that brom_drake's performer discovery finds as
     ``shaped_position_command`` for ``kJointTrajectoryTracker``: a
     ``PositionCommandTracker`` with an ``InverseServoShaper``. The rest of ``config`` is
-    passed to ``PositionCommandTracker``.
+    passed to ``PositionCommandTracker``, except ``shaper`` and ``commands``.
     """
+    for name in ("shaper", "commands"):
+        if name in config:
+            raise TypeError(
+                f"shaped_position_command has its own shaper; to give {name}, use "
+                "position_command."
+            )
     shaper = InverseServoShaper(friction, friction_speed)
+    shaper._friction_of(plant)  # refuses a wrong number of values now, not in prepare
     return PositionCommandTracker(plant, arm_model, shaper=shaper, **config)
 
 
