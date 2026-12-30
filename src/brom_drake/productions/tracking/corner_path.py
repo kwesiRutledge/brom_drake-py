@@ -263,12 +263,15 @@ class PathDeviation:
         positive outside the rectangle, negative inside (m).
     distances: np.ndarray
         For each measured point, where along the path its nearest point is (m).
+    headings: np.ndarray
+        For each measured point, the path's heading there (rad), from 0 to 2*pi.
     """
 
     from_path: np.ndarray
     from_motion: np.ndarray
     outward: np.ndarray
     distances: np.ndarray
+    headings: np.ndarray
 
 
 def measure_deviation(
@@ -308,6 +311,7 @@ def measure_deviation(
         ),
         outward=np.sum(gaps * outward_directions, axis=1),
         distances=along,
+        headings=headings,
     )
 
 

@@ -231,8 +231,8 @@ class CornerIKTest(unittest.TestCase):
 class CornerTracking1MetricsTest(unittest.TestCase):
     """The metrics on wrist motions made up for the test."""
 
-    def metrics_for(self, points, times, errors=None):
-        production = CornerTracking1(meshcat_port_number=None)
+    def metrics_for(self, points, times, errors=None, **kwargs):
+        production = CornerTracking1(meshcat_port_number=None, **kwargs)
         production.wrist_error_monitor = SimpleNamespace(
             times=list(times),
             errors=[0.0] * len(times) if errors is None else list(errors),
@@ -264,6 +264,56 @@ class CornerTracking1MetricsTest(unittest.TestCase):
             ]:
                 self.assertLess(metrics[f"Corner: {name}"], 1e-4, name)
 
+    def test_being_late_at_speed(self):
+        """Test a late stop from before the last corner: fast, with wide corners."""
+        fast = dict(speed_scale=2.0, corner_radius=0.05)
+        path = CornerTracking1(meshcat_port_number=None, **fast).path
+        times = np.linspace(0.0, path.duration + 1.0, 2000)
+        for lag in [0.3, 0.4]:
+            points = [path.point(path.distance(t - lag)[0]) for t in times]
+            metrics = self.metrics_for(points, times, **fast)
+            self.assertLess(metrics["Corner: Residual Motion"], 1e-4)
+            self.assertLess(metrics["Corner: Corner Overshoot"], 1e-4)
+
+    def test_vibration_counts_at_any_frequency(self):
+        """Test a sideways 5 mm vibration (3.5 mm RMS), slow and fast."""
+        for wavelength in [0.05, 0.005]:
+            metrics = self.metrics_for(
+                *self.moved(
+                    lambda s: [0.005 * np.sin(2 * np.pi * s / wavelength), 0, 0]
+                )
+            )
+            self.assertAlmostEqual(
+                metrics["Corner: RMS Contour Error"], 3.5e-3, delta=7e-4
+            )
+
+    def test_overshoot_of_a_lightly_damped_arm(self):
+        """Test a 10 Hz servo with damping 0.1, which swings inside the corners."""
+        dt, wn, zeta = 1e-3, 2 * np.pi * 10, 0.1
+        times = np.arange(0.0, self.T + 1.0, dt)
+        x, v = self.path.point(0.0).copy(), np.zeros(3)
+        points = []
+        for t in times:
+            goal = self.path.point(self.path.distance(t)[0])
+            v += dt * (wn**2 * (goal - x) - 2 * zeta * wn * v)
+            x = x + dt * v
+            points.append(x)
+        outward = measure_deviation(self.path, points).outward
+        metrics = self.metrics_for(points, times)
+        self.assertGreater(np.max(outward), 5e-4)
+        self.assertAlmostEqual(
+            metrics["Corner: Corner Overshoot"], np.max(outward), delta=1e-4
+        )
+
+    def test_overshoot_ignores_a_sag_corrected_in_the_dwell(self):
+        """Test a wrist that sags 1 cm, stops 1 mm short, and is then corrected."""
+        points, times = self.moved(lambda s: np.array([0.0, 0.0, -0.01]))
+        goal = self.path.point(self.path.length) - [0.0, 0.001, 0.0]
+        dwell = np.linspace(0.002, 1.0, 500)
+        points += [goal - [0.0, 0.0, 0.01 * np.exp(-20 * t)] for t in dwell]
+        metrics = self.metrics_for(points, np.append(times, self.T + dwell))
+        self.assertLess(metrics["Corner: Corner Overshoot"], 1.5e-3)
+
     def test_standing_still_is_not_rewarded(self):
         """Test a wrist that never leaves the start, which is on the path."""
         times = np.linspace(0.0, self.T + 1.0, 500)
@@ -279,7 +329,9 @@ class CornerTracking1MetricsTest(unittest.TestCase):
 
     def test_overshoot_ignores_a_steady_offset(self):
         """Test a wrist that sags by 1 cm all along the path."""
-        metrics = self.metrics_for(*self.moved(lambda s: np.array([0, 0, -0.01])))
+        for offset in 0.01 * np.vstack([np.eye(3), -np.eye(3)]):
+            metrics = self.metrics_for(*self.moved(lambda s: offset))
+            self.assertLess(metrics["Corner: Corner Overshoot"], 1e-4)
         self.assertAlmostEqual(metrics["Corner: Peak Contour Error"], 0.01, delta=1e-4)
         self.assertLess(metrics["Corner: Corner Overshoot"], 1e-4)
 
@@ -431,6 +483,14 @@ class CornerTracking1Test(unittest.TestCase):
             self.assertGreater(
                 fast[f"Corner: {name}"], times * slow[f"Corner: {name}"], name
             )
+
+    def test_start_offset_does_not_count_as_overshoot(self):
+        """Test that the approach from a start offset is left out of the overshoot."""
+        plain, offset = [
+            run(path_plane="horizontal", start_offset=q)[1]["Corner: Corner Overshoot"]
+            for q in [0.0, 0.3]
+        ]
+        self.assertAlmostEqual(plain, offset, delta=3e-4)
 
     def test_hardest_case_runs(self):
         """Test every setting at its hardest at once: no contact, torque to spare."""

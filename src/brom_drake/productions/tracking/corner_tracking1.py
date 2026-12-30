@@ -95,6 +95,19 @@ CORNER_METRIC_DEFINITIONS = {
 }
 
 
+def _mean_over_distance(
+    places: np.ndarray, values: np.ndarray, bin_width: float = 5e-3
+) -> float:
+    """
+    The average of the values over the places visited (m), however long was spent at
+    each: the mean of the means in bins. 0 if there are none.
+    """
+    if len(places) == 0:
+        return 0.0
+    bins = np.floor(places / bin_width).astype(int)
+    return float(np.mean([np.mean(values[bins == b]) for b in np.unique(bins)]))
+
+
 @dataclass(frozen=True)
 class _UF850:
     """What WristPathTrackingProduction needs to know about the arm."""
@@ -123,7 +136,7 @@ class CornerTracking1(WristPathTrackingProduction):
 
     After a simulation, :py:meth:`metrics` reports how far the wrist strays from the
     path's shape (contour error) and from where it should be at each moment (tracking
-    error), how far it swings out after the corners, how much it still swings after it
+    error), how far it swings out of the corners, how much it still moves after it
     should have stopped, and how far from the path's end it settles.
 
     The arm's friction and motor inertia are not measured values (see
@@ -423,21 +436,32 @@ class CornerTracking1(WristPathTrackingProduction):
 
         - Peak and RMS Contour Error: how far apart the path and the wrist's motion
           are, whenever the wrist got there. This is the error that a weld or a bead
-          shows; being late does not count. The peak looks from both sides: how far
-          the wrist strays from the path, and how far any point of the path stays from
-          the wrist. The RMS is over points evenly spaced along the path.
+          shows; being late does not count. Both look from both sides: how far the
+          wrist strays from the path, and how far the path is from anywhere the wrist
+          went, whichever is worse.
         - Peak and RMS Tracking Error: the wrist's distance from where it should be at
           that moment, during the motion. Being late counts here.
-        - Corner Overshoot: how far the wrist swings outward on the way out of a
-          corner, beyond where it settles on the side that follows. A steady offset
-          (such as sagging under a payload) does not count.
-        - Residual Motion: during the dwell, how far the wrist swings away from where
-          it settles. Arriving late along the last side does not count.
+        - Corner Overshoot: how far the wrist swings outward in a corner or on the
+          first half of the side after it, beyond the offsets it has on the sides
+          before and after. A steady offset (such as sagging under a payload) counts
+          very little, but one that changes along a side does: with the default
+          tracker, friction alone gives 2 to 4 mm at any speed. So compare it between
+          speeds, or with ``friction_scale=0``.
+        - Residual Motion: during the dwell, how far the wrist still moves from where
+          it settles, by swinging or by creeping. Arriving late does not count.
         - Final Position Error: how far from the path's end the wrist settles (its
           average position over the last 0.1 s).
 
-        With a start offset, the peak errors are mostly the offset itself. Errors below
-        about 0.2 mm depend on the time step, so ignore changes that small.
+        How to read them together:
+
+        - Quote the tracking error next to the contour error, which cannot tell going
+          back and forth, or around twice, from following the path once.
+        - A tracker that corrects its sag during the dwell has more residual motion and
+          a smaller final position error than one that does not.
+        - Overshoot and residual motion mean little if the contour error shows that
+          the wrist did not go all the way around.
+        - With a start offset, the contour and tracking errors include the approach.
+        - Errors below about 0.2 mm depend on the time step.
         """
         metrics = {}
         monitor = self.wrist_error_monitor
@@ -451,37 +475,68 @@ class CornerTracking1(WristPathTrackingProduction):
                 "Corner: Peak Contour Error": float(
                     max(np.max(deviation.from_path), np.max(deviation.from_motion))
                 ),
-                "Corner: RMS Contour Error": float(
-                    np.sqrt(np.mean(deviation.from_motion**2))
-                ),
+                "Corner: RMS Contour Error": self.rms_contour_error(deviation, points),
                 "Corner: Peak Tracking Error": float(np.max(errors[moving])),
                 "Corner: RMS Tracking Error": float(
                     np.sqrt(np.mean(errors[moving] ** 2))
                 ),
-                "Corner: Corner Overshoot": self.corner_overshoot(deviation),
+                "Corner: Corner Overshoot": self.corner_overshoot(deviation, times),
             }
             if not np.all(moving):
                 metrics.update(self.dwell_metrics(times[~moving], points[~moving]))
         metrics.update(two_level_metrics(monitor=self.execution_monitor))
         return metrics
 
-    def corner_overshoot(self, deviation: PathDeviation) -> float:
+    @staticmethod
+    def rms_contour_error(deviation: PathDeviation, points: np.ndarray) -> float:
         """
         *Description*
 
-        The largest swing outward on the first half of a side, beyond the average on
-        its second half (m), over the four sides that follow a corner.
+        The larger of two RMS distances (m): of the path from the wrist's motion, over
+        points evenly spaced along the path, and of the wrist from the path, weighted
+        by how far it moved (so that standing still, as in the dwell, counts little).
         """
-        ends = self.path.corners[:, 1]
-        next_starts = np.append(self.path.corners[1:, 0], self.path.length)
+        moved = np.linalg.norm(np.diff(points, axis=0), axis=1)
+        weights = np.append(moved, 0.0) + np.append(0.0, moved)
+        squares = [np.mean(deviation.from_motion**2)]
+        if np.sum(weights) > 0:
+            squares.append(np.average(deviation.from_path**2, weights=weights))
+        return float(np.sqrt(max(squares)))
+
+    def corner_overshoot(self, deviation: PathDeviation, times: np.ndarray) -> float:
+        """
+        *Description*
+
+        The largest swing outward (m) in a corner or on the first half of the side
+        after it, beyond the offset expected there. Each side's offset is measured on
+        its second half. Part of the way through a corner, a constant offset shows as
+        a mix of the offsets on the sides before and after it.
+        """
+        place, outward = deviation.distances, deviation.outward
+        # Leave out the approach, whose nearest points can be anywhere on the path
+        first_middle = 0.5 * self.path.corners[0, 0]
+        reached = [self.path.distance(t)[0] >= first_middle for t in times]
+
+        starts = np.append(0.0, self.path.corners[:, 1])
+        ends = np.append(self.path.corners[:, 0], self.path.length)
+        middles = 0.5 * (starts + ends)
+        offsets = [
+            _mean_over_distance(place[on_side], outward[on_side])
+            for on_side in (
+                reached & (place >= middle) & (place <= end)
+                for middle, end in zip(middles, ends)
+            )
+        ]
+
         overshoot = 0.0
-        for start, end in zip(ends, next_starts):
-            middle = 0.5 * (start + end)
-            place = deviation.distances
-            first = deviation.outward[(place >= start) & (place < middle)]
-            second = deviation.outward[(place >= middle) & (place < end)]
-            if len(first) and len(second):
-                overshoot = max(overshoot, float(np.max(first) - np.mean(second)))
+        for k, corner_start in enumerate(self.path.corners[:, 0]):
+            window = reached & (place >= corner_start) & (place < middles[k + 1])
+            if np.any(window):
+                turned = np.clip(
+                    deviation.headings[window] - k * np.pi / 2, 0.0, np.pi / 2
+                )
+                expected = np.cos(turned) * offsets[k] + np.sin(turned) * offsets[k + 1]
+                overshoot = max(overshoot, float(np.max(outward[window] - expected)))
         return overshoot
 
     def dwell_metrics(self, times: np.ndarray, points: np.ndarray) -> Dict[str, float]:
@@ -493,11 +548,12 @@ class CornerTracking1(WristPathTrackingProduction):
         """
         goal = self.path.point(self.path.length)
         settled = np.mean(points[times >= times[-1] - FINAL_TIME], axis=0)
-        # The last side, moved to end where the wrist settles: a wrist that is only late
-        # stays on it, and one that swings leaves it (or passes its end)
-        last_side = np.array([self.path.point(self.path.corners[-1, 1]), goal])
-        last_side += settled - goal
-        nearest, _ = nearest_on_polyline(points, last_side)
+        # The second half of the path, moved to end where the wrist settles: a wrist that
+        # is only late stays on it, and one that swings leaves it (or passes its end).
+        # (On the whole path, passing the end would look like starting another lap.)
+        places = np.linspace(0.5 * self.path.length, self.path.length, 601)
+        last_half = np.array([self.path.point(s) for s in places]) + settled - goal
+        nearest, _ = nearest_on_polyline(points, last_half)
         return {
             "Corner: Residual Motion": float(
                 np.max(np.linalg.norm(points - nearest, axis=1))
