@@ -37,9 +37,17 @@ loaded (as `UF850Station` does).
 - The **friction and damping** are UFACTORY's, but the repository does not say how they
   were found. Do not present a simulation with them as measured UF850 performance.
 - The **link masses and inertias** come from the file that `xarm_description` uses for
-  the UF850 by default, `config/link_inertial/xarm6_type12_HT_LDBR2.yaml`. It is named
-  for the xArm6, so check it with UFACTORY before relying on it.
+  the UF850 by default, `config/link_inertial/xarm6_type12_HT_LDBR2.yaml`. Despite the
+  `xarm6` prefix, type 12 is UFACTORY's code for the UF850 (see `common.link.xacro`).
+  The whole arm, base included, comes to 19.845 kg.
+- The **velocity limit** is 3.14 rad/s for every joint. Drake stores it but does not
+  enforce it in simulation. UFACTORY's MoveIt configuration plans with less: 2.14 rad/s
+  and 10 rad/s^2.
 - The URDF has **no motor (rotor) inertia**.
+
+`UF850Station` also turns off contact between `link4` and `link6`: Drake collides the
+convex hulls of the meshes, and those two overlap near joint5's limits although the
+meshes never touch.
 
 ## Useful frames
 

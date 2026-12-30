@@ -29,6 +29,10 @@ Q_HOLD = np.array([0.0, -0.3, -1.2, 0.3, 0.2, 0.0])
 EFFORT_LIMITS = [382.5, 382.5, 243.525, 117.3, 38.25, 38.25]
 DAMPING = [16.6, 12.5, 4.0, 3.6, 3.45, 3.4]
 FRICTION = [9.6, 12.1, 5.5, 2.2, 3.2, 1.1]
+TWO_PI = 2 * np.pi
+LOWER_LIMITS = [-TWO_PI, -2.3038346, -4.2236968, -TWO_PI, -2.1642, -TWO_PI]
+UPPER_LIMITS = [TWO_PI, 2.3038346, 0.061087, TWO_PI, 2.1642, TWO_PI]
+TOTAL_MASS = 19.845  # kg, base included
 
 
 def arm_joints(plant, arm):
@@ -138,8 +142,8 @@ class UF850StationTest(unittest.TestCase):
         self.assertTrue(torque_station.HasOutputPort("measured_arm_position"))
         self.assertTrue(torque_station.HasOutputPort("measured_arm_velocity"))
 
-    def test_limits_and_friction_reach_the_plants(self):
-        """Test that UFACTORY's limits, damping and friction survive conversion."""
+    def test_model_numbers_reach_the_plants(self):
+        """Test that UFACTORY's limits, mass, damping and friction survive conversion."""
         station = UF850Station(meshcat_port_number=None)
         station.Finalize()
         for plant, arm in [
@@ -162,6 +166,12 @@ class UF850StationTest(unittest.TestCase):
             )
             np.testing.assert_allclose(
                 [joint.default_damping() for joint in joints], DAMPING
+            )
+            np.testing.assert_allclose(plant.GetPositionLowerLimits(), LOWER_LIMITS)
+            np.testing.assert_allclose(plant.GetPositionUpperLimits(), UPPER_LIMITS)
+            np.testing.assert_allclose(plant.GetVelocityUpperLimits(), 6 * [3.14])
+            self.assertAlmostEqual(
+                plant.CalcTotalMass(plant.CreateDefaultContext()), TOTAL_MASS
             )
             if drake_simulates_joint_friction():
                 np.testing.assert_allclose(
@@ -202,11 +212,24 @@ class UF850StationTest(unittest.TestCase):
             plant.CreateDefaultContext(), plant.world_frame(), station.arm_ee_frame
         )
         np.testing.assert_allclose(X.rotation().col(2), [0, 0, -1], atol=1e-4)
-        self.assertGreater(X.translation()[0], 0.0)
-        self.assertAlmostEqual(X.translation()[1], 0.0, places=4)
+        # From the URDF's joint origins: z = 0.364 + 0.39 - 0.426 - 0.09
+        np.testing.assert_allclose(X.translation(), [0.15, 0.0, 0.238], atol=1e-4)
 
-    def test_built_in_controller_holds_pose(self):
-        """Test that the built-in controller holds the arm against gravity."""
+    def test_wrist_does_not_touch_itself(self):
+        """Test that joint5 reaches both limits without a false link4-link6 contact."""
+        station = UF850Station(meshcat_port_number=None)
+        station.Finalize()
+        plant = station.plant
+        context = plant.GetMyMutableContextFromRoot(station.CreateDefaultContext())
+        for q5 in [LOWER_LIMITS[4], UPPER_LIMITS[4]]:
+            q = Q_HOLD.copy()
+            q[4] = q5
+            plant.SetPositions(context, station.arm, q)
+            query = plant.get_geometry_query_input_port().Eval(context)
+            self.assertEqual(query.ComputePointPairPenetration(), [])
+
+    def built_in_controller_error(self, frictionless):
+        """How far from Q_HOLD the built-in controller ends, from 0.05 rad off."""
         builder = DiagramBuilder()
         station = builder.AddSystem(UF850Station(meshcat_port_number=None))
         station.Finalize()
@@ -214,8 +237,24 @@ class UF850StationTest(unittest.TestCase):
         builder.Connect(
             source.get_output_port(), station.GetInputPort("desired_joint_positions")
         )
-        q_final = simulate(builder, station, Q_HOLD, frictionless=True)
-        np.testing.assert_allclose(q_final, Q_HOLD, atol=1e-3)
+        q_final = simulate(
+            builder, station, Q_HOLD + 0.05, duration=4.0, frictionless=frictionless
+        )
+        return q_final - Q_HOLD
+
+    def test_built_in_controller_returns_to_pose(self):
+        """Test that, without friction, the built-in controller reaches the pose."""
+        error = self.built_in_controller_error(frictionless=True)
+        np.testing.assert_allclose(error, 0, atol=1e-3)
+
+    @unittest.skipUnless(
+        drake_simulates_joint_friction(), "needs a Drake with joint friction (1.60+)"
+    )
+    def test_friction_stops_the_built_in_controller_short(self):
+        """Test the default behavior: friction leaves an error on every joint."""
+        error = np.abs(self.built_in_controller_error(frictionless=False))
+        self.assertGreater(np.min(error), 1e-3)
+        self.assertLess(np.max(error), 0.051)
 
     def test_default_tracker_holds_pose(self):
         """Test that, without friction, the default tracker holds and returns."""
@@ -237,7 +276,9 @@ class UF850StationTest(unittest.TestCase):
         error = simulate(builder, station, Q_HOLD + 0.05) - Q_HOLD
         self.assertLess(np.max(np.abs(error)), 0.051)
         self.assertGreater(error[0], 5e-3)  # partway back
-        self.assertGreater(error[5], 0.049)  # too light for its gain: it never moves
+        # The wrist is too light (no motor inertia) for its gain to move it at all.
+        # Expect this line to change when the station gets motor inertia.
+        self.assertGreater(error[5], 0.049)
 
     def test_arm_falls_without_torque(self):
         """Test that gravity acts: it beats the friction and the arm falls."""

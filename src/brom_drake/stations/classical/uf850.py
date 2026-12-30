@@ -2,7 +2,12 @@ from importlib import resources as impresources
 from typing import Optional
 import warnings
 
-from pydrake.all import RevoluteJoint, RigidTransform
+from pydrake.all import (
+    CollisionFilterDeclaration,
+    GeometrySet,
+    RevoluteJoint,
+    RigidTransform,
+)
 
 # Local imports
 from brom_drake import robots
@@ -36,15 +41,27 @@ class UF850Station(ClassicalArmStation):
     state output. The "end_effector" frame is the flange itself (``link6``), with
     its z-axis pointing out of it.
 
-    Unlike the other arms' models, this one has joint friction and damping
-    (UFACTORY's values; see the model's readme for what is known about them). The
-    station's controller and ``InverseDynamicsTracker`` do not compensate for
-    friction, so it leaves an error that their gains alone must shrink. On the light
-    wrist joints that error is large: with no motor inertia in the model, the gains
-    (scaled by the mass matrix) may be too weak to move them at all.
+    Unlike the other arms' models, this one has joint friction and damping. They are
+    UFACTORY's values, but how they were found is not documented, so do not present a
+    simulation with them as measured UF850 performance. What they change:
 
-    Simulating the friction needs Drake 1.60 or later. With an older Drake, the
+    - The station's controller and ``InverseDynamicsTracker`` compensate for damping
+      (their model has it too) but not for friction, so friction leaves a tracking
+      error that the gains alone must shrink.
+    - The model has no motor inertia, which leaves the wrist so light that those gains
+      (scaled by the mass matrix) cannot overcome its friction: joints 4 to 6 stay
+      where they are, even radians from the target.
+    - ``measured_ee_wrench`` does not know about friction either: it reports the
+      friction torques as a wrench on the end effector (tens of newtons, even when the
+      arm is still and touches nothing).
+
+    Simulating the friction needs Drake 1.60 or later and a discrete plant
+    (``time_step`` > 0; Drake ignores the friction otherwise). With an older Drake, the
     station warns and simulates the arm without it.
+
+    Contact between ``link4`` and ``link6`` is turned off (in the simulated plant):
+    Drake collides their convex hulls, which overlap near joint5's limits although the
+    real links never touch.
 
     *Parameters*
 
@@ -108,6 +125,27 @@ class UF850Station(ClassicalArmStation):
         The path to the UFACTORY 850's URDF.
         """
         return UF850_URDF_PATH
+
+    def AddArm(self):
+        """
+        *Description*
+
+        Adds the arm as ``ClassicalArmStation`` does, then turns off contact between
+        ``link4`` and ``link6``. UFACTORY's own SRDF for this arm does the same, with
+        the reason "Never" (they never touch).
+        """
+        super().AddArm()
+        link4, link6 = [
+            GeometrySet(
+                self.plant.GetBodyFrameIdOrThrow(
+                    self.plant.GetBodyByName(name, self.arm).index()
+                )
+            )
+            for name in ["link4", "link6"]
+        ]
+        self.scene_graph.collision_filter_manager().Apply(
+            CollisionFilterDeclaration().ExcludeBetween(link4, link6)
+        )
 
     def end_effector_pose_in_flange(self) -> RigidTransform:
         """
