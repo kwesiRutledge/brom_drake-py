@@ -42,12 +42,12 @@ from brom_drake.productions.types.base.scenario import (
     time_step_param,
 )
 
-# (Some of these are here only so that they can still be imported from this module)
+# The first four are here only so that they can still be imported from this module
 from brom_drake.productions.types.tracking.wrist_path_tracking import (
-    SETTLING_TOLERANCE,
-    TABLE_COLOR,
-    TABLE_SIZE,
-    WristErrorMonitor,
+    SETTLING_TOLERANCE,  # noqa: F401
+    TABLE_COLOR,  # noqa: F401
+    TABLE_SIZE,  # noqa: F401
+    WristErrorMonitor,  # noqa: F401
     WristPathTrackingProduction,
     wrist_error_metric_definitions,
 )
@@ -411,7 +411,14 @@ class CircleCalibration1(WristPathTrackingProduction):
 
     def speed_advice(self, ratio: float) -> str:
         """The shortest lap time that keeps every joint within its speed limit."""
-        shortest = np.ceil(self.circle.period * ratio * 10) / 10
+        limits = self.station.controller_plant.GetVelocityUpperLimits()
+        rate = self.reference.dq_of_angle  # rad per rad around the circle
+        fastest = max(
+            np.max(np.abs(rate.value(angle).ravel()) / limits)
+            for angle in np.linspace(0.0, 2.0 * np.pi, 721)
+        )
+        # Rounded up, with a little to spare for the angles in between
+        shortest = np.ceil(2.0 * np.pi * fastest * 1.001 * 10) / 10
         return f"Use a circle_period of at least {shortest:.1f} s, or move the center."
 
     @property
@@ -424,9 +431,23 @@ class CircleCalibration1(WristPathTrackingProduction):
         """The joint positions at the circle's first point."""
         return self.path_start
 
-    # The names these methods had in brom_drake 1.3.5
-    check_circle_is_clear = WristPathTrackingProduction.check_path_is_clear
-    add_table_and_circle_marks = WristPathTrackingProduction.add_table_and_path_marks
+    # In brom_drake 1.3.5 these two steps had the names below. They are still called by
+    # those names, so that a subclass that overrides one keeps its override.
+    def check_path_is_clear(self, samples: int = 145):
+        """See :py:meth:`WristPathTrackingProduction.check_path_is_clear`."""
+        self.check_circle_is_clear(samples)
+
+    def check_circle_is_clear(self, samples: int = 145):
+        """See :py:meth:`WristPathTrackingProduction.check_path_is_clear`."""
+        super().check_path_is_clear(samples)
+
+    def add_table_and_path_marks(self):
+        """See :py:meth:`WristPathTrackingProduction.add_table_and_path_marks`."""
+        self.add_table_and_circle_marks()
+
+    def add_table_and_circle_marks(self):
+        """See :py:meth:`WristPathTrackingProduction.add_table_and_path_marks`."""
+        super().add_table_and_path_marks()
 
     @property
     def id(self) -> ProductionID:

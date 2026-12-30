@@ -18,6 +18,8 @@ class PathReference(LeafSystem):
     accelerations at the current time, from the joint positions over the path's
     parameter (such as an angle or a distance) and the parameter over time.
 
+    A production also scores the arm against its reference, so treat it as read-only.
+
     *Parameters*
 
     joints_over_path: PiecewisePolynomial
@@ -27,7 +29,7 @@ class PathReference(LeafSystem):
         derivatives. It should hold the path's ends, at rest, before the start and
         after ``duration``.
     duration: float
-        How long the motion takes (s).
+        How long the motion takes (s), without any dwell after it.
     period: float, optional
         For a closed path that may be followed more than once: how much the parameter
         grows in one lap. By default (None), the path is followed once.
@@ -45,8 +47,8 @@ class PathReference(LeafSystem):
         self.parameter = parameter
         self.duration = duration
         self.period = period
-        self._first_derivative = joints_over_path.derivative(1)
-        self._second_derivative = joints_over_path.derivative(2)
+        self.first_derivative = joints_over_path.derivative(1)
+        self.second_derivative = joints_over_path.derivative(2)
         n = joints_over_path.rows()
         for name, calc in [
             ("desired_joint_positions", self.calc_positions),
@@ -61,10 +63,11 @@ class PathReference(LeafSystem):
         """The desired joint positions, velocities and accelerations at time t."""
         s, speed, acceleration = self.parameter(t)
         if self.period is not None:
-            s = np.mod(s, self.period)
+            start = self.joints_over_path.start_time()
+            s = start + np.mod(s - start, self.period)
         q = self.joints_over_path.value(s).ravel()
-        dq_ds = self._first_derivative.value(s).ravel()
-        ddq_ds = self._second_derivative.value(s).ravel()
+        dq_ds = self.first_derivative.value(s).ravel()
+        ddq_ds = self.second_derivative.value(s).ravel()
         return q, dq_ds * speed, ddq_ds * speed**2 + dq_ds * acceleration
 
     def calc_positions(self, context: Context, output: BasicVector):

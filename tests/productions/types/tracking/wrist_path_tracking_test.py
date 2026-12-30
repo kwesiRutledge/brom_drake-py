@@ -5,6 +5,7 @@ Tests WristPathTrackingProduction and PathReference with a path that is not a ci
 one joint swinging from rest to rest. (CircleCalibration1's tests cover the rest.)
 """
 
+import re
 import unittest
 
 import numpy as np
@@ -87,6 +88,17 @@ class PathReferenceTest(unittest.TestCase):
             reference.evaluate(3.0)[0], reference.evaluate(3.0 + lap)[0], atol=1e-9
         )
 
+    def test_closed_path_may_start_anywhere(self):
+        """Test wrapping when the parameter does not start at 0."""
+        joints = PiecewisePolynomial.CubicWithContinuousSecondDerivatives(
+            [1.0, 1.5, 2.0], np.array([[0.0, 1.0, 0.0]]), periodic_end_condition=True
+        )
+        reference = PathReference(joints, lambda t: (1.0 + t, 1.0, 0.0), 2.0, period=1)
+        for t in [0.0, 0.25, 0.9, 1.25, 1.9]:
+            np.testing.assert_allclose(
+                reference.evaluate(t)[0], joints.value(1.0 + t % 1.0).ravel()
+            )
+
 
 class WristPathTrackingProductionTest(unittest.TestCase):
     def test_runs_and_measures(self):
@@ -106,6 +118,12 @@ class WristPathTrackingProductionTest(unittest.TestCase):
             plant.GetMyContextFromRoot(simulator.get_context()), production.arm
         )
         np.testing.assert_allclose(q, Q_START + [0.4, 0, 0, 0, 0, 0], atol=1e-4)
+        monitor = production.wrist_error_monitor
+        distances = np.linalg.norm(
+            np.subtract(monitor.measured_positions, monitor.desired_positions), axis=1
+        )
+        np.testing.assert_allclose(distances, monitor.errors)
+        self.assertEqual(len(monitor.times), len(monitor.errors))
         metrics = production.wrist_error_metrics("Swing")
         self.assertEqual(
             set(metrics),
@@ -129,6 +147,20 @@ class WristPathTrackingProductionTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "would touch.*along it. Swing less"):
             JointSwing(joint=1, swing=1.5, duration=10.0)
 
+    def test_dwell_does_not_change_the_motion(self):
+        """Test a longer settle_time: it lengthens the run, not the reference."""
+        production = JointSwing()
+        production.settle_time = 3.0
+        self.assertAlmostEqual(production.simulation_duration, 5.0)
+        self.assertAlmostEqual(production.reference.duration, 2.0)
+
+    def test_speed_advice_is_enough(self):
+        """Test that following the advice once is enough."""
+        with self.assertRaises(ValueError) as caught:
+            JointSwing(duration=0.2)
+        slower = float(re.search(r"([\d.]+) times slower", str(caught.exception))[1])
+        JointSwing(duration=0.2 * slower)
+
     def test_hooks_must_be_provided(self):
         """Test that a subclass without its hooks fails clearly."""
 
@@ -138,6 +170,8 @@ class WristPathTrackingProductionTest(unittest.TestCase):
         for hook in ["path_marks", "make_reference"]:
             with self.assertRaisesRegex(NotImplementedError, f"NoPath.*{hook}"):
                 getattr(NoPath(), hook)()
+        with self.assertRaisesRegex(RuntimeError, "NoPath must call set_up"):
+            NoPath().easy_cast_and_build()
 
 
 if __name__ == "__main__":

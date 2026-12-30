@@ -81,6 +81,10 @@ class WristErrorMonitor(LeafSystem):
     Every ``period`` seconds, measures how far the wrist is from where the
     reference puts it: the distance between the wrist's position at the measured
     joint positions and at the desired ones (forward kinematics on ``plant``).
+
+    Records, one entry per look: ``times`` (s), ``errors`` (m), and
+    ``measured_positions`` and ``desired_positions``, the two wrist positions in the
+    world frame (m).
     """
 
     def __init__(self, plant: MultibodyPlant, wrist_frame_name: str, period=0.01):
@@ -97,6 +101,8 @@ class WristErrorMonitor(LeafSystem):
         )
         self.times: List[float] = []
         self.errors: List[float] = []
+        self.measured_positions: List[np.ndarray] = []
+        self.desired_positions: List[np.ndarray] = []
         self.DeclareInitializationPublishEvent(self._reset)
         self.DeclarePeriodicPublishEvent(period, 0.0, self._look)
 
@@ -108,6 +114,7 @@ class WristErrorMonitor(LeafSystem):
 
     def _reset(self, context: Context) -> EventStatus:
         self.times, self.errors = [], []
+        self.measured_positions, self.desired_positions = [], []
         return EventStatus.Succeeded()
 
     def _look(self, context: Context) -> EventStatus:
@@ -115,6 +122,8 @@ class WristErrorMonitor(LeafSystem):
         desired = self._wrist_position(self.desired_port.Eval(context))
         self.times.append(context.get_time())
         self.errors.append(float(np.linalg.norm(measured - desired)))
+        self.measured_positions.append(measured)
+        self.desired_positions.append(desired)
         return EventStatus.Succeeded()
 
 
@@ -150,6 +159,10 @@ class WristPathTrackingProduction(BaseProduction):
     #: What to call the path in messages and in the names of the scene's geometries
     path_noun: str = "path"
 
+    #: How long to keep simulating after the motion ends, with the arm told to hold the
+    #: path's end (s). A subclass with a dwell sets it to the dwell's length.
+    settle_time: float = 0.5
+
     #: What to change when the arm cannot reach some of the path, or touches something
     path_advice: str = "Move or shrink the path."
 
@@ -179,7 +192,8 @@ class WristPathTrackingProduction(BaseProduction):
 
     def speed_advice(self, ratio: float) -> str:
         """What to change when a joint would move at ``ratio`` times its limit."""
-        return f"Follow the {self.path_noun} at least {ratio:.2f} times slower."
+        slower = np.ceil(ratio * 1.001 * 100) / 100
+        return f"Follow the {self.path_noun} at least {slower:.2f} times slower."
 
     def set_up(
         self,
@@ -248,7 +262,7 @@ class WristPathTrackingProduction(BaseProduction):
         """
         *Description*
 
-        The arm's joint positions at the start (see the class's parameters).
+        The arm's joint positions at the start (see :py:meth:`set_up`).
         """
         n = len(self.path_start)
         if start_configuration is not None:
@@ -473,8 +487,8 @@ class WristPathTrackingProduction(BaseProduction):
 
     @property
     def simulation_duration(self) -> float:
-        """How long to simulate: the whole path, plus half a second to settle (s)."""
-        return self.reference.duration + 0.5
+        """How long to simulate: the whole path, plus ``settle_time`` (s)."""
+        return self.reference.duration + self.settle_time
 
     def add_supporting_cast(self):
         """
@@ -482,6 +496,10 @@ class WristPathTrackingProduction(BaseProduction):
 
         Adds the monitors behind :py:meth:`metrics`.
         """
+        if not hasattr(self, "reference"):
+            raise RuntimeError(
+                f"{type(self).__name__} must call set_up() in its constructor."
+            )
         station, builder = self.station, self.builder
         self.execution_monitor = builder.AddSystem(
             ExecutionMonitor(self.plant, self.arm)
@@ -539,6 +557,10 @@ class WristPathTrackingProduction(BaseProduction):
         with_watcher: bool, optional
             Whether to add a DiagramWatcher, by default False.
         """
+        if not hasattr(self, "reference"):
+            raise RuntimeError(
+                f"{type(self).__name__} must call set_up() in its constructor."
+            )
         if tracker is None:
             tracker = InverseDynamicsTracker(self.station.controller_plant)
         return self.add_cast_and_build(
@@ -561,7 +583,7 @@ class WristPathTrackingProduction(BaseProduction):
           in seconds from the start; 0 if it never did. If it never settles, this is
           the time of the last sample.
         - Steady-State Wrist Error: the peak wrist error over the last quarter of the
-          motion (m), long after any start offset is closed.
+          motion, not counting ``settle_time`` (m), long after any start offset is closed.
         """
         monitor = self.wrist_error_monitor
         if monitor is None or not monitor.errors:

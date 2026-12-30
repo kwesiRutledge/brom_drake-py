@@ -232,3 +232,18 @@ class CircleReference(PathReference):
             period=2.0 * np.pi,
         )
         self.circle = circle
+
+    @property
+    def q_of_angle(self) -> PiecewisePolynomial:
+        """The joint positions over the angle."""
+        return self.joints_over_path
+
+    @property
+    def dq_of_angle(self) -> PiecewisePolynomial:
+        """The first derivative of the joint positions with respect to the angle."""
+        return self.first_derivative
+
+    @property
+    def ddq_of_angle(self) -> PiecewisePolynomial:
+        """The second derivative of the joint positions with respect to the angle."""
+        return self.second_derivative
