@@ -20,6 +20,7 @@ from brom_drake.productions.tracking import (
     CornerPathSpec,
     CornerPlane,
     measure_deviation,
+    nearest_on_polyline,
     solve_corner_ik,
 )
 from brom_drake.stations.classical.uf850 import drake_simulates_joint_friction
@@ -116,7 +117,7 @@ class MeasureDeviationTest(unittest.TestCase):
             path = CornerPathSpec(center=np.array([0.4, 0.1, 0.3]), plane=plane)
             distances = np.linspace(0.01, path.length - 0.01, 97)
             deviation = measure_deviation(path, [path.point(s) for s in distances])
-            np.testing.assert_allclose(deviation.contour_errors, 0.0, atol=3e-6)
+            np.testing.assert_allclose(deviation.from_path, 0.0, atol=3e-6)
             np.testing.assert_allclose(deviation.distances, distances, atol=1e-5)
 
     def test_known_offsets(self):
@@ -136,13 +137,40 @@ class MeasureDeviationTest(unittest.TestCase):
                 ],
             )
             np.testing.assert_allclose(
-                deviation.contour_errors,
+                deviation.from_path,
                 [0.003, 0.004, 0.005, 0.005, 0.002],
                 atol=1e-9,
             )
             np.testing.assert_allclose(
                 deviation.outward[[0, 1, 3, 4]], [0.003, -0.004, 0.003, 0.002]
             )
+
+    def test_a_skipped_part_of_the_path_counts(self):
+        """Test a motion that stays on the path but follows only half of it."""
+        path = CornerPathSpec(center=np.array([0.45, 0.0, 0.45]))
+        half = [path.point(s) for s in np.linspace(0.0, path.length / 2, 400)]
+        deviation = measure_deviation(path, half)
+        self.assertLess(np.max(deviation.from_path), 1e-5)
+        self.assertGreater(np.max(deviation.from_motion), 0.1)
+
+    def test_nearest_on_polyline_matches_brute_force(self):
+        """Test the nearest points against dense sampling, across chunks."""
+        rng = np.random.default_rng(0)
+        vertices, points = rng.normal(size=(12, 3)), rng.normal(size=(50, 3))
+        nearest, places = nearest_on_polyline(points, vertices, chunk=7)
+        dense_places = np.linspace(0, 11, 110001)
+        k = np.minimum(dense_places.astype(int), 10)
+        dense = vertices[k] + (dense_places - k)[:, None] * np.diff(vertices, axis=0)[k]
+        for point, near, place in zip(points, nearest, places):
+            distances = np.linalg.norm(dense - point, axis=1)
+            self.assertAlmostEqual(
+                np.linalg.norm(near - point), np.min(distances), places=4
+            )
+            self.assertAlmostEqual(place, dense_places[np.argmin(distances)], places=2)
+        np.testing.assert_allclose(  # a motion that never moves
+            nearest_on_polyline(points, np.repeat(vertices[:1], 3, axis=0))[0],
+            np.repeat(vertices[:1], 50, axis=0),
+        )
 
 
 class CornerIKTest(unittest.TestCase):
@@ -167,6 +195,21 @@ class CornerIKTest(unittest.TestCase):
                     )
                     turn = X.rotation().inverse() @ path.plane.R_BaseWrist
                     self.assertLess(abs(turn.ToAngleAxis().angle()), 1e-4)
+
+    def test_very_tight_corners_are_not_cut(self):
+        """Test 1 mm corners, much tighter than the scenario allows."""
+        production = CornerTracking1(
+            corner_radius=1e-3, speed_scale=0.2, meshcat_port_number=None
+        )
+        plant, path = production.station.controller_plant, production.path
+        context, wrist = plant.CreateDefaultContext(), plant.GetFrameByName("link6")
+        start, end = path.corners[0]
+        for s in np.linspace(start, end, 101):
+            plant.SetPositions(
+                context, production.reference.joints_over_path.value(s).ravel()
+            )
+            position = wrist.CalcPoseInWorld(context).translation()
+            np.testing.assert_allclose(position, path.point(s), atol=5e-6)
 
     def test_out_of_reach(self):
         """Test the errors for a path whose start, or a later point, is out of reach."""
@@ -202,52 +245,78 @@ class CornerTracking1MetricsTest(unittest.TestCase):
         self.T = self.path.duration
 
     def test_being_late_is_a_tracking_error_only(self):
-        """Test a wrist that follows the shape perfectly, but late."""
-        times = np.linspace(0.0, self.T, 500)
-        points = [self.path.point(self.path.distance(t - 0.1)[0]) for t in times]
-        errors = [
-            np.linalg.norm(p - self.path.point(self.path.distance(t)[0]))
-            for p, t in zip(points, times)
-        ]
-        metrics = self.metrics_for(points, times, errors)
-        self.assertLess(metrics["Corner: Peak Contour Error"], 1e-5)
-        self.assertGreater(metrics["Corner: Peak Tracking Error"], 0.02)
+        """Test a wrist that follows the path and stops perfectly, but late."""
+        times = np.linspace(0.0, self.T + 1.0, 2000)
+        for lag in [0.05, 0.1, 0.3]:
+            points = [self.path.point(self.path.distance(t - lag)[0]) for t in times]
+            errors = [
+                np.linalg.norm(p - self.path.point(self.path.distance(t)[0]))
+                for p, t in zip(points, times)
+            ]
+            metrics = self.metrics_for(points, times, errors)
+            self.assertGreater(metrics["Corner: Peak Tracking Error"], 0.2 * lag)
+            for name in [
+                "Peak Contour Error",
+                "RMS Contour Error",
+                "Corner Overshoot",
+                "Residual Motion",
+                "Final Position Error",
+            ]:
+                self.assertLess(metrics[f"Corner: {name}"], 1e-4, name)
 
-    def test_overshoot_counts_only_outside_and_near_corners(self):
-        """Test swings out of a corner, into it, and out of a straight side."""
-        start, end = self.path.corners[0]
-        out_of_corner = self.path.center + [0.0, 0.1532, -0.05]
-        near = self.path.length / 4 - 0.05  # on the right side, just past the corner
-        self.assertTrue(end < near < end + self.path.corner_length)
-        times = [0.0, 1.0, 2.0]
-        at_start = self.path.point(0.0)
-        for point, expected in [
-            (out_of_corner, 0.0032),
-            (self.path.center + [0.0, 0.1468, -0.05], 0.0),
-            (self.path.center + [0.0, 0.0, 0.104], 0.0),  # middle of the top
-        ]:
-            metrics = self.metrics_for([at_start, point, at_start], times)
-            self.assertAlmostEqual(
-                metrics["Corner: Corner Overshoot"], expected, places=5
+    def test_standing_still_is_not_rewarded(self):
+        """Test a wrist that never leaves the start, which is on the path."""
+        times = np.linspace(0.0, self.T + 1.0, 500)
+        metrics = self.metrics_for([self.path.point(0.0)] * 500, times)
+        self.assertGreater(metrics["Corner: Peak Contour Error"], 0.2)
+        self.assertGreater(metrics["Corner: RMS Contour Error"], 0.1)
+
+    def moved(self, offsets):
+        """The path at 2000 times, plus an offset for each distance along it."""
+        times = np.linspace(0.0, self.T, 2000)
+        places = [self.path.distance(t)[0] for t in times]
+        return [self.path.point(s) + offsets(s) for s in places], times
+
+    def test_overshoot_ignores_a_steady_offset(self):
+        """Test a wrist that sags by 1 cm all along the path."""
+        metrics = self.metrics_for(*self.moved(lambda s: np.array([0, 0, -0.01])))
+        self.assertAlmostEqual(metrics["Corner: Peak Contour Error"], 0.01, delta=1e-4)
+        self.assertLess(metrics["Corner: Corner Overshoot"], 1e-4)
+
+    def test_overshoot_measures_a_swing_after_a_corner(self):
+        """Test a decaying swing outward (+y) after the first corner, and inward."""
+        end = self.path.corners[0, 1]
+
+        def swing(size):
+            return lambda s: np.array(
+                [0.0, size * np.exp(-(((s - end - 0.01) / 0.005) ** 2)), 0.0]
             )
 
-    def test_residual_motion_ignores_a_steady_offset(self):
-        """Test the dwell: a steady offset does not count, a decaying swing does."""
-        end = self.path.point(self.path.length) + [0.002, 0.0, 0.0]
-        times = np.concatenate([[0.0], self.T + np.linspace(0.01, 1.0, 200)])
-        steady = [end] * len(times)
-        metrics = self.metrics_for(steady, times)
-        self.assertEqual(metrics["Corner: Residual Motion"], 0.0)
-        swing = [
-            end + [0.0, 0.003 * np.exp(-8 * (t - self.T)), 0.0] if t > self.T else end
-            for t in times
-        ]
-        metrics = self.metrics_for(swing, times)
-        self.assertAlmostEqual(
-            metrics["Corner: Residual Motion"], 0.003 * np.exp(-0.08), places=5
-        )
-        # The dwell does not count towards the errors along the path
-        self.assertAlmostEqual(metrics["Corner: Peak Contour Error"], 0.002, places=5)
+        metrics = self.metrics_for(*self.moved(swing(0.004)))
+        self.assertAlmostEqual(metrics["Corner: Corner Overshoot"], 0.004, delta=1e-4)
+        metrics = self.metrics_for(*self.moved(swing(-0.004)))
+        self.assertLess(metrics["Corner: Corner Overshoot"], 1e-4)
+
+    def test_dwell(self):
+        """Test a steady offset, a sideways swing, and running past the end."""
+        end = self.path.point(self.path.length)
+        times = np.concatenate([[0.0], self.T + np.linspace(0.001, 1.0, 500)])
+        decay = np.exp(-8 * np.maximum(times - self.T, 0.0))
+        offset = np.array([0.002, 0.0, 0.0])
+        for direction, residual in [
+            ([0.0, 0.0, 0.0], 0.0),
+            ([0.0, 0.0, 0.003], 0.003),  # sideways
+            ([0.0, 0.003, 0.0], 0.003),  # past the end: the last side goes along +y
+            ([0.0, -0.003, 0.0], 0.0),  # arriving late along the last side
+        ]:
+            points = end + offset + decay[:, None] * np.array(direction)
+            metrics = self.metrics_for(points, times)
+            self.assertAlmostEqual(
+                metrics["Corner: Residual Motion"], residual, delta=5e-5
+            )
+            self.assertAlmostEqual(
+                metrics["Corner: Final Position Error"], 0.002, delta=5e-6
+            )
 
 
 class CornerTracking1Test(unittest.TestCase):
@@ -264,9 +333,10 @@ class CornerTracking1Test(unittest.TestCase):
                     )
 
     def test_too_fast_is_refused_with_advice(self):
-        """Test 1 m/s, which joint1 cannot do, and that the advice is accepted."""
+        """Test 1 m/s, which joint4 cannot do, and that the advice is accepted."""
         with self.assertRaisesRegex(
-            ValueError, r"rad/s, above its limit of 3.14.*speed_scale of at most 3\.\d+"
+            ValueError,
+            r"joint4_q would move at .*rad/s, above its limit of 3.14.*speed_scale of at most 3\.\d+",
         ):
             CornerTracking1(speed_scale=4.0, meshcat_port_number=None)
         CornerTracking1(speed_scale=3.2, meshcat_port_number=None)
@@ -278,6 +348,7 @@ class CornerTracking1Test(unittest.TestCase):
             dict(payload_mass=-1.0),
             dict(friction_scale=-0.1),
             dict(friction_scale=np.nan),
+            dict(speed_scale=np.inf),
             dict(path_plane="diagonal"),
         ]:
             with self.subTest(**bad):
@@ -331,17 +402,15 @@ class CornerTracking1Test(unittest.TestCase):
 
     def test_errors_grow_with_speed_without_friction(self):
         """Test the nominal arm: a small error that grows with speed."""
-        contour, residual = [], []
+        contour = []
         for speed_scale in [0.4, 1.0, 2.0]:
             _, metrics = run(friction_scale=0.0, speed_scale=speed_scale)
             contour.append(metrics["Corner: Peak Contour Error"])
-            residual.append(metrics["Corner: Residual Motion"])
             self.assertEqual(metrics["Execution: Time in Collision"], 0.0)
             self.assertLess(metrics["Execution: Peak Torque / Effort Limit"], 0.5)
         self.assertLess(contour[0], 5e-5)
         self.assertLess(contour[2], 3e-4)
         self.assertEqual(contour, sorted(contour))
-        self.assertEqual(residual, sorted(residual))
 
     def test_errors_grow_with_the_payload(self):
         """Test payloads the tracker does not know about."""
@@ -353,13 +422,29 @@ class CornerTracking1Test(unittest.TestCase):
         self.assertGreater(contour[1], 2e-3)
         self.assertGreater(contour[2], 2 * contour[1])
 
-    def test_speed_with_a_payload_shows_in_the_residual_motion(self):
-        """Test that the arm swings more after a faster stop."""
-        residual = [
-            run(payload_mass=4.6, speed_scale=scale)[1]["Corner: Residual Motion"]
-            for scale in [0.4, 2.0]
+    def test_a_payload_swings_more_at_speed(self):
+        """Test the overshoot after corners and the swing after the stop."""
+        slow, fast = [
+            run(payload_mass=4.6, speed_scale=scale)[1] for scale in [0.4, 2.0]
         ]
-        self.assertGreater(residual[1], 5 * residual[0])
+        for name, times in [("Corner Overshoot", 2), ("Residual Motion", 5)]:
+            self.assertGreater(
+                fast[f"Corner: {name}"], times * slow[f"Corner: {name}"], name
+            )
+
+    def test_hardest_case_runs(self):
+        """Test every setting at its hardest at once: no contact, torque to spare."""
+        for plane in PLANES:
+            with self.subTest(plane=plane):
+                _, metrics = run(
+                    path_plane=plane,
+                    speed_scale=2.0,
+                    corner_radius=0.01,
+                    payload_mass=5.0,
+                    friction_scale=3.0,
+                )
+                self.assertEqual(metrics["Execution: Time in Collision"], 0.0)
+                self.assertLess(metrics["Execution: Peak Torque / Effort Limit"], 0.8)
 
     @needs_friction
     def test_friction_costs_millimeters(self):

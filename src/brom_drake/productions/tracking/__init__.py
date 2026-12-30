@@ -17,6 +17,7 @@ from .corner_path import (
     CornerPlane,
     PathDeviation,
     measure_deviation,
+    nearest_on_polyline,
     solve_corner_ik,
 )
 from .corner_tracking1 import CORNER_TRACKING1_METRICS, CornerTracking1
@@ -29,6 +30,7 @@ __all__ = [
     "CornerTracking1",
     "PathDeviation",
     "measure_deviation",
+    "nearest_on_polyline",
     "solve_corner_ik",
     "CIRCLE_ARMS",
     "CIRCLE_CALIBRATION1_METRICS",

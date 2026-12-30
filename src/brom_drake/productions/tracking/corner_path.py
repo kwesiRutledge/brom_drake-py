@@ -200,25 +200,73 @@ class CornerPathSpec:
         return np.array([v * tau / 2 + v * (t - tau), v, 0.0])
 
 
+def nearest_on_polyline(
+    points: np.ndarray, vertices: np.ndarray, chunk: int = 256
+) -> Tuple[np.ndarray, np.ndarray]:
+    """
+    *Description*
+
+    The nearest point of a polyline to each of the given points.
+
+    *Parameters*
+
+    points: np.ndarray
+        The points (one per row).
+    vertices: np.ndarray
+        The polyline's vertices, in order (one per row).
+    chunk: int, optional
+        How many points to handle at once, which bounds the memory used.
+
+    *Returns*
+
+    nearest: np.ndarray
+        The nearest point on the polyline to each point.
+    places: np.ndarray
+        Where it is: the index of the vertex before it, plus the fraction of the way
+        to the next vertex.
+    """
+    points, vertices = np.atleast_2d(points), np.asarray(vertices, dtype=float)
+    if len(vertices) == 1:
+        return np.repeat(vertices, len(points), axis=0), np.zeros(len(points))
+    starts, segments = vertices[:-1], np.diff(vertices, axis=0)
+    squared = np.sum(segments**2, axis=1)
+    squared = np.where(squared > 0, squared, 1.0)  # (a repeated vertex)
+    nearest, places = [], []
+    for first in range(0, len(points), chunk):
+        offsets = points[first : first + chunk, None, :] - starts[None]
+        fractions = np.clip(np.sum(offsets * segments, axis=2) / squared, 0.0, 1.0)
+        gaps = offsets - fractions[..., None] * segments
+        k = np.argmin(np.sum(gaps**2, axis=2), axis=1)
+        fraction = fractions[np.arange(len(k)), k]
+        nearest.append(starts[k] + fraction[:, None] * segments[k])
+        places.append(k + fraction)
+    return np.concatenate(nearest), np.concatenate(places)
+
+
 @dataclass(frozen=True)
 class PathDeviation:
     """
     *Description*
 
-    How far measured points are from the nearest point of a path.
+    How far a measured motion is from a path, whenever it got there.
 
     *Attributes*
 
-    contour_errors: np.ndarray
-        The distance of each point from the path (m).
+    from_path: np.ndarray
+        The distance of each measured point from the path (m).
+    from_motion: np.ndarray
+        The distance of points of the path, evenly spaced along it, from the measured
+        motion (m). A motion that skips part of the path is far from that part, even if
+        all of its own points are on the path.
     outward: np.ndarray
-        The part of that distance in the path's plane, positive outside the rectangle
-        and negative inside (m).
+        For each measured point, the part of ``from_path`` in the path's plane:
+        positive outside the rectangle, negative inside (m).
     distances: np.ndarray
-        Where along the path the nearest point is (m).
+        For each measured point, where along the path its nearest point is (m).
     """
 
-    contour_errors: np.ndarray
+    from_path: np.ndarray
+    from_motion: np.ndarray
     outward: np.ndarray
     distances: np.ndarray
 
@@ -229,38 +277,38 @@ def measure_deviation(
     """
     *Description*
 
-    Compares measured points with the path's shape, whenever each point was reached.
+    Compares a measured motion with the path's shape, ignoring time.
 
     *Parameters*
 
     points: np.ndarray
-        The measured points in the arm's base frame (m; one per row).
+        The measured points in the arm's base frame, in order (m; one per row).
     spacing: float, optional
         The path is taken as straight between points this far apart (m).
     """
+    points = np.atleast_2d(np.asarray(points, dtype=float))
     n = int(np.ceil(path.length / spacing))
     distances = np.linspace(0.0, path.length, n + 1)
-    vertices = np.array([path.in_plane(s)[0] for s in distances])
-    segments = np.diff(vertices, axis=0)
-    lengths = np.linalg.norm(segments, axis=1)
-    tangents = segments / lengths[:, None]
+    vertices = np.array([path.point(s) for s in distances])
 
-    # Each row times R is R^T times the column: from the base frame to the path's
-    local = (np.asarray(points, dtype=float) - path.center) @ (
-        path.plane.R_BasePath.matrix()
+    nearest, places = nearest_on_polyline(points, vertices)
+    gaps = points - nearest
+    along = places * distances[1]
+    headings = np.array([path.in_plane(s)[1] for s in along])
+    R = path.plane.R_BasePath.matrix()
+    outward_directions = np.column_stack([np.sin(headings), -np.cos(headings)]) @ (
+        R[:, :2].T
     )
-    contour, outward, nearest = [], [], []
-    for x, y, z in local:
-        offset = np.array([x, y]) - vertices[:-1]
-        along = np.clip(np.sum(offset * tangents, axis=1), 0.0, lengths)
-        gap = offset - along[:, None] * tangents
-        k = int(np.argmin(np.sum(gap**2, axis=1)))
-        in_plane = float(np.linalg.norm(gap[k]))
-        side = tangents[k, 1] * gap[k, 0] - tangents[k, 0] * gap[k, 1]
-        contour.append(np.hypot(in_plane, z))
-        outward.append(np.copysign(in_plane, side))
-        nearest.append(distances[k] + along[k])
-    return PathDeviation(np.array(contour), np.array(outward), np.array(nearest))
+
+    sampled = vertices[:: max(1, int(round(1e-3 / spacing)))]  # about every 1 mm
+    return PathDeviation(
+        from_path=np.linalg.norm(gaps, axis=1),
+        from_motion=np.linalg.norm(
+            sampled - nearest_on_polyline(sampled, points)[0], axis=1
+        ),
+        outward=np.sum(gaps * outward_directions, axis=1),
+        distances=along,
+    )
 
 
 class CornerIKError(RuntimeError):
@@ -298,7 +346,8 @@ def solve_corner_ik(
     base_frame: Frame, optional
         The arm's base frame, in which the path is given. Defaults to the world.
     spacing: float, optional
-        About how far apart the solved points are (m).
+        How far apart the solved points are, at most (m). Each corner gets at least 24
+        of them.
 
     *Raises*
 
@@ -351,7 +400,7 @@ def solve_corner_ik(
             q = q + step
         return None
 
-    n = int(np.ceil(path.length / spacing))
+    n = int(np.ceil(path.length / min(spacing, path.corner_length / 24)))
     distances = np.linspace(0.0, path.length, n + 1)
     solutions = []
     for s in distances:
