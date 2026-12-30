@@ -92,19 +92,19 @@ class CircleArm:
         The circle's default radius (m).
     q_seed: tuple
         A configuration near the default circle, to start inverse kinematics.
-    center_range: tuple
-        The smallest and largest circle center the scenario accepts for this arm, in
-        the base frame (m). About the arm's reach; circles inside it can still be
-        refused.
-    camera_position: tuple
-        Where the "angled" default camera sits, in the base frame (m).
-    camera_target: tuple, optional
-        What it looks at (m). By default (None), between the base and the circle.
     name: str
         The arm's name, for reports.
     time_step: float
         The plant time step (s) suggested for this arm. See
         :py:meth:`CircleCalibration1.suggested_simulation_settings`.
+    center_range: tuple, optional
+        The smallest and largest circle center the scenario accepts for this arm, in
+        the base frame (m). About the arm's reach; circles inside it can still be
+        refused. By default (None), only the scenario's own range applies.
+    camera_position: tuple
+        Where the "angled" default camera sits, in the base frame (m).
+    camera_target: tuple, optional
+        What it looks at (m). By default (None), between the base and the circle.
     """
 
     make_station: Callable[[float, Optional[int]], ClassicalArmStation]
@@ -113,11 +113,13 @@ class CircleArm:
     default_centers: Dict[str, Tuple[float, float, float]]
     default_radius: float
     q_seed: Tuple[float, ...]
-    center_range: Tuple[Tuple[float, float, float], Tuple[float, float, float]]
-    camera_position: Tuple[float, float, float] = (0.85, -0.75, 0.55)
-    camera_target: Optional[Tuple[float, float, float]] = None
     name: str = "the arm"
     time_step: float = 1e-3
+    center_range: Optional[
+        Tuple[Tuple[float, float, float], Tuple[float, float, float]]
+    ] = None
+    camera_position: Tuple[float, float, float] = (0.85, -0.75, 0.55)
+    camera_target: Optional[Tuple[float, float, float]] = None
 
 
 #: The arms CircleCalibration1 can be built with, by scenario ID
@@ -306,6 +308,7 @@ class CircleCalibration1(BaseProduction):
             subject="robot",
         )
         circle_center: list = param(
+            # Wide enough for every arm in CIRCLE_ARMS (see check_fields_together)
             VectorParam(3, (0.15, -0.25, 0.10), (0.60, 0.25, 0.60), "m"),
             description=(
                 "The circle's center in the arm's base frame, measured at the "
@@ -374,7 +377,7 @@ class CircleCalibration1(BaseProduction):
             (``CircleArm.center_range``).
             """
             center, arm = values["circle_center"], CIRCLE_ARMS[values["arm"]]
-            if center is None:
+            if center is None or arm.center_range is None:
                 return
             low, high = arm.center_range
             if np.any(np.less(center, low)) or np.any(np.greater(center, high)):
@@ -546,7 +549,7 @@ class CircleCalibration1(BaseProduction):
                     "another start_configuration or a smaller start_offset."
                 )
 
-    def check_joint_limits(self, samples: int = 361, tolerance: float = 1e-3):
+    def check_joint_limits(self, samples: int = 361, position_tolerance: float = 1e-2):
         """
         *Description*
 
@@ -554,35 +557,49 @@ class CircleCalibration1(BaseProduction):
         all the way around the circle. Drake does not enforce speed limits, so
         without this check the simulated arm would quietly exceed them.
 
+        *Parameters*
+
+        samples: int, optional
+            How many angles to check, by default one per degree.
+        position_tolerance: float, optional
+            How far past a position limit is still accepted (rad). Inverse kinematics
+            keeps its own points inside the limits, but the spline through them can
+            swing a few milliradians past, which the simulated arm follows without
+            trouble. By default 0.01.
+
         *Raises*
 
         ValueError
-            If a joint would pass a limit, naming it.
+            If a joint would pass a limit, naming the joint that passes it the most.
         """
         plant = self.station.controller_plant
         names = plant.GetPositionNames(self.station.controller_arm)
-        low, high = plant.GetPositionLowerLimits(), plant.GetPositionUpperLimits()
-        fastest = plant.GetVelocityUpperLimits()
-        speeds = np.zeros(len(names))
-        for angle in np.linspace(0.0, 2.0 * np.pi, samples):
-            q = self.joints_over_angle.value(angle).ravel()
-            past = np.maximum(low - q, q - high)
-            if np.max(past) > tolerance:
-                raise ValueError(
-                    f"The {self.arm_id} cannot follow this circle: "
-                    f"{names[np.argmax(past)]} would pass its position limit by "
-                    f"{np.max(past):.3f} rad, {np.degrees(angle):.0f} degrees around "
-                    "it. Move the center or shrink the radius."
-                )
-            dq = self.reference.dq_of_angle.value(angle).ravel()
-            speeds = np.maximum(speeds, np.abs(dq) * self.circle.angular_speed)
-        worst = np.argmax(speeds / fastest)
-        if speeds[worst] > fastest[worst]:
+        angles = np.linspace(0.0, 2.0 * np.pi, samples)
+        q = np.array([self.joints_over_angle.value(a).ravel() for a in angles])
+        dq = np.array([self.reference.dq_of_angle.value(a).ravel() for a in angles])
+
+        past = np.maximum(
+            plant.GetPositionLowerLimits() - q, q - plant.GetPositionUpperLimits()
+        )
+        sample, joint = np.unravel_index(np.argmax(past), past.shape)
+        if past[sample, joint] > position_tolerance:
             raise ValueError(
-                f"The {self.arm_id} cannot follow this circle: {names[worst]} would "
-                f"move at {speeds[worst]:.2f} rad/s, above its limit of "
-                f"{fastest[worst]:.2f}. Use a longer circle_period, or move the "
-                "center."
+                f"The {self.arm_id} cannot follow this circle: {names[joint]} would "
+                f"pass its position limit by {past[sample, joint]:.3f} rad, "
+                f"{np.degrees(angles[sample]):.0f} degrees around it. Move the "
+                "center or shrink the radius."
+            )
+
+        limits = plant.GetVelocityUpperLimits()
+        speeds = np.max(np.abs(dq), axis=0) * self.circle.angular_speed
+        joint = np.argmax(speeds / limits)
+        if speeds[joint] > limits[joint]:
+            shortest = self.circle.period * speeds[joint] / limits[joint]
+            raise ValueError(
+                f"The {self.arm_id} cannot follow this circle: {names[joint]} would "
+                f"move at {speeds[joint]:.3g} rad/s, above its limit of "
+                f"{limits[joint]:.3g}. Use a circle_period of at least "
+                f"{np.ceil(shortest * 10) / 10:.1f} s, or move the center."
             )
 
     def check_circle_is_clear(self, samples: int = 145):
@@ -781,8 +798,8 @@ class CircleCalibration1(BaseProduction):
         - Settling Time: when the wrist error last exceeded SETTLING_TOLERANCE
           (1 mm), in seconds from the start; 0 if it never did. If it never
           settles, this is the time of the last sample, which depends only on the
-          length of the run: so it is for the default tracker on the UF850, whose
-          joint friction leaves more than 1 mm of error.
+          length of the run: so it is for the default tracker on the UF850 (on
+          Drake 1.60 or later), whose joint friction leaves more than 1 mm of error.
         - Steady-State Wrist Error: the peak wrist error over the last quarter
           of the circle's motion (m), long after any start offset is closed.
         """

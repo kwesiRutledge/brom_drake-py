@@ -10,6 +10,7 @@ circle with the default and ideal trackers.
 
 import importlib.util
 import unittest
+from unittest import mock
 
 import numpy as np
 from pydrake.all import MultibodyForces, Simulator
@@ -17,7 +18,12 @@ from pydrake.all import MultibodyForces, Simulator
 from brom_drake.all import CircleCalibration1, IdealTracker
 from brom_drake.metrics import robot_geometry_ids, robot_model_instances
 from brom_drake.productions.catalog import get_production_info
-from brom_drake.productions.tracking import CIRCLE_ARMS, CirclePlane, CircleSpec
+from brom_drake.productions.tracking import (
+    CIRCLE_ARMS,
+    CircleArm,
+    CirclePlane,
+    CircleSpec,
+)
 from brom_drake.stations.classical.uf850 import drake_simulates_joint_friction
 
 RADII = (0.02, 0.10, 0.15)  # the smallest, default and largest radius
@@ -181,18 +187,21 @@ class CircleDefaultsTest(unittest.TestCase):
             circle_center=[0.25, 0.0, 0.55],
             circle_radius=0.15,
         )
-        with self.assertRaisesRegex(ValueError, r"rad/s, above its limit of 3\.14"):
+        with self.assertRaisesRegex(
+            ValueError, r"rad/s, above its limit of 3\.14.*at least 10\.\d s"
+        ):
             CircleCalibration1(circle_period=5.0, **near_a_singularity)
         CircleCalibration1(circle_period=20.0, **near_a_singularity)  # slow enough
 
-    def test_path_past_a_joint_limit_is_refused(self):
-        """Test a circle whose spline passes a joint limit between solved points."""
-        with self.assertRaisesRegex(ValueError, "position limit"):
-            CircleCalibration1(
-                meshcat_port_number=None,
-                circle_center=[0.15, -0.25, 0.10],
-                circle_radius=0.02,
-            )
+    def test_path_past_a_joint_limit(self):
+        """Test a circle whose spline swings 0.0075 rad past a joint's limit."""
+        production = CircleCalibration1(  # accepted: within the tolerance
+            meshcat_port_number=None,
+            circle_center=[0.15, -0.25, 0.10],
+            circle_radius=0.02,
+        )
+        with self.assertRaisesRegex(ValueError, "position limit by 0.00[78] rad"):
+            production.check_joint_limits(position_tolerance=1e-3)
 
     def test_center_range_depends_on_the_arm(self):
         """Test that the scenario checks the center against the chosen arm."""
@@ -206,6 +215,27 @@ class CircleDefaultsTest(unittest.TestCase):
             for center in arm.default_centers.values():
                 self.assertTrue(np.all(np.less_equal(low, center)))
                 self.assertTrue(np.all(np.less_equal(center, high)))
+        # The scenario's own range is wide enough for every arm's
+        for arm_id, arm in CIRCLE_ARMS.items():
+            for corner in arm.center_range:
+                scenario.validate({"arm": arm_id, "circle_center": list(corner)})
+
+    def test_arm_without_a_center_range(self):
+        """Test that an arm described as in brom_drake 1.3.5 still works."""
+        old = CIRCLE_ARMS["trossen_widowx_ai"]
+        arm = CircleArm(
+            old.make_station,
+            old.wrist_frame_name,
+            old.tool_axis_in_wrist,
+            old.default_centers,
+            old.default_radius,
+            old.q_seed,
+            "an arm",
+            2e-3,
+        )
+        self.assertEqual((arm.name, arm.time_step), ("an arm", 2e-3))
+        with mock.patch.dict(CIRCLE_ARMS, {"trossen_widowx_ai": arm}):
+            CircleCalibration1.Scenario.validate({"circle_center": [0.55, 0.0, 0.5]})
 
 
 class CircleCalibration1Test(unittest.TestCase):
