@@ -606,6 +606,43 @@ class PositionCommandsTest(unittest.TestCase):
             {"servo_position_gain": gain, "servo_hold_time": 0.008}
         )
 
+    def test_servo_ranges_can_be_simulated(self):
+        """Test the strongest gains of the scenario, at the suggested time step."""
+        fields = {f.name: spec for f, spec in CornerTracking1.Scenario.param_fields()}
+        for plane in PLANES:
+            for setting in [
+                dict(servo_position_gain=fields["servo_position_gain"].max),
+                dict(servo_damping=fields["servo_damping"].max),
+            ]:
+                with self.subTest(plane=plane, **setting):
+                    _, _, metrics = self.run_with(
+                        PositionCommandTracker,
+                        path_plane=plane,
+                        friction_scale=0.0,
+                        speed_scale=2.0,
+                        **setting,
+                    )
+                    self.assertLess(metrics["Corner: Residual Motion"], 0.02)
+                    self.assertLess(
+                        metrics["Execution: Peak Torque / Effort Limit"], 1.0
+                    )
+
+    def test_softer_servo_at_a_longer_time_step(self):
+        """Test that the scenario's damping is what is checked, not the default's."""
+        with self.assertRaisesRegex(ValueError, "unstable at a time step of 0.004"):
+            self.run_with(PositionCommandTracker, time_step=4e-3)
+        self.run_with(PositionCommandTracker, time_step=4e-3, servo_damping=6 * [15.0])
+
+    def test_commands_for_another_speed_warn(self):
+        """Test commands computed for the path at another speed."""
+        slow = CornerTracking1(meshcat_port_number=None)
+        commands = JointTrajectoryTable.from_reference(slow.reference, 0.004)
+        with self.assertWarnsRegex(UserWarning, "at this speed"):
+            self.run_with(
+                lambda plant: PositionCommandTracker(plant, commands=commands),
+                speed_scale=2.0,
+            )
+
     def test_stiffer_servo_does_better(self):
         """Test that the servo's gain matters to the result."""
         soft, stiff = [

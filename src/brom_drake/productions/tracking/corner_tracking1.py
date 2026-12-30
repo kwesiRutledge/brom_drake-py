@@ -168,8 +168,10 @@ class CornerTracking1(WristPathTrackingProduction):
         path's start, clipped to the joint limits. By default 0.
     servo_position_gain, servo_damping: list of 6 floats, optional
         The gains (N m/rad and N m s/rad) of the arm's own joint servo, for trackers
-        that send it position commands (``PositionCommandTracker``). By default (None),
-        the tracker keeps its own. Other trackers ignore them, with a warning.
+        that send it position commands (``PositionCommandTracker``, or any performer
+        with a ``configure_servo(position_gain, damping, hold_time)`` method). By
+        default (None), the tracker keeps its own. With other trackers they have no
+        effect, and a warning says so.
     servo_hold_time: float, optional
         How long that servo holds each command (s). By default (None), the tracker
         keeps its own.
@@ -197,7 +199,9 @@ class CornerTracking1(WristPathTrackingProduction):
         *Description*
 
         The path, its speed, and how the simulated arm differs from the tracker's
-        model of it. The arm can follow the path everywhere in these ranges.
+        model of it. The arm can follow the path everywhere in these ranges. The
+        strongest servo gains need the suggested ``time_step`` (1 ms) or a shorter one;
+        a servo that would be unstable is refused when the production is built.
         """
 
         path_plane: str = param(
@@ -257,7 +261,7 @@ class CornerTracking1(WristPathTrackingProduction):
             subject="robot",
         )
         servo_position_gain: list = param(
-            VectorParam(6, (0.0,) * 6, (2e4,) * 6, "N m/rad"),
+            VectorParam(6, (50.0,) * 6, (2e4, 2e4, 1e4, 3e3, 2e3, 2e3), "N m/rad"),
             description=(
                 "The position gain of each joint of the arm's own servo, for trackers "
                 "that send it position commands. None keeps the tracker's own (by "
@@ -266,7 +270,7 @@ class CornerTracking1(WristPathTrackingProduction):
             subject="robot",
         )
         servo_damping: list = param(
-            VectorParam(6, (0.0,) * 6, (1e3,) * 6, "N m s/rad"),
+            VectorParam(6, (0.0,) * 6, (800, 800, 400, 120, 100, 100), "N m s/rad"),
             description=(
                 "The velocity damping of each joint of that servo. None keeps the "
                 "tracker's own (by default 0.05 s times the position gain)."

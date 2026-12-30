@@ -6,6 +6,7 @@ Description:
 """
 
 import csv
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional, Union
@@ -19,7 +20,7 @@ _KINDS = [
 ]
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class JointTrajectoryTable:
     """
     *Description*
@@ -51,10 +52,12 @@ class JointTrajectoryTable:
         for name in ["positions", "velocities", "accelerations"]:
             values = getattr(self, name)
             if values is None:
+                if name == "positions":
+                    raise ValueError("A joint trajectory needs positions.")
                 continue
             values = np.array(values, dtype=float)
             object.__setattr__(self, name, values)
-            if values.ndim != 2 or len(values) != len(times):
+            if values.ndim != 2 or len(values) != len(times) or values.shape[1] == 0:
                 raise ValueError(
                     f"{name} must have one row for each of the {len(times)} times and "
                     f"one column per joint; its shape is {values.shape}."
@@ -134,36 +137,54 @@ class JointTrajectoryTable:
         *Description*
 
         Reads a CSV file in the format that :py:meth:`save` writes. Columns may be in
-        any order, and other columns are ignored.
+        any order, the header row may start with ``#`` (as numpy's ``savetxt`` writes
+        it), and columns with other names are ignored.
+
+        *Raises*
+
+        ValueError
+            If a needed column is missing or repeated, the joints are not numbered 1, 2,
+            3 and so on, or a needed value is not a number.
         """
         with open(path, newline="", encoding="utf-8-sig") as file:
-            rows = [row for row in csv.reader(file) if row]
+            rows = [
+                row for row in csv.reader(file) if any(cell.strip() for cell in row)
+            ]
         if not rows:
             raise ValueError(f"{path} is empty.")
-        names = [name.strip() for name in rows[0]]
+        names = [name.strip().lstrip("#").strip() for name in rows[0]]
         if "time_s" not in names or "position_1_rad" not in names:
             raise ValueError(
                 f"{path} needs a header row with time_s, position_1_rad, "
                 f"position_2_rad and so on; it has {names}."
             )
-        try:
-            data = np.array(rows[1:], dtype=float).reshape(len(rows) - 1, len(names))
-        except ValueError as error:
-            raise ValueError(
-                f"{path} has a row that is not {len(names)} numbers."
-            ) from error
 
-        fields = {"times": data[:, names.index("time_s")]}
-        num_joints = 0
-        while f"position_{num_joints + 1}_rad" in names:
-            num_joints += 1
+        def column(name: str) -> np.ndarray:
+            if names.count(name) > 1:
+                raise ValueError(f"{path} has more than one column {name}.")
+            place = names.index(name)
+            try:
+                return np.array([float(row[place]) for row in rows[1:]])
+            except (ValueError, IndexError) as error:
+                raise ValueError(
+                    f"{path} has a row without a number for {name}."
+                ) from error
+
+        fields, joints = {"times": column("time_s")}, None
         for kind, unit in _KINDS:
-            wanted = [f"{kind}_{j + 1}_{unit}" for j in range(num_joints)]
-            present = [name in names for name in wanted]
-            if all(present):
-                fields[_plural(kind)] = data[:, [names.index(name) for name in wanted]]
-            elif any(present):
-                raise ValueError(f"{path} has {kind} columns for some joints only.")
+            pattern = re.compile(rf"{kind}_(\d+)_{unit}")
+            found = sorted({int(m[1]) for m in map(pattern.fullmatch, names) if m})
+            if not found:
+                continue
+            joints = joints or list(range(1, max(found) + 1))
+            if found != joints:
+                raise ValueError(
+                    f"{path} has {kind} columns for the joints {found}; it needs "
+                    f"{joints}."
+                )
+            fields[_plural(kind)] = np.column_stack(
+                [column(f"{kind}_{j}_{unit}") for j in joints]
+            )
         return cls(**fields)
 
 

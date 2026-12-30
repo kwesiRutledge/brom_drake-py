@@ -22,8 +22,8 @@ Gain = Union[float, np.ndarray]
 #: By default, a joint uses its full torque when it is this far from its command (rad)
 FULL_TORQUE_ERROR = 0.1
 
-#: By default, how far a joint trails a command that moves at constant speed (s). It is
-#: the damping divided by the position gain.
+#: By default, the damping divided by the position gain (s): most of the time by which a
+#: joint trails a moving command (see JointServo.lag)
 DEFAULT_LAG = 0.05
 
 #: How long each command is held, by default (s)
@@ -41,10 +41,13 @@ class JointServo(LeafSystem):
 
     limited to the actuators' effort limits. g(q) is the gravity torque of the model in
     ``plant``, which is all the servo knows about the arm. So it is imperfect on
-    purpose: it trails a moving command by about damping / position_gain (s), stops
-    short when a joint has friction, and sags under a payload that is not in its model.
+    purpose: it trails a moving command (see :py:attr:`lag`), stops short when a joint has friction, and sags under a payload that is not in its model.
 
-    The default gains are placeholders, not those of any real robot. ::
+    The default gains are placeholders, not those of any real robot.
+
+    The torque is computed once per time step, so strong gains on a light joint make the
+    simulation unstable. The servo refuses to start in a pose where they would (see
+    :py:meth:`check_stability`). ::
 
                                          --------------
         commanded_joint_positions -----> |            |
@@ -140,9 +143,7 @@ class JointServo(LeafSystem):
         *Raises*
 
         ValueError
-            If a value is negative or not finite, or there are too few or too many; or
-            if the damping is too strong for the plant's time step (see
-            :py:meth:`check_stability`).
+            If a value is negative or not finite, or there are too few or too many.
         """
         if position_gain is None:
             position_gain = self.position_gain
@@ -155,7 +156,6 @@ class JointServo(LeafSystem):
             hold_time = self.hold_time
         if not 0 < hold_time < np.inf:
             raise ValueError(f"hold_time must be positive; received {hold_time}.")
-        self.check_stability(damping)
         self.position_gain, self.damping = position_gain, damping
         self._damping_is_given = damping_is_given
         self.hold_time = float(hold_time)
@@ -171,31 +171,65 @@ class JointServo(LeafSystem):
             )
         return np.broadcast_to(values, (self.n,)).copy()
 
-    def check_stability(self, damping: np.ndarray):
+    @property
+    def lag(self) -> np.ndarray:
         """
         *Description*
 
-        Refuses a damping that would make the simulation blow up. The torque is
-        computed once per time step, so damping * time_step must stay below about twice
-        the joint's inertia. Arms with no motor inertia in their model have very light
-        wrists, which fail this easily.
+        About how long each joint trails a command that moves at constant speed (s):
+        damping / position_gain, plus half the hold time (a held command is that old on
+        average), plus one time step (to act on it). Joint friction and damping in the
+        simulated arm add to it.
         """
-        time_step = self.plant.time_step()
-        inertia = np.diag(self.plant.CalcMassMatrix(self.plant_context))
-        ratio = damping * time_step / inertia
-        joint = int(np.argmax(ratio))
-        if ratio[joint] >= 2.0:
-            name = self.plant.GetPositionNames()[joint]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            ratio = np.where(self.damping > 0, self.damping / self.position_gain, 0.0)
+        return ratio + 0.5 * self.hold_time + self.plant.time_step()
+
+    def check_stability(self, configurations: np.ndarray):
+        """
+        *Description*
+
+        Refuses gains that would make the simulation unstable in any of the given poses.
+        With K and D the gains, M the mass matrix and h the time step, every eigenvalue
+        of M^-1 (h D + h^2 K / 2) must stay below 2. Arms with no motor inertia in their
+        model have very light wrists, which fail this easily. A payload that is not in
+        the model only helps.
+
+        *Parameters*
+
+        configurations: np.ndarray
+            The joint positions to check (rad; one row per pose).
+
+        *Raises*
+
+        ValueError
+            If the gains are too strong somewhere, naming the joint that matters most.
+        """
+        h = self.plant.time_step()
+        scale = np.sqrt(h * self.damping + 0.5 * h**2 * self.position_gain)
+        worst, joint = 0.0, 0
+        for q in np.atleast_2d(configurations):
+            self.plant.SetPositions(self.plant_context, q)
+            M = self.plant.CalcMassMatrix(self.plant_context)
+            # The same eigenvalues, from a symmetric matrix
+            values, vectors = np.linalg.eigh(
+                scale[:, None] * np.linalg.inv(M) * scale[None, :]
+            )
+            if values[-1] > worst:
+                worst, joint = values[-1], int(np.argmax(np.abs(vectors[:, -1])))
+        if worst >= 2.0:
             raise ValueError(
-                f"The damping of {name} ({damping[joint]:.3g} N m s/rad) is too strong "
-                f"for its inertia ({inertia[joint]:.3g} kg m^2) at a time step of "
-                f"{time_step} s: the simulation would blow up. Use less damping or a "
-                "shorter time step, or give the arm its motors' inertia "
-                "(reflected_inertia, on stations that take it)."
+                "The servo's gains would make the simulation unstable at a time step "
+                f"of {h} s ({worst:.2f}, where the limit is 2), mostly because of "
+                f"{self.plant.GetPositionNames()[joint]} (damping "
+                f"{self.damping[joint]:.3g} N m s/rad). Use less damping or a time step "
+                f"below about {h * 2.0 / worst:.2g} s, or give the arm its motors' "
+                "inertia (reflected_inertia, on stations that take it)."
             )
 
     def _read_first_command(self, context: Context, state: DiscreteValues):
-        # The simulation may start at any time
+        # (The simulation may start at any time, and in any pose)
+        self.check_stability(self.position_port.Eval(context))
         self._read_command(context, state)
         return EventStatus.Succeeded()
 

@@ -103,6 +103,10 @@ diagram. ``reference.duration`` is how long the motion takes (s), and
 time, holding the end after ``duration``. The production also scores the arm against
 the reference, so a performer must not change it.
 
+Not every production knows the trajectory in advance: in ``CornellTech2``, a planner
+makes it during the run, and ``prepare`` is never called. A performer that cannot work
+without it should say so when the simulation starts.
+
 Commanding positions instead of torques
 ---------------------------------------
 
@@ -119,21 +123,26 @@ make up for that:
     )
 
     def lead_by_the_lag(trajectory, servo):
-        """Asks for the positions that are wanted damping / position_gain later."""
-        lag = servo.damping / servo.position_gain
+        """Asks early for each position, by the time the servo will trail."""
         return JointTrajectoryTable(
-            trajectory.times, trajectory.positions + lag * trajectory.velocities
+            trajectory.times, trajectory.positions + servo.lag * trajectory.velocities
         )
 
     production = CornerTracking1(meshcat_port_number=None)
     plant = production.station.controller_plant
     production.easy_cast_and_build(PositionCommandTracker(plant, shaper=lead_by_the_lag))
 
+``CornerTracking1`` has settings for the servo (``servo_position_gain``,
+``servo_damping`` and ``servo_hold_time``), so they can be varied like any other scenario
+field. It passes the ones that are set to every performer in the cast that has a
+``configure_servo(position_gain, damping, hold_time)`` method (each a keyword argument,
+given only if set), before it calls ``prepare``.
+
 The commands can also come from a program that runs elsewhere, through CSV files:
 
 .. code-block:: python
 
-    # 1. Save the desired trajectory
+    # 1. Save the desired trajectory, sampled as often as the servo reads commands
     JointTrajectoryTable.from_reference(production.reference, 0.004).save("desired.csv")
     # 2. The other program reads desired.csv and writes commands.csv
     # 3. Replay its commands, in a new production
@@ -145,8 +154,8 @@ The commands can also come from a program that runs elsewhere, through CSV files
         )
     )
 
-The files have a header row (``time_s``, ``position_1_rad``, ``position_2_rad``, ...;
-velocities and accelerations are optional in the commands). The arm is scored against
+The files have a header row (``time_s``, ``position_1_rad``, ``position_2_rad``, ...).
+Commands may also have velocities and accelerations, which the servo does not use. The arm is scored against
 the desired trajectory, not against the commands.
 
 How long to simulate

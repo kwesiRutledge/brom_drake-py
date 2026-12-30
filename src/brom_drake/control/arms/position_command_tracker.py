@@ -4,8 +4,10 @@ Description:
     torques: a simulated joint servo turns them into torques.
 """
 
+import warnings
 from typing import Callable, Optional
 
+import numpy as np
 from pydrake.multibody.plant import MultibodyPlant
 from pydrake.multibody.tree import ModelInstanceIndex
 from pydrake.systems.framework import (
@@ -19,6 +21,10 @@ from pydrake.systems.primitives import PassThrough
 
 from brom_drake.control.arms.joint_servo import DEFAULT_HOLD_TIME, Gain, JointServo
 from brom_drake.control.arms.joint_trajectory_table import JointTrajectoryTable
+
+#: Commands this far from the desired positions at the same moment are probably meant for
+#: another trajectory (rad)
+SUSPICIOUS_DISTANCE = 0.3
 
 #: Turns the desired trajectory into the positions to command, given the servo that
 #: will follow them
@@ -171,8 +177,13 @@ class PositionCommandTracker(Diagram):
         """
         *Description*
 
-        Computes the commands with the ``shaper``, if there is one. Productions that
-        know the whole desired trajectory in advance call this before they build.
+        Computes the commands with the ``shaper``, if there is one, and checks that the
+        servo is stable all along the trajectory. Productions that know the whole
+        desired trajectory in advance call this before they build.
+
+        Commands given as a table are only compared with the trajectory: if they are far
+        from it (as when they were computed for another speed, are in degrees, or end
+        too early), this warns.
 
         *Parameters*
 
@@ -180,12 +191,25 @@ class PositionCommandTracker(Diagram):
             The desired trajectory (read-only). It holds its last position at any time
             after ``reference.duration``.
         """
-        if self.shaper is None:
-            return
         desired = JointTrajectoryTable.from_reference(reference, self.servo.hold_time)
-        commands = self.shaper(desired, self.servo)
-        self._check_commands(commands)
-        self.source.table = commands
+        every = max(1, len(desired.times) // 100)
+        self.servo.check_stability(desired.positions[::every])
+        if self.shaper is not None:
+            commands = self.shaper(desired, self.servo)
+            self._check_commands(commands)
+            self.source.table = commands
+        elif self.source.table is not None:
+            commanded = np.array(
+                [self.source.table.position_at(t) for t in desired.times]
+            )
+            distance = np.max(np.abs(commanded - desired.positions))
+            if distance > SUSPICIOUS_DISTANCE:
+                warnings.warn(
+                    f"The commands are up to {distance:.2f} rad from the desired "
+                    "positions. Were they computed for this trajectory, at this speed, "
+                    "and in radians?",
+                    stacklevel=2,
+                )
 
 
 def create_performer(

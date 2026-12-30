@@ -8,6 +8,7 @@ Whole productions with it are tested in tests/productions/tracking.
 
 import tempfile
 import unittest
+import warnings
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -15,6 +16,7 @@ import numpy as np
 from pydrake.all import (
     ConstantVectorSource,
     DiagramBuilder,
+    DiscreteTimeDelay,
     LeafSystem,
     LogVectorOutput,
     Simulator,
@@ -106,7 +108,7 @@ class JointTrajectoryTableTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "commands.csv"
             path.write_text(
-                "position_2_rad, note, time_s, position_1_rad\n2,7,0,1\n4,7,0.5,3\n\n"
+                "# position_2_rad, note, time_s, position_1_rad,\n2,ok,0,1,\n4,,0.5,3,\n\n"
             )
             table = JointTrajectoryTable.load(path)
             np.testing.assert_allclose(table.times, [0.0, 0.5])
@@ -114,14 +116,26 @@ class JointTrajectoryTableTest(unittest.TestCase):
             for text, message in [
                 ("", "empty"),
                 ("t,q1\n0,1\n", "header row with time_s"),
-                ("time_s,position_1_rad\n0,x\n", "not 2 numbers"),
-                ("time_s,position_1_rad\n0\n", "not 2 numbers"),
+                ("time_s,position_1_rad\n0,x\n", "without a number for position_1_rad"),
+                ("time_s,position_1_rad\n0\n", "without a number for position_1_rad"),
                 ("time_s,position_1_rad\n", "at least one time"),
                 ("time_s,position_1_rad\n1,0\n0,0\n", "strictly increasing"),
                 (
                     "time_s,position_1_rad,position_2_rad,velocity_1_rad_per_s\n"
                     "0,1,2,3\n",
-                    "velocity columns for some joints only",
+                    r"velocity columns for the joints \[1\]; it needs \[1, 2\]",
+                ),
+                (
+                    "time_s,position_0_rad,position_1_rad\n0,1,2\n",
+                    r"joints \[0, 1\]; it needs \[1\]",
+                ),
+                (
+                    "time_s,position_1_rad,position_3_rad\n0,1,2\n",
+                    r"joints \[1, 3\]; it needs \[1, 2, 3\]",
+                ),
+                (
+                    "time_s,position_1_rad,position_1_rad\n0,1,2\n",
+                    "more than one column position_1_rad",
                 ),
             ]:
                 path.write_text(text)
@@ -136,6 +150,8 @@ class JointTrajectoryTableTest(unittest.TestCase):
             (dict(times=[0.0, 0.1, 0.1]), "strictly increasing"),
             (dict(times=[0.0, 0.1]), "one row for each of the 2 times"),
             (dict(positions=np.full((3, 6), np.nan)), "not finite"),
+            (dict(positions=None), "needs positions"),
+            (dict(positions=np.zeros((3, 0))), "one column per joint"),
             (dict(velocities=np.zeros((3, 5))), "velocities has the shape"),
         ]:
             with self.subTest(message=message):
@@ -235,14 +251,105 @@ class JointServoTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, message):
                     JointServo(plant, **bad)
 
-    def test_refuses_to_blow_up(self):
-        """Test the check of the damping against the joints' inertia."""
-        with self.assertRaisesRegex(ValueError, "damping of .*joint6.*would blow up"):
-            JointServo(uf850_plant(reflected_inertia=0.0))
-        station = TrossenWidowXAIStation(meshcat_port_number=None)  # no motor inertia
+    def test_hold_that_does_not_divide_the_time_step(self):
+        """Test a 2.5 ms hold at 1 ms steps, starting at 0.0107 s."""
+        servo = JointServo(uf850_plant(), position_gain=1.0, damping=0.0)
+        servo.configure(hold_time=0.0025)
+        builder = DiagramBuilder()
+        builder.AddSystem(servo)
+        ramp = builder.AddSystem(Ramp())
+        zero = builder.AddSystem(ConstantVectorSource(np.zeros(6)))
+        clock = builder.AddSystem(DiscreteTimeDelay(1e-3, 1, 1))  # sets the steps
+        time = builder.AddSystem(ConstantVectorSource([0.0]))
+        builder.Connect(time.get_output_port(), clock.get_input_port())
+        builder.Connect(ramp.get_output_port(), servo.command_port)
+        builder.Connect(zero.get_output_port(), servo.position_port)
+        builder.Connect(zero.get_output_port(), servo.velocity_port)
+        simulator = Simulator(builder.Build())
+        simulator.get_mutable_context().SetTime(0.0107)
+        simulator.Initialize()
+        read = []
+        for _ in range(30):
+            context = servo.GetMyContextFromRoot(simulator.get_context())
+            read.append(context.get_discrete_state(0).get_value()[0] - Q[0])
+            simulator.AdvanceTo(simulator.get_context().get_time() + 0.001)
+        read = np.unique(np.round(read, 9))
+        self.assertAlmostEqual(read[0], 0.0107)  # the first command, right away
+        self.assertLessEqual(np.max(np.diff(read)), 0.0035 + 1e-9)
+        self.assertAlmostEqual(np.mean(np.diff(read[1:])), 0.0025, delta=3e-4)
+
+    def swing(self, damping, q0):
+        """The arm's largest late joint speed, held at q0 by a servo, frictionless."""
+        station = UF850Station(
+            meshcat_port_number=None, time_step=1e-3, use_built_in_arm_controller=False
+        )
+        for joint_index in station.plant.GetJointIndices(station.arm):
+            joint = station.plant.get_joint(joint_index)
+            if joint.num_velocities() == 1 and hasattr(
+                joint, "set_default_dry_friction"
+            ):
+                joint.set_default_dry_friction(0.0)
         station.Finalize()
-        with self.assertRaisesRegex(ValueError, "would blow up"):
-            JointServo(station.controller_plant)
+        builder = DiagramBuilder()
+        builder.AddSystem(station)
+        servo = builder.AddSystem(
+            JointServo(station.controller_plant, position_gain=500.0, damping=damping)
+        )
+        command = builder.AddSystem(ConstantVectorSource(q0 + 0.01))
+        builder.Connect(command.get_output_port(), servo.command_port)
+        for name, port in [
+            ("measured_arm_position", servo.position_port),
+            ("measured_arm_velocity", servo.velocity_port),
+        ]:
+            builder.Connect(station.GetOutputPort(name), port)
+        builder.Connect(
+            servo.get_output_port(), station.GetInputPort("applied_arm_torque")
+        )
+        simulator = Simulator(builder.Build())
+        root = simulator.get_mutable_context()
+        context = station.plant.GetMyMutableContextFromRoot(root)
+        station.plant.SetPositions(context, station.arm, q0)
+        # Call the limit off, to see what happens beyond it
+        limit, servo.check_stability = servo.check_stability, lambda q: None
+        simulator.AdvanceTo(2.0)
+        refused = False
+        try:
+            limit(q0)
+        except ValueError:
+            refused = True
+        return refused, np.max(
+            np.abs(station.plant.GetVelocities(context, station.arm))
+        )
+
+    def test_stability_limit_is_where_simulations_blow_up(self):
+        """Test joint6's damping on both sides of the limit, about 200 N m s/rad."""
+        for damping6, expected in [(180.0, False), (220.0, True)]:
+            with self.subTest(damping6=damping6):
+                refused, speed = self.swing([20.0] * 5 + [damping6], Q)
+                self.assertEqual(refused, expected)
+                if refused:
+                    self.assertGreater(speed, 0.05)
+                else:
+                    self.assertLess(speed, 1e-3)
+
+    def test_refuses_light_arms(self):
+        """Test models with no motor inertia, whose wrists are very light."""
+        servo = JointServo(uf850_plant(reflected_inertia=0.0))
+        with self.assertRaisesRegex(ValueError, "unstable at a time step.*joint6"):
+            servo.check_stability(Q)
+        station = TrossenWidowXAIStation(meshcat_port_number=None)
+        station.Finalize()
+        with self.assertRaisesRegex(ValueError, "motors' inertia"):
+            JointServo(station.controller_plant).check_stability(np.zeros(6))
+        with self.assertRaisesRegex(ValueError, "unstable"):  # when it starts
+            self.torque(servo, Q, Q, np.zeros(6))
+
+    def test_lag(self):
+        """Test the documented lag."""
+        servo = JointServo(uf850_plant(), hold_time=0.01)
+        np.testing.assert_allclose(servo.lag, 0.05 + 0.005 + 0.001)
+        servo.configure(position_gain=0.0, damping=0.0)
+        np.testing.assert_allclose(servo.lag, 0.006)
 
 
 class PositionCommandTrackerTest(unittest.TestCase):
@@ -301,6 +408,23 @@ class PositionCommandTrackerTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "not both"):
             PositionCommandTracker(
                 self.plant, commands=five_joints, shaper=lambda table, servo: table
+            )
+
+    def test_commands_for_another_trajectory_warn(self):
+        """Test commands in degrees, or for a motion that is over sooner."""
+        desired = JointTrajectoryTable.from_reference(self.reference, 0.004)
+        for positions, warns in [
+            (desired.positions, False),
+            (desired.positions + 0.1, False),
+            (np.degrees(desired.positions), True),
+        ]:
+            commands = JointTrajectoryTable(desired.times, positions)
+            tracker = PositionCommandTracker(self.plant, commands=commands)
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
+                tracker.prepare(self.reference)
+            self.assertEqual(
+                any("in radians?" in str(w.message) for w in caught), warns
             )
 
 
