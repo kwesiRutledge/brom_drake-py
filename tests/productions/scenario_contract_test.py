@@ -153,6 +153,9 @@ class ScenarioContractTest(unittest.TestCase):
             "corner_radius",
             "payload_mass",
             "friction_scale",
+            "servo_position_gain",
+            "servo_damping",
+            "servo_hold_time",
         }
         manipulated_object = {"path_to_object", "X_WorldObject"}
         simulation = {"time_step"}

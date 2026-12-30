@@ -1,0 +1,308 @@
+"""
+Description
+-----------
+Tests JointTrajectoryTable (sampling, interpolation, CSV files), JointServo (its torque,
+its limits, holding commands) and PositionCommandTracker, the performer built from them.
+Whole productions with it are tested in tests/productions/tracking.
+"""
+
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+from pydrake.all import (
+    ConstantVectorSource,
+    DiagramBuilder,
+    LeafSystem,
+    LogVectorOutput,
+    Simulator,
+)
+
+from brom_drake.all import (
+    JointServo,
+    JointTrajectoryTable,
+    PositionCommandTracker,
+    find_missing_role_ports,
+    find_performers,
+    kJointTrajectoryTracker,
+    load_performer_factory,
+)
+from brom_drake.stations.classical import TrossenWidowXAIStation, UF850Station
+
+Q = np.array([0.1, -0.3, -1.2, 0.3, 0.2, 0.4])
+
+
+def uf850_plant(**kwargs):
+    station = UF850Station(meshcat_port_number=None, time_step=1e-3, **kwargs)
+    station.Finalize()
+    return station.controller_plant
+
+
+class Ramp(LeafSystem):
+    """Outputs Q + t on every joint."""
+
+    def __init__(self):
+        LeafSystem.__init__(self)
+        self.DeclareVectorOutputPort(
+            "y", 6, lambda context, y: y.SetFromVector(Q + context.get_time())
+        )
+
+
+class JointTrajectoryTableTest(unittest.TestCase):
+    def table(self, **kwargs):
+        rng = np.random.default_rng(0)
+        fields = dict(times=[0.0, 0.1, 0.3], positions=rng.normal(size=(3, 6)))
+        return JointTrajectoryTable(**{**fields, **kwargs})
+
+    def test_from_reference(self):
+        """Test the samples, up to the end of the reference and not past the next."""
+        reference = SimpleNamespace(
+            duration=0.3, evaluate=lambda t: (Q * t, Q, np.zeros(6))
+        )
+        table = JointTrajectoryTable.from_reference(reference, 0.1)
+        np.testing.assert_allclose(table.times, [0.0, 0.1, 0.2, 0.3])
+        np.testing.assert_allclose(table.positions[-1], 0.3 * Q)
+        np.testing.assert_allclose(table.velocities, np.tile(Q, (4, 1)))
+        reference.duration = 0.31
+        table = JointTrajectoryTable.from_reference(reference, 0.1)
+        self.assertAlmostEqual(table.times[-1], 0.4)
+
+    def test_position_at(self):
+        """Test interpolating between rows, and holding the ends."""
+        table = self.table()
+        for t, expected in [
+            (-1.0, table.positions[0]),
+            (0.1, table.positions[1]),
+            (0.15, 0.75 * table.positions[1] + 0.25 * table.positions[2]),
+            (0.3, table.positions[2]),
+            (9.0, table.positions[2]),
+        ]:
+            np.testing.assert_allclose(table.position_at(t), expected)
+
+    def test_csv_round_trip(self):
+        """Test that a file gives back exactly what was saved."""
+        rng = np.random.default_rng(1)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "commands.csv"
+            for extra in [
+                {},
+                dict(velocities=rng.normal(size=(3, 6))),
+                {k: rng.normal(size=(3, 6)) for k in ["velocities", "accelerations"]},
+            ]:
+                table = self.table(**extra)
+                table.save(path)
+                loaded = JointTrajectoryTable.load(path)
+                for name in ["times", "positions", "velocities", "accelerations"]:
+                    expected, actual = getattr(table, name), getattr(loaded, name)
+                    if expected is None:
+                        self.assertIsNone(actual)
+                    else:
+                        np.testing.assert_array_equal(actual, expected)
+
+    def test_files_from_other_programs(self):
+        """Test other column orders and extra columns, and the errors for bad files."""
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "commands.csv"
+            path.write_text(
+                "position_2_rad, note, time_s, position_1_rad\n2,7,0,1\n4,7,0.5,3\n\n"
+            )
+            table = JointTrajectoryTable.load(path)
+            np.testing.assert_allclose(table.times, [0.0, 0.5])
+            np.testing.assert_allclose(table.positions, [[1, 2], [3, 4]])
+            for text, message in [
+                ("", "empty"),
+                ("t,q1\n0,1\n", "header row with time_s"),
+                ("time_s,position_1_rad\n0,x\n", "not 2 numbers"),
+                ("time_s,position_1_rad\n0\n", "not 2 numbers"),
+                ("time_s,position_1_rad\n", "at least one time"),
+                ("time_s,position_1_rad\n1,0\n0,0\n", "strictly increasing"),
+                (
+                    "time_s,position_1_rad,position_2_rad,velocity_1_rad_per_s\n"
+                    "0,1,2,3\n",
+                    "velocity columns for some joints only",
+                ),
+            ]:
+                path.write_text(text)
+                with self.subTest(message=message):
+                    with self.assertRaisesRegex(ValueError, message):
+                        JointTrajectoryTable.load(path)
+
+    def test_bad_tables(self):
+        """Test the errors for shapes that do not match and values that are not finite."""
+        for bad, message in [
+            (dict(times=[]), "at least one time"),
+            (dict(times=[0.0, 0.1, 0.1]), "strictly increasing"),
+            (dict(times=[0.0, 0.1]), "one row for each of the 2 times"),
+            (dict(positions=np.full((3, 6), np.nan)), "not finite"),
+            (dict(velocities=np.zeros((3, 5))), "velocities has the shape"),
+        ]:
+            with self.subTest(message=message):
+                with self.assertRaisesRegex(ValueError, message):
+                    self.table(**bad)
+
+
+class JointServoTest(unittest.TestCase):
+    def torque(self, servo, command, q, v):
+        """The servo's torque right after it reads a command."""
+        builder = DiagramBuilder()
+        builder.AddSystem(servo)
+        for port, value in [
+            (servo.command_port, command),
+            (servo.position_port, q),
+            (servo.velocity_port, v),
+        ]:
+            source = builder.AddSystem(ConstantVectorSource(value))
+            builder.Connect(source.get_output_port(), port)
+        simulator = Simulator(builder.Build())
+        simulator.Initialize()
+        context = servo.GetMyContextFromRoot(simulator.get_context())
+        return servo.get_output_port().Eval(context)
+
+    def test_torque(self):
+        """Test each term of the torque, and the effort limits."""
+        plant = uf850_plant()
+        context = plant.CreateDefaultContext()
+        plant.SetPositions(context, Q)
+        gravity = -plant.CalcGravityGeneralizedForces(context)
+        gain, damping = np.arange(1, 7) * 100.0, np.arange(1, 7) * 1.0
+        error, v = np.full(6, 0.01), np.full(6, 0.2)
+
+        def servo():
+            return JointServo(plant, position_gain=gain, damping=damping)
+
+        np.testing.assert_allclose(
+            self.torque(servo(), Q + error, Q, v),
+            gravity + gain * error - damping * v,
+        )
+        limits = [382.5, 382.5, 243.525, 117.3, 38.25, 38.25]
+        for sign in [1, -1]:
+            np.testing.assert_allclose(
+                self.torque(servo(), Q + sign * 100, Q, v), sign * np.array(limits)
+            )
+
+    def test_default_gains(self):
+        """Test the documented defaults, and that the damping follows the gain."""
+        plant = uf850_plant()
+        servo = JointServo(plant)
+        np.testing.assert_allclose(servo.position_gain, 10 * servo.effort_limits)
+        np.testing.assert_allclose(servo.damping, 0.05 * servo.position_gain)
+        servo.configure(position_gain=1000.0)
+        np.testing.assert_allclose(servo.damping, np.full(6, 50.0))
+        servo.configure(damping=20.0)
+        servo.configure(position_gain=2000.0, hold_time=0.01)  # damping was given
+        np.testing.assert_allclose(servo.position_gain, np.full(6, 2000.0))
+        np.testing.assert_allclose(servo.damping, np.full(6, 20.0))
+        servo.configure()  # None changes nothing
+        self.assertEqual(servo.hold_time, 0.01)
+        np.testing.assert_allclose(servo.position_gain, np.full(6, 2000.0))
+
+    def test_commands_are_held(self):
+        """Test that a new command is read every hold_time, and not in between."""
+        plant = uf850_plant()
+        for hold_time in [0.004, 0.01]:
+            servo = JointServo(plant, position_gain=1.0, damping=0.0)
+            servo.configure(hold_time=hold_time)  # after construction
+            builder = DiagramBuilder()
+            builder.AddSystem(servo)
+            ramp = builder.AddSystem(Ramp())
+            zero = builder.AddSystem(ConstantVectorSource(np.zeros(6)))
+            builder.Connect(ramp.get_output_port(), servo.command_port)
+            builder.Connect(zero.get_output_port(), servo.position_port)
+            builder.Connect(zero.get_output_port(), servo.velocity_port)
+            log = LogVectorOutput(servo.get_output_port(), builder, 0.001)
+            simulator = Simulator(builder.Build())
+            simulator.AdvanceTo(0.05)
+            data = log.FindLog(simulator.get_context())
+            torque = data.data()[0]
+            changes = data.sample_times()[1:][np.abs(np.diff(torque)) > 1e-9]
+            # A command takes effect one step after it is read, as in any discrete loop
+            expected = np.arange(1, len(changes) + 1) * hold_time + 0.001
+            np.testing.assert_allclose(changes, expected, atol=1e-9)
+            self.assertGreater(len(changes), 3)
+
+    def test_bad_settings(self):
+        """Test the errors for settings that make no sense."""
+        plant = uf850_plant()
+        for bad, message in [
+            (dict(position_gain=-1.0), "position_gain must be"),
+            (dict(position_gain=[1.0, 2.0]), "position_gain must be"),
+            (dict(damping=np.nan), "damping must be"),
+            (dict(hold_time=0.0), "hold_time must be positive"),
+        ]:
+            with self.subTest(**bad):
+                with self.assertRaisesRegex(ValueError, message):
+                    JointServo(plant, **bad)
+
+    def test_refuses_to_blow_up(self):
+        """Test the check of the damping against the joints' inertia."""
+        with self.assertRaisesRegex(ValueError, "damping of .*joint6.*would blow up"):
+            JointServo(uf850_plant(reflected_inertia=0.0))
+        station = TrossenWidowXAIStation(meshcat_port_number=None)  # no motor inertia
+        station.Finalize()
+        with self.assertRaisesRegex(ValueError, "would blow up"):
+            JointServo(station.controller_plant)
+
+
+class PositionCommandTrackerTest(unittest.TestCase):
+    def setUp(self):
+        self.plant = uf850_plant()
+        self.reference = SimpleNamespace(
+            duration=0.1, evaluate=lambda t: (Q + min(t, 0.1), np.ones(6), np.zeros(6))
+        )
+
+    def test_fills_the_role_and_is_discovered(self):
+        """Test the ports, and finding the performer by name."""
+        tracker = PositionCommandTracker(self.plant)
+        self.assertEqual(find_missing_role_ports(kJointTrajectoryTracker, tracker), [])
+        names = [info.name for info in find_performers(kJointTrajectoryTracker)]
+        self.assertIn("position_command", names)
+        factory = load_performer_factory(kJointTrajectoryTracker, "position_command")
+        tracker = factory(self.plant, None, hold_time=0.002)
+        self.assertIsInstance(tracker, PositionCommandTracker)
+        self.assertEqual(tracker.servo.hold_time, 0.002)
+
+    def test_shaper_gets_the_trajectory_and_the_servo(self):
+        """Test what a shaper is given, and that its commands are used."""
+        seen = {}
+
+        def shaper(trajectory, servo):
+            seen.update(trajectory=trajectory, servo=servo)
+            return JointTrajectoryTable(trajectory.times, trajectory.positions + 1.0)
+
+        tracker = PositionCommandTracker(self.plant, shaper=shaper, hold_time=0.01)
+        self.assertIsNone(tracker.commands)
+        tracker.prepare(self.reference)
+        self.assertIs(seen["servo"], tracker.servo)
+        self.assertEqual(len(seen["trajectory"].times), 11)
+        self.assertIsNotNone(seen["trajectory"].accelerations)
+        np.testing.assert_allclose(tracker.commands.positions[0], Q + 1.0)
+
+    def test_a_shaper_that_was_not_prepared(self):
+        """Test the error when the production never gives the whole trajectory."""
+        tracker = PositionCommandTracker(self.plant, shaper=lambda table, servo: table)
+        context = tracker.CreateDefaultContext()
+        for i in range(tracker.num_input_ports()):
+            tracker.get_input_port(i).FixValue(context, np.zeros(6))
+        with self.assertRaisesRegex(RuntimeError, r"Call prepare\(reference\) first"):
+            Simulator(tracker, context).Initialize()
+
+    def test_commands_are_checked(self):
+        """Test the errors for commands of the wrong kind or size."""
+        five_joints = JointTrajectoryTable([0.0], np.zeros((1, 5)))
+        with self.assertRaisesRegex(ValueError, "5 joints, but the arm has 6"):
+            PositionCommandTracker(self.plant, commands=five_joints)
+        tracker = PositionCommandTracker(
+            self.plant, shaper=lambda table, servo: table.positions
+        )
+        with self.assertRaisesRegex(TypeError, "must be a JointTrajectoryTable"):
+            tracker.prepare(self.reference)
+        with self.assertRaisesRegex(ValueError, "not both"):
+            PositionCommandTracker(
+                self.plant, commands=five_joints, shaper=lambda table, servo: table
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

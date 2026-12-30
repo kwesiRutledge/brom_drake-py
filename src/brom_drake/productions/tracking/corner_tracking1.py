@@ -19,6 +19,7 @@ Usage: ::
 
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
+import warnings
 
 import numpy as np
 from pydrake.geometry import Cylinder
@@ -165,6 +166,13 @@ class CornerTracking1(WristPathTrackingProduction):
     start_offset: float, optional
         Instead of ``start_configuration``: start every joint this far (rad) from the
         path's start, clipped to the joint limits. By default 0.
+    servo_position_gain, servo_damping: list of 6 floats, optional
+        The gains (N m/rad and N m s/rad) of the arm's own joint servo, for trackers
+        that send it position commands (``PositionCommandTracker``). By default (None),
+        the tracker keeps its own. Other trackers ignore them, with a warning.
+    servo_hold_time: float, optional
+        How long that servo holds each command (s). By default (None), the tracker
+        keeps its own.
     time_step: float, optional
         The station's time step, by default 0.001 s.
     meshcat_port_number: int, optional
@@ -248,6 +256,31 @@ class CornerTracking1(WristPathTrackingProduction):
             ),
             subject="robot",
         )
+        servo_position_gain: list = param(
+            VectorParam(6, (0.0,) * 6, (2e4,) * 6, "N m/rad"),
+            description=(
+                "The position gain of each joint of the arm's own servo, for trackers "
+                "that send it position commands. None keeps the tracker's own (by "
+                "default 3825, 3825, 2435, 1173, 383 and 383)."
+            ),
+            subject="robot",
+        )
+        servo_damping: list = param(
+            VectorParam(6, (0.0,) * 6, (1e3,) * 6, "N m s/rad"),
+            description=(
+                "The velocity damping of each joint of that servo. None keeps the "
+                "tracker's own (by default 0.05 s times the position gain)."
+            ),
+            subject="robot",
+        )
+        servo_hold_time: float = param(
+            FloatParam(0.001, 0.02, "s"),
+            description=(
+                "How long that servo holds each command. None keeps the tracker's own "
+                "(by default 0.004 s)."
+            ),
+            subject="robot",
+        )
         time_step: float = time_step_param()
 
     @classmethod
@@ -268,6 +301,9 @@ class CornerTracking1(WristPathTrackingProduction):
         friction_scale: float = 1.0,
         start_configuration: Optional[np.ndarray] = None,
         start_offset: float = 0.0,
+        servo_position_gain: Optional[np.ndarray] = None,
+        servo_damping: Optional[np.ndarray] = None,
+        servo_hold_time: Optional[float] = None,
         time_step: float = 1e-3,
         meshcat_port_number: Optional[int] = 7001,
         **kwargs,
@@ -289,6 +325,15 @@ class CornerTracking1(WristPathTrackingProduction):
         self.payload_mass = float(payload_mass)
         self.friction_scale = float(friction_scale)
         self.speed_scale = float(speed_scale)
+        self.servo_settings = {
+            name: value
+            for name, value in [
+                ("position_gain", servo_position_gain),
+                ("damping", servo_damping),
+                ("hold_time", servo_hold_time),
+            ]
+            if value is not None
+        }
         plane = CornerPlane(path_plane)
         self.path = CornerPathSpec(
             center=np.array(CENTERS[plane.value]),
@@ -314,6 +359,24 @@ class CornerTracking1(WristPathTrackingProduction):
             start_configuration=start_configuration,
             start_offset=start_offset,
         )
+
+    def build_production(self, *args, **kwargs):
+        """
+        *Description*
+
+        Passes the servo settings to the tracker, then builds the production.
+        """
+        if self.servo_settings:
+            configurable = [p for p in self.performers if hasattr(p, "configure_servo")]
+            for performer in configurable:
+                performer.configure_servo(**self.servo_settings)
+            if not configurable:
+                warnings.warn(
+                    "The servo settings of CornerTracking1 have no effect: no tracker "
+                    "in the cast has a joint servo (see PositionCommandTracker).",
+                    stacklevel=2,
+                )
+        return super().build_production(*args, **kwargs)
 
     def scale_friction(self, station: UF850Station):
         """

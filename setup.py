@@ -47,6 +47,7 @@ if __name__ == "__main__":
             # brom_drake's own performers, found by brom_drake.all.find_performers
             "brom_drake.performers.JointTrajectoryTracker": [
                 "inverse_dynamics = brom_drake.control.arms.inverse_dynamics_tracker:create_performer",
+                "position_command = brom_drake.control.arms.position_command_tracker:create_performer",
             ],
             "brom_drake.performers.OnlineMotionPlanner": [
                 "offline_planner_adapter = brom_drake.motion_planning.systems.offline_planner_adapter:create_performer",
