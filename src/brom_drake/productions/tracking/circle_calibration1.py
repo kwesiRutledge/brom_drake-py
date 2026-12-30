@@ -433,9 +433,9 @@ class CircleCalibration1(WristPathTrackingProduction):
 
     # In brom_drake 1.3.5 these two steps had the names below. They are still called by
     # those names, so that a subclass that overrides one keeps its override.
-    def check_path_is_clear(self, samples: int = 145):
+    def check_path_is_clear(self, *args, **kwargs):
         """See :py:meth:`WristPathTrackingProduction.check_path_is_clear`."""
-        self.check_circle_is_clear(samples)
+        self.check_circle_is_clear(*args, **kwargs)
 
     def check_circle_is_clear(self, samples: int = 145):
         """See :py:meth:`WristPathTrackingProduction.check_path_is_clear`."""

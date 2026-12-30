@@ -7,6 +7,7 @@ one joint swinging from rest to rest. (CircleCalibration1's tests cover the rest
 
 import re
 import unittest
+from unittest import mock
 
 import numpy as np
 from pydrake.all import PiecewisePolynomial, Simulator
@@ -99,6 +100,14 @@ class PathReferenceTest(unittest.TestCase):
                 reference.evaluate(t)[0], joints.value(1.0 + t % 1.0).ravel()
             )
 
+        self.assertAlmostEqual(reference.place(1.25), 1.25)  # the second lap
+
+    def test_period_must_match_the_path(self):
+        """Test the error for a period that is not the path's length."""
+        joints = JointSwing().reference.joints_over_path
+        with self.assertRaisesRegex(ValueError, "must be the length"):
+            PathReference(joints, lambda t: (t, 1.0, 0.0), 2.0, period=0.5)
+
 
 class WristPathTrackingProductionTest(unittest.TestCase):
     def test_runs_and_measures(self):
@@ -124,6 +133,14 @@ class WristPathTrackingProductionTest(unittest.TestCase):
         )
         np.testing.assert_allclose(distances, monitor.errors)
         self.assertEqual(len(monitor.times), len(monitor.errors))
+        # Which list is which: at the end, the measured one is where the arm is
+        root = simulator.get_context()
+        wrist = plant.GetFrameByName("link_6", production.arm)
+        np.testing.assert_allclose(
+            monitor.measured_positions[-1],
+            wrist.CalcPoseInWorld(plant.GetMyContextFromRoot(root)).translation(),
+            atol=1e-9,
+        )
         metrics = production.wrist_error_metrics("Swing")
         self.assertEqual(
             set(metrics),
@@ -135,6 +152,16 @@ class WristPathTrackingProductionTest(unittest.TestCase):
             },
         )
         self.assertLess(metrics["Swing: Peak Wrist Error"], 1e-3)
+
+        # A new run starts from empty lists
+        simulator.Initialize()
+        for records in [
+            monitor.times,
+            monitor.errors,
+            monitor.measured_positions,
+            monitor.desired_positions,
+        ]:
+            self.assertEqual(len(records), 1)
 
     def test_refusals_name_the_path_and_the_place(self):
         """Test the messages for a path too fast, past a limit, and in the table."""
@@ -154,12 +181,22 @@ class WristPathTrackingProductionTest(unittest.TestCase):
         self.assertAlmostEqual(production.simulation_duration, 5.0)
         self.assertAlmostEqual(production.reference.duration, 2.0)
 
+        # The steady state is the end of the motion, not the dwell after it
+        times = np.linspace(0.0, 5.0, 501)
+        errors = np.where(times <= 1.4, 5e-3, np.where(times <= 2.0, 2e-3, 9e-3))
+        with mock.patch.object(production, "wrist_error_monitor") as monitor:
+            monitor.times, monitor.errors = list(times), list(errors)
+            metrics = production.wrist_error_metrics("Swing")
+        self.assertAlmostEqual(metrics["Swing: Steady-State Wrist Error"], 2e-3)
+        self.assertAlmostEqual(metrics["Swing: Peak Wrist Error"], 9e-3)
+        self.assertAlmostEqual(metrics["Swing: Settling Time"], 5.0)
+
     def test_speed_advice_is_enough(self):
         """Test that following the advice once is enough."""
         with self.assertRaises(ValueError) as caught:
-            JointSwing(duration=0.2)
+            JointSwing(duration=0.15)
         slower = float(re.search(r"([\d.]+) times slower", str(caught.exception))[1])
-        JointSwing(duration=0.2 * slower)
+        JointSwing(duration=0.15 * slower)
 
     def test_hooks_must_be_provided(self):
         """Test that a subclass without its hooks fails clearly."""

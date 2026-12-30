@@ -32,7 +32,8 @@ class PathReference(LeafSystem):
         How long the motion takes (s), without any dwell after it.
     period: float, optional
         For a closed path that may be followed more than once: how much the parameter
-        grows in one lap. By default (None), the path is followed once.
+        grows in one lap, which is the length of ``joints_over_path``. By default
+        (None), the path is followed once.
     """
 
     def __init__(
@@ -43,6 +44,12 @@ class PathReference(LeafSystem):
         period: Optional[float] = None,
     ):
         LeafSystem.__init__(self)
+        length = joints_over_path.end_time() - joints_over_path.start_time()
+        if period is not None and not np.isclose(period, length):
+            raise ValueError(
+                f"The period ({period}) must be the length of joints_over_path "
+                f"({length})."
+            )
         self.joints_over_path = joints_over_path
         self.parameter = parameter
         self.duration = duration
@@ -59,12 +66,20 @@ class PathReference(LeafSystem):
                 name, BasicVector(n), calc, {self.time_ticket()}
             )
 
+    def place(self, t: float) -> float:
+        """The parameter at time t, within one lap for a closed path."""
+        return self._within_a_lap(self.parameter(t)[0])
+
+    def _within_a_lap(self, s: float) -> float:
+        if self.period is None:
+            return s
+        start = self.joints_over_path.start_time()
+        return start + np.mod(s - start, self.period)
+
     def evaluate(self, t: float) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
         """The desired joint positions, velocities and accelerations at time t."""
         s, speed, acceleration = self.parameter(t)
-        if self.period is not None:
-            start = self.joints_over_path.start_time()
-            s = start + np.mod(s - start, self.period)
+        s = self._within_a_lap(s)
         q = self.joints_over_path.value(s).ravel()
         dq_ds = self.first_derivative.value(s).ravel()
         ddq_ds = self.second_derivative.value(s).ravel()

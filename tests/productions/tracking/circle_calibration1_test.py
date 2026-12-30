@@ -429,9 +429,9 @@ class ReleasedNamesTest(unittest.TestCase):
         calls = []
 
         class Traced(CircleCalibration1):
-            def check_circle_is_clear(self, samples=145):
+            def check_circle_is_clear(self):  # 1.3.5 called it with no arguments
                 calls.append("clear")
-                super().check_circle_is_clear(samples)
+                super().check_circle_is_clear()
 
             def add_table_and_circle_marks(self):
                 calls.append("marks")

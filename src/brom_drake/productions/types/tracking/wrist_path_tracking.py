@@ -160,7 +160,9 @@ class WristPathTrackingProduction(BaseProduction):
     path_noun: str = "path"
 
     #: How long to keep simulating after the motion ends, with the arm told to hold the
-    #: path's end (s). A subclass with a dwell sets it to the dwell's length.
+    #: path's end (s). A subclass with a dwell sets it to the dwell's length. The
+    #: whole run counts towards the peak and RMS wrist error and the settling time, so
+    #: compare those only between runs with the same settle_time.
     settle_time: float = 0.5
 
     #: What to change when the arm cannot reach some of the path, or touches something
@@ -359,13 +361,18 @@ class WristPathTrackingProduction(BaseProduction):
         names = plant.GetPositionNames(self.station.controller_arm)
         times = np.linspace(0.0, self.reference.duration, samples)
         q, v, _ = (np.array(x) for x in zip(*map(self.reference.evaluate, times)))
+        if not (np.all(np.isfinite(q)) and np.all(np.isfinite(v))):
+            raise ValueError(
+                f"The reference for this {self.path_noun} has joint positions or "
+                "velocities that are not finite."
+            )
 
         past = np.maximum(
             plant.GetPositionLowerLimits() - q, q - plant.GetPositionUpperLimits()
         )
         sample, joint = np.unravel_index(np.argmax(past), past.shape)
         if past[sample, joint] > position_tolerance:
-            place = self.describe_place(self.reference.parameter(times[sample])[0])
+            place = self.describe_place(self.reference.place(times[sample]))
             raise ValueError(
                 f"The {self.arm_id} cannot follow this {self.path_noun}: "
                 f"{names[joint]} would pass its position limit by "
@@ -376,7 +383,7 @@ class WristPathTrackingProduction(BaseProduction):
         ratios = np.abs(v) / limits
         sample, joint = np.unravel_index(np.argmax(ratios), ratios.shape)
         if ratios[sample, joint] > 1.0:
-            place = self.describe_place(self.reference.parameter(times[sample])[0])
+            place = self.describe_place(self.reference.place(times[sample]))
             raise ValueError(
                 f"The {self.arm_id} cannot follow this {self.path_noun}: "
                 f"{names[joint]} would move at {abs(v[sample, joint]):.3g} rad/s, "
