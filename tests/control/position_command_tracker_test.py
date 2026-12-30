@@ -537,6 +537,27 @@ class InverseServoShaperTest(unittest.TestCase):
             warnings.simplefilter("error")
             InverseServoShaper()(moving, self.servo)
 
+    def test_effort_limits_count_gravity(self):
+        """Test the warning just above and below what one joint needs."""
+        v, a = np.full(6, 0.1), np.ones(6)
+        context = self.plant.CreateDefaultContext()
+        self.plant.SetPositions(context, Q)
+        self.plant.SetVelocities(context, v)
+        needed = np.abs(
+            self.plant.CalcMassMatrix(context) @ a
+            + self.plant.CalcBiasTerm(context)
+            + self.servo.joint_damping * v
+            - self.plant.CalcGravityGeneralizedForces(context)
+        )
+        self.servo.effort_limits = np.full(6, 1e6)
+        self.servo.effort_limits[2] = 0.98 * needed[2]
+        with self.assertWarnsRegex(UserWarning, "effort limit of .*joint3"):
+            InverseServoShaper(friction=0.0)(self.trajectory(Q, v, a), self.servo)
+        self.servo.effort_limits[2] = 1.02 * needed[2]
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            InverseServoShaper(friction=0.0)(self.trajectory(Q, v, a), self.servo)
+
     def test_friction(self):
         """Test the model's friction by default, and none for a joint at rest."""
         v = np.array([0.5, 0.0, 0.0, 0.0, 0.0, -0.5])
@@ -591,7 +612,10 @@ class InverseServoShaperTest(unittest.TestCase):
         factory = load_performer_factory(
             kJointTrajectoryTracker, "shaped_position_command"
         )
-        tracker = factory(self.plant, friction=1.0, hold_time=0.002)
+        tracker = factory(
+            self.plant, friction=1.0, friction_speed=0.01, hold_time=0.002
+        )
+        self.assertEqual(tracker.shaper.friction_speed, 0.01)
         self.assertIsInstance(tracker, PositionCommandTracker)
         np.testing.assert_allclose(tracker.shaper.friction, 1.0)
         self.assertEqual(tracker.servo.hold_time, 0.002)

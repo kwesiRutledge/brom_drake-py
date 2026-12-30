@@ -41,7 +41,9 @@ class InverseServoShaper:
       the shaper, though less late;
     - where the arm has less friction than the model, it pushes too hard, which can be
       worse than sending the desired positions unchanged;
-    - it cannot ask for more than the servo's effort limits, and warns if it needs to.
+    - it cannot ask for more than the servo's effort limits. It warns if the motion needs
+      more according to the model, which leaves out payloads, a start off the path, and
+      the jumps between commands that are held for long.
 
     It is a baseline for other shapers, and in simulation a flattering one: the station's
     arm has the same friction, damping and inertia as the model, unless a scenario
@@ -118,7 +120,7 @@ class InverseServoShaper:
         used = np.max(np.abs(torques - gravity), axis=0) / servo.effort_limits
         if np.any(used > 1):
             warnings.warn(
-                f"The motion needs {np.max(used):.1f} times the effort limit of "
+                f"The motion needs {np.max(used):.2f} times the effort limit of "
                 f"{plant.GetPositionNames()[int(np.argmax(used))]}, so the servo cannot "
                 "follow the commands.",
                 stacklevel=2,

@@ -695,7 +695,9 @@ class PositionCommandsTest(unittest.TestCase):
                             metric = f"Corner: {kind} Tracking Error"
                             self.assertLess(shaped[metric], alone[metric])
                         if payload == 0.0:
-                            self.assertLess(shaped["Corner: Peak Tracking Error"], 1e-3)
+                            self.assertLess(
+                                shaped["Corner: Peak Tracking Error"], 1.5e-4
+                            )
 
     def test_shaper_with_the_wrong_friction_does_harm(self):
         """Test that the production tells good compensation from bad."""
