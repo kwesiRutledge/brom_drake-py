@@ -215,6 +215,37 @@ class UF850StationTest(unittest.TestCase):
         # From the URDF's joint origins: z = 0.364 + 0.39 - 0.426 - 0.09
         np.testing.assert_allclose(X.translation(), [0.15, 0.0, 0.238], atol=1e-4)
 
+    def test_bent_pose_guards_the_model(self):
+        """Test the kinematics, masses and inertias with every joint bent.
+
+        The numbers were computed from this URDF once it was checked against
+        UFACTORY's, so they guard against later edits to the model.
+        """
+        station = UF850Station(meshcat_port_number=None)
+        station.Finalize()
+        plant = station.controller_plant
+        context = plant.CreateDefaultContext()
+        plant.SetPositions(context, [0.4, -0.5, -1.1, 0.7, 0.6, 0.9])
+        X = plant.CalcRelativeTransform(
+            context, plant.world_frame(), station.controller_arm_ee_frame
+        )
+        np.testing.assert_allclose(
+            X.translation(), [0.588718, 0.213364, 0.400002], atol=1e-5
+        )
+        np.testing.assert_allclose(
+            X.rotation().col(0), [0.094158, -0.969492, 0.226317], atol=1e-5
+        )
+        np.testing.assert_allclose(
+            plant.CalcGravityGeneralizedForces(context),
+            [0.0, -32.149345, 16.362889, -0.257729, -0.309058, 0.000763],
+            atol=1e-5,
+        )
+        np.testing.assert_allclose(
+            np.diag(plant.CalcMassMatrix(context)),
+            [1.494896, 2.090166, 0.739364, 9.42260e-3, 3.77611e-3, 2.32578e-4],
+            rtol=1e-5,
+        )
+
     def test_wrist_does_not_touch_itself(self):
         """Test that joint5 reaches both limits without a false link4-link6 contact."""
         station = UF850Station(meshcat_port_number=None)
@@ -227,6 +258,11 @@ class UF850StationTest(unittest.TestCase):
             plant.SetPositions(context, station.arm, q)
             query = plant.get_geometry_query_input_port().Eval(context)
             self.assertEqual(query.ComputePointPairPenetration(), [])
+
+        # Other contacts still count: here the arm folds back into its own base
+        plant.SetPositions(context, station.arm, [0.0, -2.3, 0.0, 0.0, 0.0, 0.0])
+        query = plant.get_geometry_query_input_port().Eval(context)
+        self.assertNotEqual(query.ComputePointPairPenetration(), [])
 
     def built_in_controller_error(self, frictionless):
         """How far from Q_HOLD the built-in controller ends, from 0.05 rad off."""

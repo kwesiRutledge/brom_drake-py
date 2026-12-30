@@ -49,15 +49,16 @@ class UF850Station(ClassicalArmStation):
       (their model has it too) but not for friction, so friction leaves a tracking
       error that the gains alone must shrink.
     - The model has no motor inertia, which leaves the wrist so light that those gains
-      (scaled by the mass matrix) cannot overcome its friction: joints 4 to 6 stay
-      where they are, even radians from the target.
-    - ``measured_ee_wrench`` does not know about friction either: it reports the
-      friction torques as a wrench on the end effector (tens of newtons, even when the
-      arm is still and touches nothing).
+      (scaled by the mass matrix) barely overcome its friction: with the arm bent,
+      joints 4, 5 and 6 can stop about 0.25, 0.85 and 4.7 rad from the target.
+    - ``measured_ee_wrench`` subtracts only gravity, so it reports the torques that
+      friction and damping cost as a wrench on the end effector: tens of newtons,
+      from friction even when the arm is still and touches nothing.
 
     Simulating the friction needs Drake 1.60 or later and a discrete plant
     (``time_step`` > 0; Drake ignores the friction otherwise). With an older Drake, the
-    station warns and simulates the arm without it.
+    station warns and simulates the arm without it. With friction, Drake cannot convert
+    the station's plants to symbolic (``ToSymbolic``); ``ToAutoDiffXd`` still works.
 
     Contact between ``link4`` and ``link6`` is turned off (in the simulated plant):
     Drake collides their convex hulls, which overlap near joint5's limits although the
