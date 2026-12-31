@@ -3,13 +3,14 @@ Description
 -----------
 Tests CircleCalibration1: the circle and its timing, the scenario, and the
 defaults the plan asks to check: at the smallest, default and largest radius
-(in both planes), the WidowX AI reaches the whole circle within its joint
-position, speed and torque limits, clear of the table and of itself. Then it
-follows the circle with the default and ideal trackers.
+(in both planes), each arm reaches the whole circle within its joint position,
+speed and torque limits, clear of the table and of itself. Then it follows the
+circle with the default and ideal trackers.
 """
 
 import importlib.util
 import unittest
+from unittest import mock
 
 import numpy as np
 from pydrake.all import MultibodyForces, Simulator
@@ -17,7 +18,13 @@ from pydrake.all import MultibodyForces, Simulator
 from brom_drake.all import CircleCalibration1, IdealTracker
 from brom_drake.metrics import robot_geometry_ids, robot_model_instances
 from brom_drake.productions.catalog import get_production_info
-from brom_drake.productions.tracking import CirclePlane, CircleSpec
+from brom_drake.productions.tracking import (
+    CIRCLE_ARMS,
+    CircleArm,
+    CirclePlane,
+    CircleSpec,
+)
+from brom_drake.stations.classical.uf850 import drake_simulates_joint_friction
 
 RADII = (0.02, 0.10, 0.15)  # the smallest, default and largest radius
 PLANES = ("horizontal", "vertical")
@@ -71,9 +78,13 @@ class CircleSpecTest(unittest.TestCase):
 class CircleDefaultsTest(unittest.TestCase):
     """The checks the plan asks for, at three radii in both planes."""
 
-    def check_circle(self, radius: float, plane: str):
+    def check_circle(self, arm: str, radius: float, plane: str):
         production = CircleCalibration1(
-            meshcat_port_number=None, circle_radius=radius, circle_plane=plane
+            arm=arm,
+            meshcat_port_number=None,
+            circle_radius=radius,
+            circle_plane=plane,
+            circle_period=5.0,  # the fastest
         )
         plant = production.station.controller_plant
         _, q, v, a = sample_reference(production)
@@ -118,7 +129,7 @@ class CircleDefaultsTest(unittest.TestCase):
             )
             query = sim_plant.get_geometry_query_input_port().Eval(plant_context)
             for pair in query.ComputeSignedDistancePairwiseClosestPoints(0.05):
-                with self.subTest(radius=radius, plane=plane, angle=angle):
+                with self.subTest(arm=arm, radius=radius, plane=plane, angle=angle):
                     self.assertGreater(pair.distance, 0.0)
 
         # The wrist is on the circle
@@ -135,10 +146,11 @@ class CircleDefaultsTest(unittest.TestCase):
             )
 
     def test_every_radius_in_both_planes(self):
-        for plane in PLANES:
-            for radius in RADII:
-                with self.subTest(radius=radius, plane=plane):
-                    self.check_circle(radius, plane)
+        for arm in CIRCLE_ARMS:
+            for plane in PLANES:
+                for radius in RADII:
+                    with self.subTest(arm=arm, radius=radius, plane=plane):
+                        self.check_circle(arm, radius, plane)
 
     def test_circle_that_self_collides_is_refused(self):
         """Test that a circle that brings link_3 and link_5 together is refused."""
@@ -159,10 +171,76 @@ class CircleDefaultsTest(unittest.TestCase):
                 circle_plane="horizontal",
             )
 
+    def test_uf850_refuses_what_it_cannot_follow(self):
+        """Test the UF850's refusals: out of reach, and too fast for a joint."""
+        with self.assertRaisesRegex(ValueError, "Could not reach"):
+            CircleCalibration1(
+                arm="ufactory_uf850",
+                meshcat_port_number=None,
+                circle_center=[0.6, 0.25, 0.6],
+                circle_radius=0.15,
+                circle_plane="horizontal",
+            )
+        near_a_singularity = dict(
+            arm="ufactory_uf850",
+            meshcat_port_number=None,
+            circle_center=[0.25, 0.0, 0.55],
+            circle_radius=0.15,
+        )
+        with self.assertRaisesRegex(
+            ValueError, r"rad/s, above its limit of 3\.14.*at least 10\.\d s"
+        ):
+            CircleCalibration1(circle_period=5.0, **near_a_singularity)
+        CircleCalibration1(circle_period=20.0, **near_a_singularity)  # slow enough
+
+    def test_path_past_a_joint_limit(self):
+        """Test a circle whose spline swings 0.0075 rad past a joint's limit."""
+        production = CircleCalibration1(  # accepted: within the tolerance
+            meshcat_port_number=None,
+            circle_center=[0.15, -0.25, 0.10],
+            circle_radius=0.02,
+        )
+        with self.assertRaisesRegex(ValueError, "position limit by 0.00[78] rad"):
+            production.check_joint_limits(position_tolerance=1e-3)
+
+    def test_center_range_depends_on_the_arm(self):
+        """Test that the scenario checks the center against the chosen arm."""
+        scenario = CircleCalibration1.Scenario
+        far = [0.55, 0.0, 0.5]
+        scenario.validate({"arm": "ufactory_uf850", "circle_center": far})
+        with self.assertRaisesRegex(ValueError, "Trossen WidowX AI"):
+            scenario.validate({"circle_center": far})
+        for arm in CIRCLE_ARMS.values():
+            low, high = arm.center_range
+            for center in arm.default_centers.values():
+                self.assertTrue(np.all(np.less_equal(low, center)))
+                self.assertTrue(np.all(np.less_equal(center, high)))
+        # The scenario's own range is wide enough for every arm's
+        for arm_id, arm in CIRCLE_ARMS.items():
+            for corner in arm.center_range:
+                scenario.validate({"arm": arm_id, "circle_center": list(corner)})
+
+    def test_arm_without_a_center_range(self):
+        """Test that an arm described as in brom_drake 1.3.5 still works."""
+        old = CIRCLE_ARMS["trossen_widowx_ai"]
+        arm = CircleArm(
+            old.make_station,
+            old.wrist_frame_name,
+            old.tool_axis_in_wrist,
+            old.default_centers,
+            old.default_radius,
+            old.q_seed,
+            "an arm",
+            2e-3,
+        )
+        self.assertEqual((arm.name, arm.time_step), ("an arm", 2e-3))
+        with mock.patch.dict(CIRCLE_ARMS, {"trossen_widowx_ai": arm}):
+            CircleCalibration1.Scenario.validate({"circle_center": [0.55, 0.0, 0.5]})
+
 
 class CircleCalibration1Test(unittest.TestCase):
-    def run_production(self, tracker_name: str):
-        production = CircleCalibration1(meshcat_port_number=None)
+    def run_production(self, tracker_name: str, **kwargs):
+        production = CircleCalibration1(meshcat_port_number=None, **kwargs)
         tracker = None
         if tracker_name == "ideal":
             tracker = IdealTracker(production.plant, production.arm)
@@ -182,6 +260,29 @@ class CircleCalibration1Test(unittest.TestCase):
         self.assertLess(metrics["Execution: Peak Torque / Effort Limit"], 1.0)
         self.assertGreater(metrics["Execution: Actual Clearance"], 0.0)
         self.assertEqual(metrics["Execution: Time in Collision"], 0.0)
+
+    def test_uf850_follows_both_circles_without_contact(self):
+        """Test the UF850: millimeters of error (its joints have friction), no contact."""
+        for plane in PLANES:
+            with self.subTest(plane=plane):
+                _, metrics = self.run_production(
+                    "default", arm="ufactory_uf850", circle_plane=plane
+                )
+                peak = metrics["Circle: Peak Wrist Error"]
+                self.assertLess(peak, 0.012)
+                if drake_simulates_joint_friction():
+                    self.assertGreater(peak, 0.003)
+                self.assertLess(metrics["Execution: Peak Torque / Effort Limit"], 0.5)
+                self.assertEqual(metrics["Execution: Time in Collision"], 0.0)
+
+    def test_uf850_ideal_tracker_is_nearly_exact(self):
+        """Test the ideal tracker on an arm with friction.
+
+        Friction acts during the one step after each correction, which leaves about
+        0.008 mm.
+        """
+        _, metrics = self.run_production("ideal", arm="ufactory_uf850")
+        self.assertLess(metrics["Circle: Peak Wrist Error"], 5e-5)
 
     def test_ideal_tracker_is_bound_and_exact(self):
         """Test that the ideal tracker is bound by the production and has no error."""

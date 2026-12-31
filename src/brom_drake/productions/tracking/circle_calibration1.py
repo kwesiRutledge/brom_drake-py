@@ -2,8 +2,8 @@
 Description:
     CircleCalibration1: an arm's wrist follows a circle, driven by a performer of
     the JointTrajectoryTracker role, so that trackers can be compared on the same
-    motion. Starts with the Trossen WidowX AI; the arm is a setting, so others
-    (such as the Neura Lara 5) can be added with their own circle defaults.
+    motion. The arm is a setting: the Trossen WidowX AI (the default) or the
+    UFACTORY 850. Others can be added with their own circle defaults.
 
 Usage: ::
 
@@ -65,6 +65,7 @@ from brom_drake.productions.types.base.scenario import (
 from brom_drake.stations.classical.classical_arm_station import ClassicalArmStation
 from brom_drake.systems.video.camera_spec import CameraSpec
 from brom_drake.stations.classical.trossen_widowx_ai import TrossenWidowXAIStation
+from brom_drake.stations.classical.uf850 import UF850Station
 from brom_drake.watchers.diagram_watcher import DiagramWatcherOptions
 
 
@@ -96,6 +97,14 @@ class CircleArm:
     time_step: float
         The plant time step (s) suggested for this arm. See
         :py:meth:`CircleCalibration1.suggested_simulation_settings`.
+    center_range: tuple, optional
+        The smallest and largest circle center the scenario accepts for this arm, in
+        the base frame (m). About the arm's reach; circles inside it can still be
+        refused. By default (None), only the scenario's own range applies.
+    camera_position: tuple
+        Where the "angled" default camera sits, in the base frame (m).
+    camera_target: tuple, optional
+        What it looks at (m). By default (None), between the base and the circle.
     """
 
     make_station: Callable[[float, Optional[int]], ClassicalArmStation]
@@ -106,6 +115,11 @@ class CircleArm:
     q_seed: Tuple[float, ...]
     name: str = "the arm"
     time_step: float = 1e-3
+    center_range: Optional[
+        Tuple[Tuple[float, float, float], Tuple[float, float, float]]
+    ] = None
+    camera_position: Tuple[float, float, float] = (0.85, -0.75, 0.55)
+    camera_target: Optional[Tuple[float, float, float]] = None
 
 
 #: The arms CircleCalibration1 can be built with, by scenario ID
@@ -118,16 +132,39 @@ CIRCLE_ARMS: Dict[str, CircleArm] = {
         ),
         wrist_frame_name="link_6",
         tool_axis_in_wrist=(1.0, 0.0, 0.0),
-        # Checked at radii of 2, 10 and 15 cm (see the tests)
+        # Checked at radii of 2, 10 and 15 cm (see the tests), as are the UF850's
         default_centers={
             "horizontal": (0.30, 0.0, 0.20),
             "vertical": (0.35, 0.0, 0.30),
         },
         default_radius=0.10,
         q_seed=(0.0, 1.0, 0.8, 0.0, 0.0, 0.0),
+        center_range=((0.15, -0.25, 0.10), (0.45, 0.25, 0.45)),
         name="the Trossen WidowX AI",
         # From the Phase 4 time-step sweep: the default tracker's error does not
         # change from 0.1 to 2 ms on this arm.
+        time_step=1e-3,
+    ),
+    "ufactory_uf850": CircleArm(
+        make_station=lambda time_step, port: UF850Station(
+            time_step=time_step,
+            meshcat_port_number=port,
+            use_built_in_arm_controller=False,
+        ),
+        wrist_frame_name="link6",
+        tool_axis_in_wrist=(0.0, 0.0, 1.0),
+        default_centers={
+            "horizontal": (0.45, 0.0, 0.25),
+            "vertical": (0.45, 0.0, 0.45),
+        },
+        default_radius=0.10,
+        q_seed=(0.0, -0.3, -1.2, 0.0, -0.6, 0.0),
+        center_range=((0.15, -0.25, 0.10), (0.60, 0.25, 0.60)),
+        camera_position=(1.25, -1.15, 0.80),
+        camera_target=(0.2, 0.0, 0.35),
+        name="the UFACTORY 850",
+        # The default tracker's wrist error changes by less than 0.1% from 0.25 to
+        # 2 ms on this arm (whose joints have friction; see UF850Station).
         time_step=1e-3,
     ),
 }
@@ -210,7 +247,10 @@ class CircleCalibration1(BaseProduction):
     *Parameters*
 
     arm: str, optional
-        Which arm, by its ID in ``CIRCLE_ARMS``; by default "trossen_widowx_ai".
+        Which arm, by its ID in ``CIRCLE_ARMS``: "trossen_widowx_ai" (the default)
+        or "ufactory_uf850". The UF850's joints have friction (on Drake 1.60 or
+        later), which the default tracker does not compensate for, so its wrist
+        error is millimeters where the WidowX AI's is micrometers.
     circle_center: list of 3 floats, optional
         The circle's center in the arm's base frame (m), measured at the wrist.
         By default (None), the arm's default for the plane.
@@ -238,8 +278,9 @@ class CircleCalibration1(BaseProduction):
     *Raises*
 
     ValueError
-        If the arm cannot follow the circle: inverse kinematics fails, or the arm
-        would touch the table or itself somewhere along it. Also if both
+        If the arm cannot follow the circle: inverse kinematics fails, a joint would
+        pass its position or speed limit, or the arm would touch the table or itself
+        somewhere along it. Also if both
         ``start_configuration`` and ``start_offset`` are given, or if the arm
         would touch something at the start or on the straight joint-space line
         from the start to the circle.
@@ -252,10 +293,12 @@ class CircleCalibration1(BaseProduction):
         """
         *Description*
 
-        The circle a caller may change. The ranges are the Trossen WidowX AI's:
-        its defaults were checked by inverse kinematics at the smallest, default
-        and largest radius (within its joint position, speed and torque limits,
-        clear of the table).
+        The circle a caller may change. Each arm's default circles were checked
+        by inverse kinematics at the smallest, default and largest radius (within
+        its joint position, speed and torque limits, clear of the table).
+        :py:meth:`check_fields_together` checks ``circle_center`` against the
+        chosen arm's own range. Inside it, the production refuses the circles that
+        the arm cannot follow.
         """
 
         arm: str = param(
@@ -265,12 +308,14 @@ class CircleCalibration1(BaseProduction):
             subject="robot",
         )
         circle_center: list = param(
-            VectorParam(3, (0.15, -0.25, 0.10), (0.45, 0.25, 0.45), "m"),
+            # Wide enough for every arm in CIRCLE_ARMS (see check_fields_together)
+            VectorParam(3, (0.15, -0.25, 0.10), (0.60, 0.25, 0.60), "m"),
             description=(
                 "The circle's center in the arm's base frame, measured at the "
-                "wrist. None uses the arm's default for the plane (for the "
-                "WidowX AI: 0.30, 0, 0.20 m for horizontal circles and "
-                "0.35, 0, 0.30 m for vertical ones)."
+                "wrist. None uses the arm's default for the plane: for the "
+                "WidowX AI, 0.30, 0, 0.20 m (horizontal) or 0.35, 0, 0.30 m "
+                "(vertical); for the UF850, 0.45, 0, 0.25 m or 0.45, 0, 0.45 m. "
+                "x and z may exceed 0.45 m for the UF850 only."
             ),
             subject="robot",
         )
@@ -278,7 +323,7 @@ class CircleCalibration1(BaseProduction):
             FloatParam(0.02, 0.15, "m"),
             description=(
                 "The circle's radius. None uses the arm's default (0.10 m for "
-                "the WidowX AI)."
+                "both arms)."
             ),
             subject="robot",
         )
@@ -322,6 +367,24 @@ class CircleCalibration1(BaseProduction):
             subject="robot",
         )
         time_step: float = time_step_param()
+
+        @classmethod
+        def check_fields_together(cls, values, problems) -> None:
+            """
+            *Description*
+
+            Checks that the circle's center is in the chosen arm's range
+            (``CircleArm.center_range``).
+            """
+            center, arm = values["circle_center"], CIRCLE_ARMS[values["arm"]]
+            if center is None or arm.center_range is None:
+                return
+            low, high = arm.center_range
+            if np.any(np.less(center, low)) or np.any(np.greater(center, high)):
+                problems.append(
+                    f"circle_center: {list(center)} m is outside the range for "
+                    f"{arm.name}, {list(low)} to {list(high)} m."
+                )
 
     @classmethod
     def suggested_simulation_settings(cls, scenario=None):
@@ -396,6 +459,7 @@ class CircleCalibration1(BaseProduction):
         )
         self.reference.set_name("circle_reference")
 
+        self.check_joint_limits()
         self.check_circle_is_clear()
 
         # The arm starts at rest: on the circle's first point, or away from it
@@ -485,6 +549,59 @@ class CircleCalibration1(BaseProduction):
                     "another start_configuration or a smaller start_offset."
                 )
 
+    def check_joint_limits(self, samples: int = 361, position_tolerance: float = 1e-2):
+        """
+        *Description*
+
+        Checks that the reference stays within the joints' position and speed limits
+        all the way around the circle. Drake does not enforce speed limits, so
+        without this check the simulated arm would quietly exceed them.
+
+        *Parameters*
+
+        samples: int, optional
+            How many angles to check, by default one per degree.
+        position_tolerance: float, optional
+            How far past a position limit is still accepted (rad). Inverse kinematics
+            keeps its own points inside the limits, but the spline through them can
+            swing a few milliradians past, which the simulated arm follows without
+            trouble. By default 0.01.
+
+        *Raises*
+
+        ValueError
+            If a joint would pass a limit, naming the joint that passes it the most.
+        """
+        plant = self.station.controller_plant
+        names = plant.GetPositionNames(self.station.controller_arm)
+        angles = np.linspace(0.0, 2.0 * np.pi, samples)
+        q = np.array([self.joints_over_angle.value(a).ravel() for a in angles])
+        dq = np.array([self.reference.dq_of_angle.value(a).ravel() for a in angles])
+
+        past = np.maximum(
+            plant.GetPositionLowerLimits() - q, q - plant.GetPositionUpperLimits()
+        )
+        sample, joint = np.unravel_index(np.argmax(past), past.shape)
+        if past[sample, joint] > position_tolerance:
+            raise ValueError(
+                f"The {self.arm_id} cannot follow this circle: {names[joint]} would "
+                f"pass its position limit by {past[sample, joint]:.3f} rad, "
+                f"{np.degrees(angles[sample]):.0f} degrees around it. Move the "
+                "center or shrink the radius."
+            )
+
+        limits = plant.GetVelocityUpperLimits()
+        speeds = np.max(np.abs(dq), axis=0) * self.circle.angular_speed
+        joint = np.argmax(speeds / limits)
+        if speeds[joint] > limits[joint]:
+            shortest = self.circle.period * speeds[joint] / limits[joint]
+            raise ValueError(
+                f"The {self.arm_id} cannot follow this circle: {names[joint]} would "
+                f"move at {speeds[joint]:.3g} rad/s, above its limit of "
+                f"{limits[joint]:.3g}. Use a circle_period of at least "
+                f"{np.ceil(shortest * 10) / 10:.1f} s, or move the center."
+            )
+
     def check_circle_is_clear(self, samples: int = 145):
         """
         *Description*
@@ -573,8 +690,12 @@ class CircleCalibration1(BaseProduction):
         return [
             CameraSpec.looking_at(
                 "angled",
-                position=X @ np.array([0.85, -0.75, 0.55]),
-                target=0.5 * (center + X @ np.array([0.0, 0.0, 0.15])),
+                position=X @ np.array(self.arm_info.camera_position),
+                target=(
+                    0.5 * (center + X @ np.array([0.0, 0.0, 0.15]))
+                    if self.arm_info.camera_target is None
+                    else X @ np.array(self.arm_info.camera_target)
+                ),
                 width=1280,
                 height=720,
             ),
@@ -676,7 +797,9 @@ class CircleCalibration1(BaseProduction):
           the peak is mostly the offset itself.
         - Settling Time: when the wrist error last exceeded SETTLING_TOLERANCE
           (1 mm), in seconds from the start; 0 if it never did. If it never
-          settles, this is the time of the last sample.
+          settles, this is the time of the last sample, which depends only on the
+          length of the run: so it is for the default tracker on the UF850 (on
+          Drake 1.60 or later), whose joint friction leaves more than 1 mm of error.
         - Steady-State Wrist Error: the peak wrist error over the last quarter
           of the circle's motion (m), long after any start offset is closed.
         """

@@ -593,13 +593,17 @@ for _info in (
             "A performer of the JointTrajectoryTracker role (easy_cast_and_build), "
             "or nothing for the default InverseDynamicsTracker."
         ),
-        hardware="Trossen WidowX AI (built-in gripper locked closed) on a table top.",
+        hardware=(
+            "Trossen WidowX AI (built-in gripper locked closed) or UFACTORY 850 "
+            "(bare flange), via arm, on a table top."
+        ),
         status=ProductionStatus.kExperimental,
         starter="circle_calibration1.py",
         notes=(
             "Reports the peak and RMS wrist error and the execution metrics "
-            "(metrics()). The arm is a setting (CIRCLE_ARMS) so other arms, such "
-            "as the Neura Lara 5, can be added with their own circle defaults."
+            "(metrics()). The arm is a setting (CIRCLE_ARMS), so others can be "
+            "added with their own circle defaults. The UF850's joints have "
+            "friction (on Drake 1.60 or later), so its tracking errors are larger."
         ),
     ),
     ProductionInfo(

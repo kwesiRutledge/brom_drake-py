@@ -51,6 +51,12 @@ class ProductionSuggestionsTest(unittest.TestCase):
         )
 
     def test_circle_calibration_suggests_the_arms_step(self):
+        self.assertEqual(
+            CircleCalibration1.suggested_simulation_settings({"arm": "ufactory_uf850"})[
+                "time_step"
+            ],
+            SuggestedSetting(1e-3, "suggested for the UFACTORY 850"),
+        )
         setting = CircleCalibration1.suggested_simulation_settings(
             {"arm": "trossen_widowx_ai"}
         )["time_step"]

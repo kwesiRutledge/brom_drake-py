@@ -196,7 +196,8 @@ def solve_circle_ik(
         if not result.is_success():
             raise CircleIKError(
                 f"Could not reach the circle's point {k} at {np.round(target, 4)} m "
-                f"(radius {circle.radius} m, center {np.round(circle.center, 4)} m)."
+                f"(radius {circle.radius} m, center {np.round(circle.center, 4)} m), "
+                f"starting from joint positions {np.round(q_previous, 2)} rad."
             )
         q_previous = result.GetSolution(q)
         solutions.append(q_previous)
