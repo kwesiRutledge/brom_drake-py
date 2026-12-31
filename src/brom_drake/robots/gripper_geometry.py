@@ -90,7 +90,9 @@ GRIPPER_FINGER_PADS: Dict[GripperType, GripperFingerPads] = {
         p_BaseGraspPoint_open=(0.0, 0.0, 0.115),
         closing_axis="y",
         # That bump on each finger's inner face, in the finger's frame (which is
-        # at the base link's origin when the finger's joint is at 0)
+        # at the base link's origin when the finger's joint is at 0). The y is
+        # the face's innermost offset, on the fingertip pad; the bump itself is
+        # about 0.2 mm further out.
         p_PadContact=((0.115, -0.02294, 0.0), (0.115, 0.02294, 0.0)),
     ),
 }

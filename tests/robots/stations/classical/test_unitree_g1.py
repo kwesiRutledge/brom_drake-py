@@ -36,9 +36,13 @@ from brom_drake.robots.humanoids import (
     JointProfile,
     g1_arm_joints,
     g1_gripper_base_link,
+    g1_gripper_finger_joints,
 )
 from brom_drake.stations.classical import UnitreeG1Station, UR10eStation
-from brom_drake.stations.classical.unitree_g1 import X_DEX1_BASE_GRASP_FRAME
+from brom_drake.stations.classical.unitree_g1 import (
+    X_DEX1_BASE_GRASP_FRAME,
+    g1_right_gripper_attachment,
+)
 
 #: The right arm reaching forward over a table (shoulder pitched, elbow bent)
 Q_HOLD = np.array([-0.6, -0.2, 0.3, 0.6, 0.1, -0.3, 0.2])
@@ -122,7 +126,7 @@ class UnitreeG1StationTest(unittest.TestCase):
             X_WPelvis.translation(), [0, 0, G1_STANDING_PELVIS_HEIGHT], atol=1e-12
         )
 
-    def test_end_effector_between_the_fingertips(self):
+    def test_end_effector_between_the_fingers(self):
         """Test that "end_effector" sits between the open fingers' pads, pointing
         along them, in both plants, and matches the grasp frame."""
         station = self.station
@@ -334,7 +338,7 @@ class UnitreeG1StationOptionsTest(unittest.TestCase):
 
     def test_without_a_gripper_keeping_it_in_the_body(self):
         """Test that with NoGripper, a profile that keeps the right gripper in
-        the body builds, with the end effector between its fingertips."""
+        the body builds, with the end effector between its fingers."""
         station = UnitreeG1Station(
             meshcat_port_number=None,
             gripper_type=GripperType.NoGripper,
@@ -376,6 +380,27 @@ class UnitreeG1StationOptionsTest(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "may\\s+detach only"):
             UnitreeG1Station(meshcat_port_number=None, profile=both_grippers)
+
+        free_fingers = JointProfile(
+            name="upper_body_free_fingers",
+            active_joints=G1_UPPER_BODY.active_joints
+            + g1_gripper_finger_joints("right"),
+        )
+        with self.assertRaisesRegex(ValueError, "keep the right gripper's"):
+            UnitreeG1Station(
+                meshcat_port_number=None,
+                gripper_type=GripperType.NoGripper,
+                profile=free_fingers,
+            )
+
+    def test_attachment_is_a_fresh_copy(self):
+        """Test that changing one station's gripper pose leaves later ones alone."""
+        station = UnitreeG1Station(meshcat_port_number=None)
+        expected = RigidTransform(station.X_FlangeGripper)
+        station.X_FlangeGripper.set_translation([1.0, 2.0, 3.0])
+        self.assertTrue(
+            g1_right_gripper_attachment()[1].IsNearlyEqualTo(expected, 1e-15)
+        )
 
     def test_without_a_gripper(self):
         """Test that the station can leave the gripper off."""
@@ -427,6 +452,21 @@ class Dex1GripperControllerTest(unittest.TestCase):
             self.context
         )
         return tau, position
+
+    def test_measured_velocity(self):
+        """Test that closing fingers measure a negative velocity, opening ones a
+        positive one, scaled by the gripper's width."""
+        for v in [-0.1, 0.1]:
+            # (The measured outputs recompute when time changes, not when an
+            # input does, so each value gets a fresh context)
+            self.context = self.controller.CreateDefaultContext()
+            self.evaluate([0.0, 0.0, v, v], target=0.0)
+            velocity = self.controller.GetOutputPort("measured_gripper_velocity").Eval(
+                self.context
+            )
+            np.testing.assert_allclose(
+                velocity, [v / self.controller.gripper_width], rtol=1e-12
+            )
 
     def test_ports(self):
         """Test the controller's port sizes for the Dex1-1."""

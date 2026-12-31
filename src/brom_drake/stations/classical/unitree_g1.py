@@ -14,7 +14,7 @@ from functools import lru_cache
 from typing import Optional, Sequence, Tuple, Union
 
 import numpy as np
-from pydrake.all import Parser, RigidTransform, RotationMatrix
+from pydrake.all import Parser, RigidTransform, RollPitchYaw, RotationMatrix
 from pydrake.multibody.tree import FixedOffsetFrame
 
 # Local imports
@@ -70,20 +70,36 @@ _STATIC_OPEN_DEX1 = JointProfile(
 
 
 @lru_cache(maxsize=None)
+def _right_gripper_attachment_joint() -> Tuple[str, Tuple[float, ...]]:
+    """The parent link of the right gripper's (fixed) attaching joint, and its
+    origin as (x, y, z, roll, pitch, yaw), read once from the G1 model."""
+    robot = ET.parse(G1_DEX1_URDF_PATH).getroot()
+    for joint in robot.findall("joint"):
+        if joint.find("child").get("link") != G1_RIGHT_GRIPPER_BASE_LINK:
+            continue
+        if joint.get("type") != "fixed":
+            raise RuntimeError(
+                f"{G1_DEX1_URDF_PATH} attaches {G1_RIGHT_GRIPPER_BASE_LINK} with a "
+                f'{joint.get("type")} joint; the station expects a fixed one.'
+            )
+        X = origin_transform(joint)
+        rpy = RollPitchYaw(X.rotation()).vector()
+        return joint.find("parent").get("link"), tuple(X.translation()) + tuple(rpy)
+    raise RuntimeError(
+        f"{G1_DEX1_URDF_PATH} has no joint that attaches {G1_RIGHT_GRIPPER_BASE_LINK}."
+    )
+
+
 def g1_right_gripper_attachment() -> Tuple[str, RigidTransform]:
     """
     *Description*
 
     Where the full G1 model attaches the right gripper: the parent link (the
-    right wrist) and the pose of the gripper's base link in it.
+    right wrist) and the pose of the gripper's base link in it. Each call
+    returns a new ``RigidTransform``.
     """
-    robot = ET.parse(G1_DEX1_URDF_PATH).getroot()
-    for joint in robot.findall("joint"):
-        if joint.find("child").get("link") == G1_RIGHT_GRIPPER_BASE_LINK:
-            return joint.find("parent").get("link"), origin_transform(joint)
-    raise RuntimeError(
-        f"{G1_DEX1_URDF_PATH} has no joint that attaches {G1_RIGHT_GRIPPER_BASE_LINK}."
-    )
+    parent, values = _right_gripper_attachment_joint()
+    return parent, RigidTransform(RollPitchYaw(values[3:]), values[:3])
 
 
 class UnitreeG1Station(ClassicalArmStation):
@@ -103,7 +119,8 @@ class UnitreeG1Station(ClassicalArmStation):
     right wrist where the full model attaches it, so the gripper controller
     drives its two fingers.
 
-    The "end_effector" frame is between the gripper's fingertips, with its z-axis
+    The "end_effector" frame is between the fingers' inner faces, 0.115 m out
+    from the gripper's base (about 25 mm short of the fingertips), with its z-axis
     pointing along the fingers (out of the gripper), like the other stations'.
     Unlike theirs, its y-axis is the axis the fingers close along (the Robotiq
     stations' pads close along their end effector's x-axis), as in the
@@ -145,8 +162,9 @@ class UnitreeG1Station(ClassicalArmStation):
 
     profile: JointProfile, optional
         Which of the G1's joints move, by default ``G1_RIGHT_ARM`` (the right
-        arm's 7 joints). The profile must free the right arm's 7 joints and may
-        detach nothing but the right gripper. With the Dex1-1, it must detach
+        arm's 7 joints). The profile must free the right arm's 7 joints, may
+        detach nothing but the right gripper, and may not free the right
+        gripper's fingers (the arm controller would drive them). With the Dex1-1, it must detach
         the right gripper (as ``G1_RIGHT_ARM`` and ``G1_RIGHT_ARM_WAIST`` do).
         The free joints' order is ``station.profile_models.active_joints``.
 
@@ -192,6 +210,17 @@ class UnitreeG1Station(ClassicalArmStation):
                 f'The profile "{profile.name}" locks the right arm\'s '
                 f"{', '.join(missing_arm_joints)}; the station drives the right arm, "
                 "so its profile must free all 7 of its joints."
+            )
+        free_fingers = [
+            joint
+            for joint in g1_gripper_finger_joints("right")
+            if joint in profile.active_joints
+        ]
+        if free_fingers:
+            raise ValueError(
+                f'The profile "{profile.name}" frees {", ".join(free_fingers)}; the '
+                "arm controller would drive them, so keep the right gripper's "
+                "fingers locked or detached."
             )
         other_detached = [
             link
@@ -256,9 +285,9 @@ class UnitreeG1Station(ClassicalArmStation):
         """
         *Description*
 
-        Between the Dex1-1's fingertips (``p_BaseGraspPoint_open`` in the
-        grasp frame), with its z-axis along the fingers. Without a gripper, the
-        same pose: where the fingertips would be.
+        Between the Dex1-1's fingers (at ``p_BaseGraspPoint_open`` in the grasp
+        frame), with its z-axis along the fingers. Without a gripper, the same
+        pose: where the gripper's grasp point would be.
         """
         p_GraspFrameEndEffector = GRIPPER_FINGER_PADS[
             GripperType.Unitree_Dex1_1

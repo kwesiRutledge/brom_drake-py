@@ -27,9 +27,10 @@ from brom_drake import robots
 # Constants
 package_dir = os.path.dirname(os.path.abspath(__file__))
 
-#: How far each Dex1-1 finger's inner face is from the gripper's centre line
-#: when its joint is at 0 (meters). A finger's distance from the centre line is
-#: this plus its joint's position.
+#: How far each Dex1-1 finger's inner face (at its innermost, the fingertip
+#: pad) is from the gripper's centre line when its joint is at 0 (meters). A
+#: finger's distance from the centre line is this plus its joint's position.
+#: (The ridges further back on the face are about 0.2 mm further out.)
 DEX1_FINGER_FACE_OFFSET = 0.02294
 
 #: The Dex1-1 finger joints' limits (meters): -0.02 closes the fingers to about
