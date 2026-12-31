@@ -157,6 +157,14 @@ CIRCLE_ARMS: Dict[str, CircleArm] = {
 CIRCLE_METRIC_DEFINITIONS = wrist_error_metric_definitions("Circle")
 
 
+class _DefaultStr(str):
+    """A default value that can be told apart from the same string given by a caller."""
+
+
+#: The default ``path_plane``
+_DEFAULT_PLANE = _DefaultStr("vertical")
+
+
 class CircleCalibration1(WristPathTrackingProduction):
     """
     *Description*
@@ -203,7 +211,11 @@ class CircleCalibration1(WristPathTrackingProduction):
     meshcat_port_number: int, optional
         The Meshcat port, by default 7001. None disables Meshcat.
     circle_plane: str, optional
-        The name of ``path_plane`` in brom_drake 1.3.5, which still works.
+        The name of ``path_plane`` in brom_drake 1.3.5, which still works. If both
+        are given, ``path_plane`` counts.
+
+    .. versionchanged:: 1.3.6
+       ``circle_plane`` is now ``path_plane``, as in every production of this type.
 
     *Raises*
 
@@ -299,7 +311,7 @@ class CircleCalibration1(WristPathTrackingProduction):
         arm: str = "trossen_widowx_ai",
         circle_center: Optional[np.ndarray] = None,
         circle_radius: Optional[float] = None,
-        path_plane: str = "vertical",
+        path_plane: str = _DEFAULT_PLANE,
         circle_period: float = 10.0,
         laps: float = 1.0,
         start_configuration: Optional[np.ndarray] = None,
@@ -309,11 +321,7 @@ class CircleCalibration1(WristPathTrackingProduction):
         circle_plane: Optional[str] = None,
         **kwargs,
     ):
-        if circle_plane is not None:
-            if path_plane not in ("vertical", circle_plane):
-                raise ValueError(
-                    "circle_plane is the old name of path_plane; give one of them."
-                )
+        if circle_plane is not None and path_plane is _DEFAULT_PLANE:
             path_plane = circle_plane
         super().__init__(
             arm=arm,
