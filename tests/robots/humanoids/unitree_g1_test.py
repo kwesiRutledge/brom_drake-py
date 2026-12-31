@@ -34,9 +34,21 @@ from brom_drake.robots.humanoids import (
 MODEL_DIR = Path(G1_DEX1_URDF_PATH).parent
 
 
+#: Drake-ready versions of the URDFs converted so far (the full G1 takes ~2 s)
+_CONVERTED = {}
+
+
+def convert(urdf: Path) -> str:
+    """The Drake-ready version of a URDF, converted once per test run."""
+    key = str(Path(urdf).resolve())
+    if key not in _CONVERTED:
+        _CONVERTED[key] = str(DrakeReadyURDFConverter(str(urdf)).convert_urdf())
+    return _CONVERTED[key]
+
+
 def load(urdf: Path, weld_base: bool = True):
     """A finalized plant with the Drake-ready version of a URDF."""
-    converted = DrakeReadyURDFConverter(str(urdf)).convert_urdf()
+    converted = convert(urdf)
     plant = MultibodyPlant(0.0)
     model = Parser(plant).AddModels(str(converted))[0]
     if weld_base:
@@ -84,8 +96,11 @@ class UnitreeG1ModelTest(unittest.TestCase):
 
         before = snapshot()
         models = write_profile_urdfs(G1_DEX1_URDF_PATH, G1_RIGHT_ARM)
-        load(models.body_urdf)
-        load(models.detached_urdfs[g1_gripper_base_link("right")])
+        # (Not through the cached convert(): this test must convert)
+        DrakeReadyURDFConverter(str(models.body_urdf)).convert_urdf()
+        DrakeReadyURDFConverter(
+            str(models.detached_urdfs[g1_gripper_base_link("right")])
+        ).convert_urdf()
         self.assertEqual(snapshot(), before)
 
     def test_body_joints1(self):
@@ -139,7 +154,12 @@ class UnitreeG1ModelTest(unittest.TestCase):
 
     def test_gripper_rewelds_in_place1(self):
         """The detached right gripper, welded where `attachments` says, is where the full model has it."""
-        nominal = {"left_elbow_joint": 0.5, "waist_yaw_joint": 0.2}
+        nominal = {
+            "left_elbow_joint": 0.5,
+            "waist_yaw_joint": 0.2,
+            "left_knee_joint": 0.6,
+            "left_dex1_finger_joint_1": 0.01,
+        }
         profile = JointProfile(
             name="right_arm_bent",
             active_joints=G1_RIGHT_ARM.active_joints,
@@ -176,9 +196,18 @@ class UnitreeG1ModelTest(unittest.TestCase):
             **nominal,
             **dict(zip(models.active_joints, q_arm)),
         }.items():
-            full.GetJointByName(name).set_angle(full_context, value)
+            joint = full.GetJointByName(name)
+            if joint.type_name() == "prismatic":
+                joint.set_translation(full_context, value)
+            else:
+                joint.set_angle(full_context, value)
 
-        for link in ("right_dex1_finger_link_1", "left_wrist_yaw_link"):
+        for link in (
+            "right_dex1_finger_link_1",
+            "left_wrist_yaw_link",
+            "left_ankle_roll_link",
+            "left_dex1_finger_link_1",
+        ):
             X_full = full.EvalBodyPoseInWorld(full_context, full.GetBodyByName(link))
             X_parts = plant.EvalBodyPoseInWorld(context, plant.GetBodyByName(link))
             np.testing.assert_allclose(

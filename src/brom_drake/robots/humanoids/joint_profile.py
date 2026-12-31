@@ -35,9 +35,12 @@ Usage::
     models.attachments["right_dex1_base_link"]        # (parent link, X_ParentChild)
 """
 
+import copy
 import hashlib
 import json
+import math
 import re
+import warnings
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -49,6 +52,12 @@ from pydrake.math import RigidTransform, RollPitchYaw, RotationMatrix
 from pydrake.common.eigen_geometry import AngleAxis
 
 from brom_drake.directories import get_brom_dir
+
+# Keep Drake's extension elements (e.g., <drake:collision_filter_group>) under
+# their "drake:" prefix when writing; otherwise ElementTree writes "ns0:...",
+# which Drake silently ignores.
+DRAKE_NAMESPACE = "http://drake.mit.edu"
+ET.register_namespace("drake", DRAKE_NAMESPACE)
 
 #: Joint types that a profile can lock. Planar and floating joints are left as
 #: they are, free, whatever the profile says.
@@ -99,7 +108,9 @@ class JointProfile:
     description: str = ""
 
     def __post_init__(self):
-        if not PROFILE_NAME_PATTERN.match(self.name or ""):
+        if not isinstance(self.name, str) or not PROFILE_NAME_PATTERN.fullmatch(
+            self.name
+        ):
             raise ValueError(
                 f"A joint profile's name names a folder, so it must be letters, "
                 f'digits and underscores; received "{self.name}".'
@@ -124,6 +135,12 @@ class JointProfile:
                 }
             ),
         )
+        for joint_name, value in self.nominal_positions.items():
+            if not math.isfinite(value):
+                raise ValueError(
+                    f'Joint profile "{self.name}" holds "{joint_name}" at {value}; '
+                    "nominal positions must be finite."
+                )
         if len(set(self.active_joints)) != len(self.active_joints):
             raise ValueError(
                 f'Joint profile "{self.name}" lists an active joint twice: '
@@ -135,6 +152,20 @@ class JointProfile:
                 f'Joint profile "{self.name}" gives a nominal position to active '
                 f"joints {sorted(overlap)}; only locked joints are held at one."
             )
+
+    def __reduce__(self):
+        # MappingProxyType cannot be pickled or deep-copied, so rebuild the
+        # profile from plain data
+        return (
+            JointProfile,
+            (
+                self.name,
+                self.active_joints,
+                dict(self.nominal_positions),
+                self.detached_links,
+                self.description,
+            ),
+        )
 
     def __hash__(self) -> int:
         return hash(
@@ -301,20 +332,30 @@ def _depth_first_joints(root_link: str, joints: Sequence[ET.Element]) -> List[st
 
 def _absolute_mesh_paths(element: ET.Element, model_dir: Path):
     """
-    Points every relative mesh path at the source model's folder, as
-    ``file://`` and the absolute path. (``DrakeReadyURDFConverter`` writes the
-    meshes it converts next to the converted URDF only for ``file://`` paths;
-    for a plain absolute path it would write them into the source model's
-    folder. The path is not percent-encoded, because the converter reads it as
-    it is.)
+    Points every relative file path (meshes, textures) at the source model's
+    folder, as ``file://`` and the absolute path. (``DrakeReadyURDFConverter``
+    writes the meshes it converts next to the converted URDF only for
+    ``file://`` paths; for a plain absolute path it would write them into the
+    source model's folder. The path is not percent-encoded, because the
+    converter reads it as it is.)
     """
-    for mesh in element.iter("mesh"):
-        filename = mesh.get("filename")
+    for item in element.iter():
+        filename = item.get("filename")
         if filename is None or "://" in filename:
             continue
         path = Path(filename)
         if not path.is_absolute():
-            mesh.set("filename", "file://" + (model_dir / path).resolve().as_posix())
+            item.set("filename", "file://" + (model_dir / path).resolve().as_posix())
+
+
+def _named_links(element: ET.Element) -> set:
+    """The links that an element (or anything inside it) names."""
+    return {
+        item.get(attribute)
+        for item in element.iter()
+        for attribute in ("link", "reference")
+        if item.get(attribute)
+    }
 
 
 def _digest(source: Path, profile: JointProfile) -> str:
@@ -514,8 +555,9 @@ def write_profile_urdfs(
     for joint in body_joints:
         body.append(joint)
 
-    # Everything else (transmissions, collision filter groups, simulator
+    # Everything else (transmissions, frames, collision filter groups, simulator
     # settings) goes with the joints and links it names
+    part_links = {root_link: set(links) for root_link, links in detached.items()}
     for element in robot:
         if element.tag in ("material", "link", "joint") or not isinstance(
             element.tag, str
@@ -523,7 +565,7 @@ def write_profile_urdfs(
             continue
         if element.tag == "transmission":
             joint_names = {joint.get("name") for joint in element.findall("joint")}
-            if not joint_names <= free_joints - set(locked):
+            if not joint_names <= free_joints:
                 continue  # a transmission of a locked joint has nothing to drive
             owner = next(
                 (
@@ -534,12 +576,33 @@ def write_profile_urdfs(
                 body,
             )
             owner.append(element)
-        elif element.tag.endswith("collision_filter_group"):
-            members = [m.get("link") for m in element.iter() if m.get("link")]
-            if all(member not in detached_links for member in members):
-                body.append(element)
-        else:
+            continue
+
+        named = _named_links(element)
+        if element.tag.endswith("collision_filter_group"):
+            # Each model gets the group, with only its own members
+            for owner, owned in [(body, set(links_by_name) - detached_links)] + [
+                (detached_parts[root], links) for root, links in part_links.items()
+            ]:
+                group = copy.deepcopy(element)
+                for member in list(group):
+                    if member.get("link") and member.get("link") not in owned:
+                        group.remove(member)
+                if any(member.get("link") for member in group):
+                    owner.append(group)
+            continue
+
+        owners = [root for root, links in part_links.items() if named & links]
+        if not owners and not named & detached_links:
             body.append(element)
+        elif len(owners) == 1 and named <= part_links[owners[0]]:
+            detached_parts[owners[0]].append(element)
+        else:
+            warnings.warn(
+                f'Joint profile "{profile.name}": left out a <{element.tag}> element '
+                f"that names links in more than one of the written models "
+                f"({sorted(named)})."
+            )
 
     for root_link, part in detached_parts.items():
         _absolute_mesh_paths(part, model_dir)

@@ -6,6 +6,8 @@ are locked, where locked links end up, detached subtrees, mesh paths and the
 errors for profiles that do not fit the model.
 """
 
+import copy
+import pickle
 import tempfile
 import unittest
 from unittest import mock
@@ -13,17 +15,25 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import numpy as np
-from pydrake.all import MultibodyPlant, Parser
+from pydrake.all import (
+    AddMultibodyPlantSceneGraph,
+    DiagramBuilder,
+    MultibodyPlant,
+    Parser,
+)
+
+from brom_drake.file_manipulation.urdf import DrakeReadyURDFConverter
 
 from brom_drake.robots.humanoids import JointProfile, write_profile_urdfs
 
 # A torso with two 2-joint arms; the right arm ends in a 1-finger gripper
 TOY_URDF = """<?xml version="1.0"?>
-<robot name="toy">
+<robot name="toy" xmlns:drake="http://drake.mit.edu">
   <material name="grey"><color rgba="0.5 0.5 0.5 1"/></material>
   <link name="torso">
     <inertial><mass value="1"/><inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/></inertial>
     <visual><geometry><mesh filename="meshes/torso.obj"/></geometry></visual>
+    <collision><geometry><box size="0.05 0.05 0.05"/></geometry></collision>
   </link>
   {arm_left}
   {arm_right}
@@ -33,11 +43,12 @@ TOY_URDF = """<?xml version="1.0"?>
   </joint>
   <link name="head">
     <inertial><mass value="0.2"/><inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/></inertial>
+    <collision><geometry><box size="0.05 0.05 0.05"/></geometry></collision>
   </link>
   <transmission name="neck_transmission">
     <type>transmission_interface/SimpleTransmission</type>
     <joint name="neck_joint"><hardwareInterface>EffortJointInterface</hardwareInterface></joint>
-    <actuator name="neck_motor"><mechanicalReduction>1</mechanicalReduction></actuator>
+    <actuator name="neck_motor"><mechanicalReduction>1</mechanicalReduction><drake:rotor_inertia value="0.5"/></actuator>
   </transmission>
   <gazebo reference="torso"><material>Gazebo/Grey</material></gazebo>
   <joint name="right_gripper_mount" type="fixed">
@@ -56,7 +67,25 @@ TOY_URDF = """<?xml version="1.0"?>
   </joint>
   <link name="right_finger">
     <inertial><mass value="0.05"/><inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/></inertial>
+    <collision><geometry><box size="0.05 0.05 0.05"/></geometry></collision>
   </link>
+  <link name="right_finger_tip">
+    <inertial><mass value="0.01"/><inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/></inertial>
+    <collision><geometry><box size="0.05 0.05 0.05"/></geometry></collision>
+  </link>
+  <joint name="right_tip_mount" type="fixed">
+    <origin xyz="0 0.03 0"/>
+    <parent link="right_finger"/>
+    <child link="right_finger_tip"/>
+  </joint>
+  <frame name="tool" link="right_finger" xyz="0 0 0.01" rpy="0 0 0"/>
+  <drake:collision_filter_group name="no_self_contact">
+    <drake:member link="torso"/>
+    <drake:member link="head"/>
+    <drake:member link="right_finger"/>
+    <drake:member link="right_finger_tip"/>
+    <drake:ignored_collision_filter_group name="no_self_contact"/>
+  </drake:collision_filter_group>
 </robot>
 """
 
@@ -84,10 +113,16 @@ ARM = """
 """
 
 
+#: A small mesh, so the toy's visual loads with a SceneGraph
+TETRAHEDRON_OBJ = (
+    "v 0 0 0\nv 0.1 0 0\nv 0 0.1 0\nv 0 0 0.1\n" "f 1 2 3\nf 1 2 4\nf 1 3 4\nf 2 3 4\n"
+)
+
+
 def write_toy_robot(folder: Path) -> Path:
     """Writes the toy robot (and an empty mesh) and returns its URDF's path."""
     (folder / "meshes").mkdir()
-    (folder / "meshes" / "torso.obj").write_text("")
+    (folder / "meshes" / "torso.obj").write_text(TETRAHEDRON_OBJ)
     path = folder / "toy.urdf"
     path.write_text(
         TOY_URDF.format(
@@ -334,22 +369,81 @@ class JointProfileTest(unittest.TestCase):
 
     def test_folder_with_a_space1(self):
         """A model in a folder whose name has a space converts and loads."""
-        from brom_drake.file_manipulation.urdf import DrakeReadyURDFConverter
-
         spaced = self.folder / "with space"
         spaced.mkdir()
         (spaced / "meshes").mkdir()
-        mesh = "v 0 0 0\nv 0.1 0 0\nv 0 0.1 0\nv 0 0 0.1\nf 1 2 3\nf 1 2 4\nf 1 3 4\nf 2 3 4\n"
-        (spaced / "meshes" / "torso.obj").write_text(mesh)
+        (spaced / "meshes" / "torso.obj").write_text(TETRAHEDRON_OBJ)
         source = spaced / "toy.urdf"
         source.write_text(self.source.read_text())
         profile = JointProfile(name="none", active_joints=())
         models = write_profile_urdfs(source, profile, output_dir=spaced / "out")
-        converted = DrakeReadyURDFConverter(str(models.body_urdf)).convert_urdf()
+        with mock.patch.dict("os.environ", {"BROM_DIR": str(self.folder / "brom")}):
+            converted = DrakeReadyURDFConverter(str(models.body_urdf)).convert_urdf()
         plant = MultibodyPlant(0.0)
         Parser(plant).AddModels(str(converted))
         plant.Finalize()
         self.assertEqual(plant.num_positions(), 7)  # the free torso
+
+    def test_drake_elements_survive1(self):
+        """drake: elements keep working: the collision filter and the rotor inertia."""
+        profile = JointProfile(name="neck", active_joints=("neck_joint",))
+        models = self.write(profile)
+
+        builder = DiagramBuilder()
+        plant, scene_graph = AddMultibodyPlantSceneGraph(builder, 0.0)
+        model = Parser(plant).AddModels(str(models.body_urdf))[0]
+        plant.Finalize()
+        inspector = scene_graph.model_inspector()
+        # Not neighbors, so only the group filters them
+        head, finger = (
+            plant.GetCollisionGeometriesForBody(plant.GetBodyByName(link))[0]
+            for link in ("head", "right_finger")
+        )
+        self.assertTrue(inspector.CollisionFiltered(head, finger))
+        actuator = plant.get_joint_actuator(plant.GetJointActuatorIndices(model)[0])
+        self.assertEqual(actuator.default_rotor_inertia(), 0.5)
+
+    def test_elements_follow_their_links1(self):
+        """A frame on a detached link moves with it; each model keeps its own filter-group members."""
+        profile = JointProfile(
+            name="right",
+            active_joints=("right_joint1",),
+            detached_links=("right_gripper_base",),
+        )
+        models = self.write(profile)
+        body = ET.parse(models.body_urdf).getroot()
+        gripper = ET.parse(models.detached_urdfs["right_gripper_base"]).getroot()
+        self.assertIsNone(body.find("frame"))
+        self.assertEqual(gripper.find("frame").get("name"), "tool")
+
+        group = "{http://drake.mit.edu}collision_filter_group"
+        member = "{http://drake.mit.edu}member"
+        self.assertEqual(
+            {m.get("link") for m in body.find(group).iter(member)}, {"torso", "head"}
+        )
+        self.assertEqual(
+            {m.get("link") for m in gripper.find(group).iter(member)},
+            {"right_finger", "right_finger_tip"},
+        )
+        # Both still load (the frame finds its link)
+        for urdf in (models.body_urdf, models.detached_urdfs["right_gripper_base"]):
+            load(urdf)
+
+    def test_texture_paths1(self):
+        """Relative texture paths are made absolute too."""
+        root = ET.parse(self.source).getroot()
+        material = root.find("material")
+        ET.SubElement(material, "texture", {"filename": "meshes/grey.png"})
+        textured = self.folder / "textured.urdf"
+        ET.ElementTree(root).write(textured)
+        models = write_profile_urdfs(
+            textured, JointProfile(name="none", active_joints=()), self.output
+        )
+        texture = ET.parse(models.body_urdf).getroot().find(".//texture")
+        self.assertEqual(
+            texture.get("filename"),
+            "file://" + (self.folder / "meshes/grey.png").resolve().as_posix(),
+        )
 
     def test_bad_profiles1(self):
         """Profiles that do not fit the model are refused with a message that names the problem."""
@@ -393,9 +487,16 @@ class JointProfileTest(unittest.TestCase):
                     self.write(profile)
 
     def test_profile_checks_itself1(self):
-        """A bad name, one string for a list, a joint listed twice, or one both active and held, is refused."""
+        """A bad name, one string for a list, a joint listed twice, a non-finite position, or a joint both active and held, is refused."""
+        for name in ("right arm", "a\n", ""):
+            with self.assertRaises(ValueError):
+                JointProfile(name=name, active_joints=())
         with self.assertRaises(ValueError):
-            JointProfile(name="right arm", active_joints=())
+            JointProfile(
+                name="n",
+                active_joints=(),
+                nominal_positions={"neck_joint": float("nan")},
+            )
         with self.assertRaises(TypeError):
             JointProfile(name="a", active_joints="left_joint1")
         with self.assertRaises(ValueError):
@@ -420,6 +521,10 @@ class JointProfileTest(unittest.TestCase):
             nominal_positions={"neck_joint": 1.0},
         )
         self.assertEqual({profile: 1}[same], 1)
+
+        # It survives pickling and copying
+        self.assertEqual(pickle.loads(pickle.dumps(profile)), profile)
+        self.assertEqual(copy.deepcopy(profile), profile)
 
 
 if __name__ == "__main__":
