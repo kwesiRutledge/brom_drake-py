@@ -16,6 +16,10 @@ from brom_drake.productions.types.motion_planning.offline import (
 from brom_drake.productions.types.pick_and_place import (
     MotionPlanningAndGraspingProduction,
 )
+from brom_drake.productions.types.tracking import (
+    PathReference,
+    WristPathTrackingProduction,
+)
 
 __all__ = [
     "ArmSwappableMixin",
@@ -25,9 +29,11 @@ __all__ = [
     "KinematicMotionPlanningProduction",
     "MotionPlanningAndGraspingProduction",
     "OfflineDynamicMotionPlanningProduction",
+    "PathReference",
     "PoseParam",
     "Scenario",
     "ScenarioError",
     "VectorParam",
+    "WristPathTrackingProduction",
     "param",
 ]

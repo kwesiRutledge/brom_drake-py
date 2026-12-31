@@ -9,6 +9,7 @@ circle with the default and ideal trackers.
 """
 
 import importlib.util
+import re
 import unittest
 from unittest import mock
 
@@ -192,6 +193,21 @@ class CircleDefaultsTest(unittest.TestCase):
         ):
             CircleCalibration1(circle_period=5.0, **near_a_singularity)
         CircleCalibration1(circle_period=20.0, **near_a_singularity)  # slow enough
+
+    def test_speed_advice_is_enough(self):
+        """Test that the lap time in the message is accepted, and not much too long."""
+        circle = dict(
+            arm="ufactory_uf850",
+            meshcat_port_number=None,
+            circle_center=[0.2, -0.15, 0.6],
+            circle_radius=0.15,
+        )
+        with self.assertRaises(ValueError) as caught:
+            CircleCalibration1(circle_period=5.0, **circle)
+        advised = float(re.search(r"at least ([\d.]+) s", str(caught.exception))[1])
+        CircleCalibration1(circle_period=advised, **circle)
+        with self.assertRaises(ValueError):
+            CircleCalibration1(circle_period=0.95 * advised, **circle)
 
     def test_path_past_a_joint_limit(self):
         """Test a circle whose spline swings 0.0075 rad past a joint's limit."""
@@ -389,6 +405,49 @@ class CircleCalibration1Test(unittest.TestCase):
         info = get_production_info("CircleCalibration1")
         self.assertEqual(info.role_names, ["JointTrajectoryTracker"])
         self.assertEqual(info.task.value, "trajectory_tracking")
+
+
+class ReleasedNamesTest(unittest.TestCase):
+    """The public names of brom_drake 1.3.5 that have moved since."""
+
+    def test_names_in_the_module(self):
+        """Test the names that can still be imported from circle_calibration1."""
+        from brom_drake.productions.tracking import circle_calibration1 as module
+        from brom_drake.productions.types.tracking import wrist_path_tracking as moved
+
+        for name in [
+            "SETTLING_TOLERANCE",
+            "TABLE_COLOR",
+            "TABLE_SIZE",
+            "WristErrorMonitor",
+        ]:
+            self.assertIs(getattr(module, name), getattr(moved, name))
+        self.assertIn("Circle: Peak Wrist Error", module.CIRCLE_METRIC_DEFINITIONS)
+
+    def test_names_on_the_production(self):
+        """Test the attributes, and that overridden methods are still called."""
+        calls = []
+
+        class Traced(CircleCalibration1):
+            def check_circle_is_clear(self):  # 1.3.5 called it with no arguments
+                calls.append("clear")
+                super().check_circle_is_clear()
+
+            def add_table_and_circle_marks(self):
+                calls.append("marks")
+                super().add_table_and_circle_marks()
+
+        production = Traced(meshcat_port_number=None)
+        self.assertEqual(calls, ["marks", "clear"])
+        reference = production.reference
+        np.testing.assert_allclose(
+            production.circle_start, production.joints_over_angle.value(0.0).ravel()
+        )
+        self.assertIs(reference.q_of_angle, production.joints_over_angle)
+        _, v, _ = reference.evaluate(production.circle.duration / 2)
+        rate = reference.dq_of_angle.value(np.pi).ravel()
+        np.testing.assert_allclose(v, rate * production.circle.angular_speed, atol=1e-9)
+        self.assertEqual(reference.ddq_of_angle.rows(), 6)
 
 
 if __name__ == "__main__":
