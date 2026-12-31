@@ -175,7 +175,7 @@ class ProductionInfo:
     status: ProductionStatus
         How far along the production is, by default experimental.
 
-        .. versionchanged:: 1.3.6
+        .. versionchanged:: 1.3.7
             The default was stable. An entry registered by another package without a
             status is now experimental.
 
@@ -265,7 +265,7 @@ class ProductionInfo:
         or, for a production whose arms are not in ``ArmChoice``, the choices of
         its scenario's ``arm`` field.
 
-        .. versionadded:: 1.3.6
+        .. versionadded:: 1.3.7
         """
         if self.arms or self.scenario_class is None:
             return [arm.value for arm in self.arms]
@@ -764,7 +764,7 @@ def arm_names() -> List[str]:
 
     The IDs of every arm that some production in the catalog can be built with.
 
-    .. versionadded:: 1.3.6
+    .. versionadded:: 1.3.7
     """
     names = [arm.value for arm in ArmChoice]
     for info in all_productions():
