@@ -10,6 +10,7 @@ import unittest
 # Internal imports
 from brom_drake.robots.gripper_type import GripperType
 from brom_drake.stations.classical import (
+    PEDESTAL_ARMS,
     ARM_SPECS,
     ArmChoice,
     ArmSpec,
@@ -102,6 +103,40 @@ class TestArmChoice(unittest.TestCase):
         with self.assertRaises(ValueError):
             ArmSpec(station_cls=UR10eStation, num_dofs=1, lower_limits=(0.0,))
 
+        with self.assertRaisesRegex(ValueError, "leave joint_limits out"):
+            ArmSpec(
+                station_cls=UR10eStation,
+                num_dofs=1,
+                joint_limits=(2.0,),
+                lower_limits=(-1.0,),
+                upper_limits=(1.0,),
+            )
+        with self.assertRaisesRegex(ValueError, "cannot be negative"):
+            ArmSpec(station_cls=UR10eStation, num_dofs=1, joint_limits=(-1.0,))
+        with self.assertRaisesRegex(ValueError, "default_gripper_type"):
+            ArmSpec(
+                station_cls=UR10eStation,
+                num_dofs=1,
+                joint_limits=(1.0,),
+                default_gripper_type=GripperType.Unitree_Dex1_1,
+            )
+        with self.assertRaisesRegex(ValueError, "mount"):
+            ArmSpec(
+                station_cls=UR10eStation,
+                num_dofs=1,
+                joint_limits=(1.0,),
+                mount="ceiling",
+            )
+        # Lists become tuples, so specs stay hashable
+        spec = ArmSpec(
+            station_cls=UR10eStation,
+            num_dofs=2,
+            lower_limits=[-1.0, -2.0],
+            upper_limits=[1.0, 0.5],
+        )
+        self.assertEqual(spec.lower_limits, (-1.0, -2.0))
+        self.assertEqual(spec.joint_limits, (1.0, 2.0))
+
         with self.assertRaisesRegex(ValueError, "cannot carry"):
             make_station(
                 ArmChoice.kUnitreeG1RightArm,
@@ -114,6 +149,16 @@ class TestArmChoice(unittest.TestCase):
                 meshcat_port_number=None,
                 gripper_type=GripperType.Unitree_Dex1_1,
             )
+
+    def test_pedestal_arms1(self):
+        """
+        This test verifies that PEDESTAL_ARMS is every arm but the humanoid,
+        from the specs' mount field.
+        """
+        self.assertEqual(
+            set(PEDESTAL_ARMS), set(ArmChoice) - {ArmChoice.kUnitreeG1RightArm}
+        )
+        self.assertEqual(ARM_SPECS[ArmChoice.kUnitreeG1RightArm].mount, "standing")
 
     def test_make_station_picks_kinova_variant1(self):
         """

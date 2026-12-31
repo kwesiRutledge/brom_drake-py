@@ -72,11 +72,13 @@ start configuration and the gripper open.
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Set, Tuple, Union
+from types import MappingProxyType
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple, Union
 
 import numpy as np
 from pydrake.all import (
     AbstractValue,
+    BodyIndex,
     Box,
     ConstantValueSource,
     ConstantVectorSource,
@@ -311,8 +313,10 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
 
     #: The orientation of each object at the start, by model URL, for objects
     #: that should not rest in their model's own orientation (see
-    #: ``default_object_pose()``)
-    object_orientations: Dict[str, RotationMatrix] = DEFAULT_OBJECT_ORIENTATIONS
+    #: ``default_object_pose()``). A read-only view: a subclass replaces it.
+    object_orientations: Mapping[str, RotationMatrix] = MappingProxyType(
+        DEFAULT_OBJECT_ORIENTATIONS
+    )
 
     #: The arms the production can be built with: those that mount on its
     #: pedestal (not the humanoid)
@@ -1661,11 +1665,12 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         station = self.station
         plant: MultibodyPlant = self.plant
         script: WarehouseLogistics1Script = self.script
-        pads = GRIPPER_FINGER_PADS[self.gripper_type]
-        # The conditions watch the body that the gripper's base frame is on
-        gripper_base_frame = plant.GetFrameByName(pads.base_link, station.gripper)
-        X_BodyGripper = gripper_base_frame.GetFixedPoseInBodyFrame()
-        X_GripperObject_grasp = self.grasp_plan.X_ObjectGripper_grasp.inverse()
+        gripper_body_index, X_GripperBodyObject_grasp = held_object_pose_in_body(
+            plant,
+            station.gripper,
+            self.gripper_type,
+            self.grasp_plan.X_ObjectGripper_grasp.inverse(),
+        )
 
         self.script_fsm = builder.AddSystem(script.to_networkx_fsm())
         self.script_fsm.set_name("pick_and_place_script")
@@ -1681,8 +1686,8 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
                     "retreat": self.placement_plan.q_retreat,
                 },
                 object_body_index=self.object_body.index(),
-                gripper_base_body_index=gripper_base_frame.body().index(),
-                X_GripperObject_grasp=X_BodyGripper @ X_GripperObject_grasp,
+                gripper_base_body_index=gripper_body_index,
+                X_GripperObject_grasp=X_GripperBodyObject_grasp,
                 n_gripper_positions=plant.num_positions(station.gripper),
                 joint_tolerance=script.joint_tolerance,
                 rest_speed=script.rest_speed,
@@ -1985,6 +1990,33 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             model_instance=self.robot_model_index,
         )
         return BaseProduction._record_metadata(self)
+
+
+def held_object_pose_in_body(
+    plant: MultibodyPlant,
+    gripper: ModelInstanceIndex,
+    gripper_type: GripperType,
+    X_GripperObject: RigidTransform,
+) -> Tuple[BodyIndex, RigidTransform]:
+    """
+    *Description*
+
+    The body that the gripper's base frame (``GRIPPER_FINGER_PADS[...].base_link``)
+    is on, and a held object's pose in that body, from its pose in the base
+    frame. ``PickAndPlaceConditions`` watches bodies, and the Dex1-1's base
+    frame is not a body's own frame (the Robotiq 2F-85's is, so the pose is
+    unchanged).
+
+    *Returns*
+
+    body_index: BodyIndex
+        The base frame's body.
+
+    X_BodyObject: RigidTransform
+        The object's pose in that body.
+    """
+    frame = plant.GetFrameByName(GRIPPER_FINGER_PADS[gripper_type].base_link, gripper)
+    return frame.body().index(), frame.GetFixedPoseInBodyFrame() @ X_GripperObject
 
 
 @dataclass

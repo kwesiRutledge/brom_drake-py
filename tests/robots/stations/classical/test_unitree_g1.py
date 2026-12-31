@@ -7,7 +7,9 @@ and closing the gripper, reaching three top-down poses above a table, and the
 Dex1-1's GripperController and finger-pad geometry.
 """
 
+import struct
 import unittest
+from pathlib import Path
 
 import numpy as np
 from pydrake.all import (
@@ -28,7 +30,11 @@ from brom_drake.robots.gripper_geometry import (
     calc_grasp_point_in_world,
 )
 from brom_drake.robots.gripper_type import GripperType
+from brom_drake.productions.pick_and_place.warehouse_logistics1 import (
+    held_object_pose_in_body,
+)
 from brom_drake.robots.humanoids import (
+    G1_DEX1_URDF_PATH,
     G1_RIGHT_ARM,
     G1_RIGHT_ARM_WAIST,
     G1_STANDING_PELVIS_HEIGHT,
@@ -43,6 +49,31 @@ from brom_drake.stations.classical.unitree_g1 import (
     X_DEX1_BASE_GRASP_FRAME,
     g1_right_gripper_attachment,
 )
+
+#: The bundled G1 model's meshes
+MESH_DIR = Path(G1_DEX1_URDF_PATH).parent / "meshes"
+
+
+def read_stl_triangles(path: Path) -> np.ndarray:
+    """The triangles (n x 3 x 3) of a binary STL file."""
+    data = path.read_bytes()
+    count = struct.unpack("<I", data[80:84])[0]
+    records = np.frombuffer(
+        data[84 : 84 + 50 * count],
+        dtype=np.dtype([("normal", "<3f4"), ("vertices", "<9f4"), ("attr", "<u2")]),
+    )
+    return records["vertices"].reshape(-1, 3, 3).astype(float)
+
+
+def mesh_slice(triangles: np.ndarray, x: float) -> np.ndarray:
+    """The points where the mesh's edges cross the plane at ``x``."""
+    points = []
+    for triangle in triangles:
+        for a, b in zip(triangle, np.roll(triangle, -1, axis=0)):
+            if (a[0] - x) * (b[0] - x) < 0:
+                points.append(a + (x - a[0]) / (b[0] - a[0]) * (b - a))
+    return np.array(points)
+
 
 #: The right arm reaching forward over a table (shoulder pitched, elbow bent)
 Q_HOLD = np.array([-0.6, -0.2, 0.3, 0.6, 0.1, -0.3, 0.2])
@@ -405,8 +436,11 @@ class UnitreeG1RightArmStationOptionsTest(unittest.TestCase):
         )
 
     def test_finger_contact_spheres(self):
-        """Test that each finger gets six contact spheres flush with its inner
-        face, and that they can be left out."""
+        """Test that each finger gets seven contact spheres with friction 1, each
+        reaching the plane of the finger's innermost point (0.02294 m from the
+        centre line), at most 0.5 mm proud of the face where the collision mesh
+        slants away, and inside the face's width, and that they can be left
+        out."""
 
         def contact_spheres(station):
             plant = station.plant
@@ -417,26 +451,71 @@ class UnitreeG1RightArmStationOptionsTest(unittest.TestCase):
             ].pad_bodies:
                 finger = plant.GetBodyByName(finger_name, station.gripper)
                 found[finger_name] = [
-                    inspector.GetPoseInFrame(geometry).translation()
+                    (
+                        inspector.GetPoseInFrame(geometry).translation(),
+                        inspector.GetShape(geometry).radius(),
+                        inspector.GetProximityProperties(geometry).GetProperty(
+                            "material", "coulomb_friction"
+                        ),
+                    )
                     for geometry in plant.GetCollisionGeometriesForBody(finger)
                     if "contact_sphere" in inspector.GetName(geometry)
                 ]
             return found
 
+        triangles = {
+            side: read_stl_triangles(MESH_DIR / f"dex1_col_{index}.stl")
+            for side, index in [(-1.0, 1), (1.0, 2)]
+        }
         station = UnitreeG1RightArmStation(meshcat_port_number=None)
-        for (finger_name, centers), side in zip(
+        for (finger_name, spheres), side in zip(
             contact_spheres(station).items(), (-1.0, 1.0)
         ):
-            self.assertEqual(len(centers), 6, finger_name)
-            for center in centers:
-                # Its surface reaches the inner face (0.02294 m from the centre line)
-                self.assertAlmostEqual(side * center[1] - 0.003, 0.02294, places=12)
+            self.assertEqual(len(spheres), 7, finger_name)
+            for center, radius, friction in spheres:
+                self.assertEqual(friction.static_friction(), 1.0)
+                self.assertEqual(friction.dynamic_friction(), 1.0)
+                # The mesh's cross-section at the sphere's x, near its z
+                points = mesh_slice(triangles[side], center[0])
+                face_y = np.min(np.abs(points[:, 1]))
+                innermost = abs(center[1]) - radius
+                self.assertAlmostEqual(innermost, 0.02294, places=12)
+                self.assertLessEqual(face_y - innermost, 5e-4)
+                self.assertGreaterEqual(face_y - innermost, -1e-6)
+                on_face = points[np.abs(points[:, 1]) < face_y + 5e-4]
+                self.assertGreaterEqual(center[2] - radius, on_face[:, 2].min())
+                self.assertLessEqual(center[2] + radius, on_face[:, 2].max())
 
         station = UnitreeG1RightArmStation(
             meshcat_port_number=None, finger_contact_spheres=False
         )
-        for centers in contact_spheres(station).values():
-            self.assertEqual(centers, [])
+        for spheres in contact_spheres(station).values():
+            self.assertEqual(spheres, [])
+
+    def test_held_object_pose_in_the_gripper_body(self):
+        """Test that held_object_pose_in_body() gives the gripper base link and
+        the object's pose in it, from its pose in the grasp frame."""
+        station = UnitreeG1RightArmStation(meshcat_port_number=None)
+        station.Finalize()
+        plant = station.plant
+        context = plant.CreateDefaultContext()
+        plant.SetPositions(context, station.arm, Q_HOLD)
+        X_GraspObject = RigidTransform(
+            RotationMatrix.MakeZRotation(0.3), [0.01, -0.02, 0.12]
+        )
+        body_index, X_BodyObject = held_object_pose_in_body(
+            plant, station.gripper, GripperType.Unitree_Dex1_1, X_GraspObject
+        )
+        body = plant.get_body(body_index)
+        self.assertEqual(body.name(), "right_dex1_base_link")
+        X_WGrasp = plant.GetFrameByName(
+            "right_dex1_grasp_frame", station.gripper
+        ).CalcPoseInWorld(context)
+        self.assertTrue(
+            (plant.EvalBodyPoseInWorld(context, body) @ X_BodyObject).IsNearlyEqualTo(
+                X_WGrasp @ X_GraspObject, 1e-12
+            )
+        )
 
     def test_without_a_gripper(self):
         """Test that the station can leave the gripper off."""

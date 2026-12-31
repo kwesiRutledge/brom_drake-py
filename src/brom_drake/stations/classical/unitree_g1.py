@@ -58,11 +58,29 @@ G1_RIGHT_GRASP_FRAME = GRIPPER_FINGER_PADS[GripperType.Unitree_Dex1_1].base_link
 #: The pose of ``G1_RIGHT_GRASP_FRAME`` in the gripper's base link
 X_DEX1_BASE_GRASP_FRAME = RigidTransform(RotationMatrix.MakeYRotation(np.pi / 2))
 
-#: Where the station adds small contact spheres on each finger's inner face:
-#: positions along the base link's x-axis (the fingers' length) and z-axis
-#: (across the fingers), in meters, and the spheres' radius
-DEX1_PAD_SPHERE_XS = (0.090, 0.115, 0.140)
-DEX1_PAD_SPHERE_ZS = (-0.008, 0.008)
+#: Where the station puts small contact spheres on each finger's inner face, in
+#: the gripper's base link at q = 0, in meters: (x, z), where x is along the
+#: fingers and z across them. The face runs from x = 0.095 m to the fingertip
+#: at 0.140 m and narrows from about +/-13 mm (up to x = 0.115 m) to +/-2.5 mm at
+#: the tip; each sphere sits inside it (read from the finger's collision mesh,
+#: dex1_col_1.stl). The spheres reach the face's innermost offset
+#: (``DEX1_FINGER_FACE_OFFSET``, at the tip), so they lie in one plane: the face
+#: itself slants away from the centre line by 0.4 mm toward the palm, and spheres
+#: that followed it would leave only the one nearest the tip touching.
+DEX1_PAD_SPHERES = (
+    # Down the middle of the face, where a round object along the fingers
+    # (such as an upright can, grasped from above) touches it
+    (0.097, 0.0),
+    (0.115, 0.0),
+    (0.133, 0.0),
+    # Toward its edges, for flat objects
+    (0.097, -0.008),
+    (0.097, 0.008),
+    (0.115, -0.008),
+    (0.115, 0.008),
+)
+
+#: The contact spheres' radius (m)
 DEX1_PAD_SPHERE_RADIUS = 0.003
 
 #: The friction of the contact spheres
@@ -139,8 +157,8 @@ class UnitreeG1RightArmStation(ClassicalArmStation):
     right wrist where the full model attaches it, so the gripper controller
     drives its two fingers.
 
-    Each finger also gets six small contact spheres on its inner face
-    (``DEX1_PAD_SPHERE_XS`` by ``DEX1_PAD_SPHERE_ZS``), flush with it. The
+    Each finger also gets seven small contact spheres on its inner face
+    (``DEX1_PAD_SPHERES``), in one plane with its innermost point. The
     finger's own collision geometry is a convex mesh, which touches a round
     object at a single point, so two fingers would hold it on one axis that it
     could turn about (a can swings out of the grip as it is lifted). The
@@ -391,14 +409,13 @@ class UnitreeG1RightArmStation(ClassicalArmStation):
         pads = GRIPPER_FINGER_PADS[GripperType.Unitree_Dex1_1]
         for finger_name, side in zip(pads.pad_bodies, (-1.0, 1.0)):
             finger = self.plant.GetBodyByName(finger_name, self.gripper)
-            # Inside the finger, so the sphere's surface reaches the face
+            # Inside the finger, so each sphere's surface reaches the face
             y = side * (DEX1_FINGER_FACE_OFFSET + DEX1_PAD_SPHERE_RADIUS)
-            for ii, x in enumerate(DEX1_PAD_SPHERE_XS):
-                for jj, z in enumerate(DEX1_PAD_SPHERE_ZS):
-                    self.plant.RegisterCollisionGeometry(
-                        finger,
-                        RigidTransform([x, y, z]),
-                        Sphere(DEX1_PAD_SPHERE_RADIUS),
-                        f"{finger_name}_contact_sphere_{ii}_{jj}",
-                        DEX1_PAD_FRICTION,
-                    )
+            for ii, (x, z) in enumerate(DEX1_PAD_SPHERES):
+                self.plant.RegisterCollisionGeometry(
+                    finger,
+                    RigidTransform([x, y, z]),
+                    Sphere(DEX1_PAD_SPHERE_RADIUS),
+                    f"{finger_name}_contact_sphere_{ii}",
+                    DEX1_PAD_FRICTION,
+                )

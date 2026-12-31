@@ -378,13 +378,16 @@ def _seeds_toward(
             q[0] += 2.0 * np.pi
         return q
 
-    return (
-        _wrist_turned_seeds(production, turned(grasp_plan.q_lift, turn))
-        + _wrist_turned_seeds(
-            production, turned(production.start_configuration, turn_from_start)
-        )
-        + [np.array(grasp_plan.q_lift, dtype=float)]
-    )
+    seeds = []
+    for q in (
+        turned(grasp_plan.q_lift, turn),
+        turned(production.start_configuration, turn_from_start),
+    ):
+        # An arm whose first joint turns less than a full turn (the G1's
+        # shoulder) can be left outside its limits; skip that seed
+        if lower <= q[0] <= upper:
+            seeds += _wrist_turned_seeds(production, q)
+    return seeds + [np.array(grasp_plan.q_lift, dtype=float)]
 
 
 def _no_place_pose_message(

@@ -35,8 +35,7 @@ class GripperFingerPads:
         wrist or puppet attaches to). For the Dex1-1, whose base link points
         out of the gripper along x, it is a frame on the base link that
         ``UnitreeG1RightArmStation`` adds, so look it up as a frame
-        (``GetFrameByName``), not as a body. ``WarehouseLogistics1`` still
-        looks it up as a body, so it does not support the Dex1-1 yet.
+        (``GetFrameByName``), not as a body.
 
     pad_bodies: Tuple[str, str]
         The names of the two finger pad bodies.

@@ -18,7 +18,6 @@ from brom_drake.productions.pick_and_place.warehouse_logistics1 import SUGAR_BOX
 from brom_drake.productions.scenario_presets import ARM_CHOICE_IDS
 from brom_drake.productions.types.base.scenario import ScenarioError
 from brom_drake.stations.classical import ArmChoice
-from brom_drake.stations.classical import PEDESTAL_ARMS
 from brom_drake.utils.pick_and_place.placement_region import PlacementRegion
 
 Scenario = WarehouseLogistics1.Scenario
@@ -61,13 +60,17 @@ class WarehouseLogistics1ScenarioFieldsTest(unittest.TestCase):
 
     def test_arm_choices_match_arm_choice1(self):
         """
-        The arm field's IDs are ArmChoice's values, and each ArmChoice equals
-        its value, so the field's default ("ur10e") is the constructor's.
+        The arm field's IDs are the values of the arms the production
+        supports, and each of those equals its value, so the field's default
+        ("ur10e") is the constructor's.
         """
-        self.assertEqual(set(ARM_CHOICE_IDS), {arm.value for arm in PEDESTAL_ARMS})
+        self.assertEqual(
+            set(ARM_CHOICE_IDS),
+            {arm.value for arm in WarehouseLogistics1.supported_arms},
+        )
         arm_field = next(f for f in Scenario.schema()["fields"] if f["name"] == "arm")
         self.assertEqual(arm_field["choices"], sorted(ARM_CHOICE_IDS))
-        for arm in PEDESTAL_ARMS:
+        for arm in WarehouseLogistics1.supported_arms:
             self.assertEqual(arm, arm.value)
         self.assertEqual(arm_field["default"], ArmChoice.kUR10e)
 

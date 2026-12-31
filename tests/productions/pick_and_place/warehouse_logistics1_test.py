@@ -21,7 +21,6 @@ from brom_drake.productions.pick_and_place.warehouse_logistics1 import SUGAR_BOX
 from brom_drake.productions.all import WarehouseLogistics1
 from brom_drake.productions.ids import ProductionID
 from brom_drake.stations.classical import ARM_SPECS, ArmChoice
-from brom_drake.stations.classical import PEDESTAL_ARMS
 
 SETTLE_TIME = 0.5  # s
 SETTLED_SPEED = 0.01  # m/s
@@ -40,7 +39,7 @@ class WarehouseLogistics1SceneTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.runs = {}
-        for arm in PEDESTAL_ARMS:
+        for arm in WarehouseLogistics1.supported_arms:
             production = WarehouseLogistics1(
                 path_to_object=SUGAR_BOX_URL, arm=arm, meshcat_port_number=None
             )

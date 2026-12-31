@@ -604,7 +604,7 @@ for _info in (
             "(easy_cast_and_build)."
         ),
         arms=(ArmChoice.kUR10e,) + _KINOVA_GEN3,
-        hardware="Any arm in ArmChoice, on the same pedestal.",
+        hardware="Any pedestal arm in ArmChoice (PEDESTAL_ARMS), on the same pedestal.",
         status=ProductionStatus.kExperimental,
         starter="warehouse_logistics1.py",
         notes=(

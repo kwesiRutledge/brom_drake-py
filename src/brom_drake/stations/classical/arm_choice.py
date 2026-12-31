@@ -103,6 +103,15 @@ class ArmSpec:
     gripper_types: Tuple[GripperType, ...]
         The grippers the arm can carry (``NoGripper`` included), by default
         ``NoGripper`` and the Robotiq 2F-85.
+
+    mount: str
+        How the arm's base is held: ``"pedestal"`` (welded to a pedestal, a
+        table or the floor, the default) or ``"standing"`` (a humanoid's pelvis,
+        held at standing height). See ``PEDESTAL_ARMS``.
+
+    The limits are worked out when the spec is made, so
+    ``dataclasses.replace()`` cannot change them (it passes the worked-out
+    values back): make a new ``ArmSpec`` instead.
     """
 
     station_cls: Type[ClassicalArmStation]
@@ -117,8 +126,15 @@ class ArmSpec:
         GripperType.NoGripper,
         GripperType.Robotiq_2f_85,
     )
+    mount: str = "pedestal"
 
     def __post_init__(self):
+        for name in ("joint_limits", "lower_limits", "upper_limits", "gripper_types"):
+            object.__setattr__(self, name, tuple(getattr(self, name)))
+        if self.mount not in ("pedestal", "standing"):
+            raise ValueError(
+                f'mount must be "pedestal" or "standing"; received {self.mount!r}.'
+            )
         if bool(self.lower_limits) != bool(self.upper_limits):
             raise ValueError("Give both lower_limits and upper_limits, or neither.")
         if self.lower_limits:
@@ -144,6 +160,8 @@ class ArmSpec:
                 f"An ArmSpec with {self.num_dofs} joints needs {self.num_dofs} "
                 f"joint limits; got {len(self.joint_limits)}."
             )
+        elif any(limit < 0 for limit in self.joint_limits):
+            raise ValueError("Symmetric joint limits cannot be negative.")
         else:
             object.__setattr__(
                 self, "lower_limits", tuple(-limit for limit in self.joint_limits)
@@ -207,6 +225,7 @@ ARM_SPECS: Dict[ArmChoice, ArmSpec] = {
         reach_m=0.85,
         default_gripper_type=GripperType.Unitree_Dex1_1,
         gripper_types=(GripperType.NoGripper, GripperType.Unitree_Dex1_1),
+        mount="standing",
     ),
 }
 
@@ -214,10 +233,8 @@ ARM_SPECS: Dict[ArmChoice, ArmSpec] = {
 #: The arms whose base mounts on a pedestal or a table (every arm but the
 #: humanoid's, whose pelvis stands at standing height instead). Productions
 #: built around a pedestal, such as WarehouseLogistics1, offer these.
-PEDESTAL_ARMS: Tuple[ArmChoice, ...] = (
-    ArmChoice.kUR10e,
-    ArmChoice.kKinovaGen3_7dof,
-    ArmChoice.kKinovaGen3_6dof,
+PEDESTAL_ARMS: Tuple[ArmChoice, ...] = tuple(
+    arm for arm, spec in ARM_SPECS.items() if spec.mount == "pedestal"
 )
 
 

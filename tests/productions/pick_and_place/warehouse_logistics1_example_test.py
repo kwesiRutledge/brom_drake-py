@@ -1,7 +1,8 @@
 """
 Description
 -----------
-The WarehouseLogistics1 suggested_use1 example: it offers every ArmChoice,
+The WarehouseLogistics1 suggested_use1 example: it offers every arm the
+production supports (not the humanoid),
 and one arm's run places the box and saves the result in the production's
 metadata file.
 """
@@ -13,8 +14,8 @@ import unittest
 from pathlib import Path
 
 # Internal Imports
+from brom_drake.productions.pick_and_place import WarehouseLogistics1
 from brom_drake.stations.classical import ArmChoice
-from brom_drake.stations.classical import PEDESTAL_ARMS
 
 EXAMPLE_PATH = (
     Path(__file__).resolve().parents[3]
@@ -41,15 +42,18 @@ example = load_example()
 
 class WarehouseLogistics1ExampleTest(unittest.TestCase):
     def test_every_arm_is_a_choice1(self):
-        """--arm accepts each ArmChoice value and rejects anything else."""
-        for arm in PEDESTAL_ARMS:
+        """--arm accepts each arm the production supports and rejects anything
+        else, the humanoid included."""
+        for arm in WarehouseLogistics1.supported_arms:
             with self.subTest(arm=arm):
                 with self.assertRaises(SystemExit):
                     # --help exits after parsing --arm
                     example.main(["--arm", arm.value, "--help"])
-        with self.assertRaises(SystemExit) as raised:
-            example.main(["--arm", "not_an_arm"])
-        self.assertEqual(raised.exception.code, 2)
+        for arm in ["not_an_arm", ArmChoice.kUnitreeG1RightArm.value]:
+            with self.subTest(arm=arm):
+                with self.assertRaises(SystemExit) as raised:
+                    example.main(["--arm", arm])
+                self.assertEqual(raised.exception.code, 2)
 
     def test_run_places_the_box1(self):
         """
