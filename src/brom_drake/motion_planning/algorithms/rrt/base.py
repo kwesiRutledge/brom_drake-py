@@ -17,6 +17,22 @@ from brom_drake.motion_planning.algorithms.motion_planner import MotionPlanner
 
 @dataclass
 class BaseRRTPlannerConfig:
+    """
+    Settings for :py:class:`BaseRRTPlanner`. Distances are Euclidean norms in
+    joint space.
+
+    :param random_seed: Seed given to NumPy's global random generator when the
+        planner is constructed (not at each call to ``plan``).
+    :param steering_step_size: Largest distance from an existing node to the new
+        node added from it.
+    :param prob_sample_goal: Probability that an iteration grows the tree towards
+        the goal instead of towards a random configuration.
+    :param max_iterations: Maximum number of iterations. An iteration whose new
+        configuration is in collision adds no node but still counts.
+    :param convergence_threshold: Planning succeeds when a newly added node is
+        closer than this to the goal.
+    """
+
     random_seed: int = 23
     steering_step_size: float = 0.05
     prob_sample_goal: float = 0.25
@@ -25,6 +41,37 @@ class BaseRRTPlannerConfig:
 
 
 class BaseRRTPlanner(MotionPlanner):
+    """
+    A single-tree RRT planner that grows a tree from the start configuration
+    towards the goal, one step per iteration.
+
+    Random configurations are drawn uniformly within the robot's joint limits,
+    During tree growth, only new nodes are collision-checked; the start
+    configuration and the motion between two nodes are not. After a goal is
+    found, every node is checked again before the planner returns.
+
+    The ``plan`` method can be given to a kinematic motion planning production,
+    which then supplies its own collision check:
+
+    .. code-block:: python
+
+        planner = BaseRRTPlanner(
+            production.arm,
+            production.plant,
+            production.scene_graph,
+        )
+        diagram, diagram_context = production.easy_cast_and_build(planner.plan)
+
+    To call ``plan`` yourself without a ``collision_check_fcn``, first set
+    ``planner.root_context`` to the context of the built diagram.
+
+    :param robot_model_idx: Model instance of the robot to plan for.
+    :param plant: Plant containing the robot. It must be finalized before
+        planning.
+    :param scene_graph: Scene graph used for collision checking.
+    :param config: Planner settings. Defaults to ``BaseRRTPlannerConfig()``.
+    """
+
     def __init__(
         self,
         robot_model_idx: ModelInstanceIndex,
@@ -73,10 +120,29 @@ class BaseRRTPlanner(MotionPlanner):
         q_start: np.ndarray,
         q_goal: np.ndarray,
         collision_check_fcn: Callable[[np.ndarray], bool] = None,
-    ) -> Tuple[nx.DiGraph, bool]:
+    ) -> Tuple[nx.DiGraph, int]:
         """
         Description:
             This function executes the RRT planning algorithm.
+
+        :param q_start: Start configuration, as a NumPy array with one value per
+            actuated joint of the robot.
+        :param q_goal: Goal configuration, in the same form as ``q_start``.
+        :param collision_check_fcn: Function that returns True when a
+            configuration is in collision. If None, ``check_collision_in_config``
+            is used: it treats geometries closer than ``collision_threshold``
+            (1 cm by default) as colliding, and leaves the robot in
+            ``root_context`` at the last configuration checked.
+        :return: A tuple ``(rrt, goal_node_index)``. ``rrt`` is a
+            ``networkx.DiGraph`` whose nodes store a configuration in ``"q"``,
+            with node 0 at the start and edges pointing from parent to child.
+            ``goal_node_index`` is the node that reached the goal, or -1 if
+            ``max_iterations`` ran out. Test for failure with
+            ``goal_node_index == -1``; -1 is truthy, so ``not goal_node_index``
+            does not detect it.
+        :raises ValueError: If ``q_start`` or ``q_goal`` has the wrong length, if
+            the plant is not finalized, or if the default collision check is used
+            before ``root_context`` is set.
         """
         # Input Processing
         q_start = q_start.flatten()
