@@ -13,6 +13,7 @@ import numpy as np
 from pydrake.all import (
     RigidTransform,
     RollPitchYaw,
+    RotationMatrix,
     Simulator,
 )
 
@@ -244,6 +245,21 @@ class WarehouseLogistics1ConstructionTest(unittest.TestCase):
             production.start_pose.IsNearlyEqualTo(
                 X_expected @ WarehouseLogistics1.X_PedestalHome, 1e-12
             )
+        )
+
+    def test_subclass_object_orientations1(self):
+        """
+        This test verifies that a subclass's object_orientations sets the
+        object's default orientation.
+        """
+        R_tilted = RotationMatrix.MakeXRotation(np.pi / 2.0)
+
+        class TiltedBox(WarehouseLogistics1):
+            object_orientations = {SUGAR_BOX_URL: R_tilted}
+
+        production = TiltedBox(path_to_object=SUGAR_BOX_URL, meshcat_port_number=None)
+        self.assertTrue(
+            production.X_WorldObject.rotation().IsNearlyEqualTo(R_tilted, 1e-12)
         )
 
     def test_default_object_pose1(self):

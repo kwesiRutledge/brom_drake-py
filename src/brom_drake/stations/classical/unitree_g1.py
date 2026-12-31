@@ -404,7 +404,9 @@ class UnitreeG1RightArmStation(ClassicalArmStation):
         *Description*
 
         Adds the contact spheres to each finger's inner face (collision
-        geometry only), flush with the face. See the class description.
+        geometry only), reaching the plane of the face's innermost point (up to
+        0.4 mm proud of the face where it slants away). See the class
+        description.
         """
         pads = GRIPPER_FINGER_PADS[GripperType.Unitree_Dex1_1]
         for finger_name, side in zip(pads.pad_bodies, (-1.0, 1.0)):

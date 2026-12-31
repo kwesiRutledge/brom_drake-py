@@ -15,6 +15,7 @@ from brom_drake.productions.types import (
     MotionPlanningAndGraspingProduction,
 )
 from brom_drake.robots.gripper_geometry import GRIPPER_FINGER_PADS
+from brom_drake.stations.classical.unitree_g1 import X_WORLD_PELVIS_STANDING
 from brom_drake.robots.gripper_type import GripperType
 from brom_drake.stations.classical import (
     ARM_SPECS,
@@ -76,6 +77,26 @@ class SetupArmTest(unittest.TestCase):
 
                 # The station is not finalized, so the production can add its scene
                 self.assertFalse(production.plant.is_finalized())
+
+    def test_setup_arm_default_mount_is_the_stations1(self):
+        """
+        This test verifies that, with no X_WorldBase, setup_arm leaves the
+        mount to the station: the world origin for a pedestal arm, the G1's
+        pelvis at standing height, and the production's X_WorldBase is the
+        station's.
+        """
+        production = ArmProduction(ArmChoice.kUnitreeG1RightArm)
+        self.assertTrue(
+            production.X_WorldBase.IsExactlyEqualTo(X_WORLD_PELVIS_STANDING)
+        )
+        self.assertTrue(
+            production.station.X_WorldBase.IsExactlyEqualTo(X_WORLD_PELVIS_STANDING)
+        )
+        # The kinematics copy stands there too: with the arm at zero, the hand
+        # is in front of the chest, above the pelvis (0.887 m up)
+        X_WorldHand = production.solve_forward_kinematics_problem_for_arm(np.zeros(7))
+        self.assertAlmostEqual(X_WorldHand.translation()[2], 0.887, delta=0.01)
+        self.assertTrue(ArmProduction(ArmChoice.kUR10e).X_WorldBase.IsExactlyIdentity())
 
     def test_setup_arm_accepts_a_string1(self):
         """
@@ -153,7 +174,7 @@ class KinematicsTest(unittest.TestCase):
         """
         for arm in ArmChoice:
             with self.subTest(arm=arm):
-                at_origin = ArmProduction(arm)
+                at_origin = ArmProduction(arm, X_WorldBase=RigidTransform())
                 mounted = ArmProduction(arm, X_WorldBase=X_WorldPedestal)
                 q = reference_configuration(arm)
                 X_origin = at_origin.solve_forward_kinematics_problem_for_arm(q)

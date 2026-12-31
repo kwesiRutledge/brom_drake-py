@@ -112,7 +112,9 @@ class ArmSwappableMixin:
 
         X_WorldBase: RigidTransform, optional
             The pose of the arm's base in the world frame (e.g., the top of a
-            pedestal). By default (None), the world origin.
+            pedestal). By default (None), the station's default: the world
+            origin, or for the Unitree G1 its pelvis at standing height above
+            it. ``self.X_WorldBase`` is then the station's pose.
 
         *Returns*
 
@@ -131,11 +133,12 @@ class ArmSwappableMixin:
         )
         self.time_step = time_step
         self.meshcat_port_number = meshcat_port_number
-        self.X_WorldBase = (
-            RigidTransform() if X_WorldBase is None else RigidTransform(X_WorldBase)
-        )
+        # None lets the station choose (the G1 stands on the world origin);
+        # afterwards, the station's pose is the production's
+        self.X_WorldBase = None if X_WorldBase is None else RigidTransform(X_WorldBase)
 
         self.station = self.make_station(meshcat_port_number=meshcat_port_number)
+        self.X_WorldBase = RigidTransform(self.station.X_WorldBase)
         self.arm = self.station.arm
         self.robot_model_idx_ = self.arm
         self.plant, self.scene_graph = self.station.plant, self.station.scene_graph

@@ -28,11 +28,9 @@ from brom_drake.control.grippers import GripperController, GripperTarget
 from brom_drake.robots.gripper_geometry import (
     GRIPPER_FINGER_PADS,
     calc_grasp_point_in_world,
-)
-from brom_drake.robots.gripper_type import GripperType
-from brom_drake.productions.pick_and_place.warehouse_logistics1 import (
     held_object_pose_in_body,
 )
+from brom_drake.robots.gripper_type import GripperType
 from brom_drake.robots.humanoids import (
     G1_DEX1_URDF_PATH,
     G1_RIGHT_ARM,
@@ -477,12 +475,14 @@ class UnitreeG1RightArmStationOptionsTest(unittest.TestCase):
                 self.assertEqual(friction.dynamic_friction(), 1.0)
                 # The mesh's cross-section at the sphere's x, near its z
                 points = mesh_slice(triangles[side], center[0])
-                face_y = np.min(np.abs(points[:, 1]))
-                innermost = abs(center[1]) - radius
+                # Distances from the centre line on this finger's side (a
+                # sphere on the other side would come out negative)
+                face_y = np.min(side * points[:, 1])
+                innermost = side * center[1] - radius
                 self.assertAlmostEqual(innermost, 0.02294, places=12)
                 self.assertLessEqual(face_y - innermost, 5e-4)
                 self.assertGreaterEqual(face_y - innermost, -1e-6)
-                on_face = points[np.abs(points[:, 1]) < face_y + 5e-4]
+                on_face = points[side * points[:, 1] < face_y + 5e-4]
                 self.assertGreaterEqual(center[2] - radius, on_face[:, 2].min())
                 self.assertLessEqual(center[2] + radius, on_face[:, 2].max())
 

@@ -350,7 +350,9 @@ def _seeds_toward(
     Seeds for the pre-place configuration: the lift configuration with its
     first (base) joint turned toward the target (and that seed with the wrist
     turned half a turn either way), the start configuration turned the same
-    way (with the same wrist turns), then the lift configuration itself.
+    way (with the same wrist turns), then the lift configuration itself. A
+    turned seed whose first joint ends up outside its limits is skipped (see
+    ``turned_first_joint()``).
     """
     X_BaseWorld = production.X_WorldBase.inverse()
     p_lift = X_BaseWorld.multiply(grasp_plan.X_WorldGripper_lift.translation())
@@ -369,25 +371,37 @@ def _seeds_toward(
     lower = production.arm_spec.lower_limits[0]
     upper = production.arm_spec.upper_limits[0]
 
-    def turned(q: np.ndarray, angle: float) -> np.ndarray:
-        q = np.array(q, dtype=float)
-        q[0] += (angle + np.pi) % (2.0 * np.pi) - np.pi
-        if q[0] > upper:
-            q[0] -= 2.0 * np.pi
-        elif q[0] < lower:
-            q[0] += 2.0 * np.pi
-        return q
-
     seeds = []
-    for q in (
-        turned(grasp_plan.q_lift, turn),
-        turned(production.start_configuration, turn_from_start),
+    for q, angle in (
+        (grasp_plan.q_lift, turn),
+        (production.start_configuration, turn_from_start),
     ):
-        # An arm whose first joint turns less than a full turn (the G1's
-        # shoulder) can be left outside its limits; skip that seed
-        if lower <= q[0] <= upper:
-            seeds += _wrist_turned_seeds(production, q)
+        q_turned = turned_first_joint(q, angle, lower, upper)
+        if q_turned is not None:
+            seeds += _wrist_turned_seeds(production, q_turned)
     return seeds + [np.array(grasp_plan.q_lift, dtype=float)]
+
+
+def turned_first_joint(
+    q: np.ndarray, angle: float, lower: float, upper: float
+) -> Optional[np.ndarray]:
+    """
+    *Description*
+
+    ``q`` with its first joint turned by ``angle`` (wrapped to [-pi, pi)), then
+    by a whole turn if that brings it back within ``[lower, upper]``. None if
+    it is still outside them, which can happen when the joint turns less than
+    a full turn (the Unitree G1's shoulder pitch): the seed is then skipped.
+    """
+    q = np.array(q, dtype=float)
+    q[0] += (angle + np.pi) % (2.0 * np.pi) - np.pi
+    if q[0] > upper:
+        q[0] -= 2.0 * np.pi
+    elif q[0] < lower:
+        q[0] += 2.0 * np.pi
+    if not lower <= q[0] <= upper:
+        return None
+    return q
 
 
 def _no_place_pose_message(

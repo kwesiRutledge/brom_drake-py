@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 import math
 from pydrake.all import RigidTransform
-from typing import Any, Dict, Optional, Tuple, Type, Union
+from typing import Any, Dict, Literal, Optional, Tuple, Type, Union
 
 # Local imports
 from brom_drake.robots.gripper_type import GripperType
@@ -126,7 +126,7 @@ class ArmSpec:
         GripperType.NoGripper,
         GripperType.Robotiq_2f_85,
     )
-    mount: str = "pedestal"
+    mount: Literal["pedestal", "standing"] = "pedestal"
 
     def __post_init__(self):
         for name in ("joint_limits", "lower_limits", "upper_limits", "gripper_types"):
@@ -278,7 +278,9 @@ def make_station(
     X_WorldBase: RigidTransform, optional
         The pose of the arm's base (``base_link``, or the G1's pelvis) in the
         world frame, e.g., the top of a pedestal. By default (None), the
-        station's default: the world origin (the G1 stands on it).
+        station's default: the world origin for the pedestal arms, and for the
+        Unitree G1 its pelvis at standing height above it
+        (``X_WORLD_PELVIS_STANDING``), so the G1 stands on the origin.
 
     use_built_in_arm_controller: bool, optional
         Whether the station controls the arm itself, by default True. When False,

@@ -127,7 +127,7 @@ class TestArmChoice(unittest.TestCase):
                 joint_limits=(1.0,),
                 mount="ceiling",
             )
-        # Lists become tuples, so specs stay hashable
+        # Lists become tuples, so a spec's limits cannot be changed afterwards
         spec = ArmSpec(
             station_cls=UR10eStation,
             num_dofs=2,
