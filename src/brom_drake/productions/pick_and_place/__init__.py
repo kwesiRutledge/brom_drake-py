@@ -25,6 +25,10 @@ from brom_drake.productions.pick_and_place.placement_to_arm import (
 from brom_drake.productions.pick_and_place.warehouse_logistics1 import (
     WarehouseLogistics1,
 )
+from brom_drake.productions.pick_and_place.humanoid_tabletop1 import (
+    HUMANOID_TABLETOP1_METRICS,
+    HumanoidTabletop1,
+)
 from brom_drake.productions.pick_and_place.warehouse_logistics1_script import (
     WarehouseLogistics1Script,
 )
@@ -33,6 +37,8 @@ __all__ = [
     "ChemLab3",
     "GraspPlan",
     "GraspPlanningProduction",
+    "HUMANOID_TABLETOP1_METRICS",
+    "HumanoidTabletop1",
     "MotionSpeeds",
     "PickAndPlaceMotionPlan",
     "PlacementPlan",

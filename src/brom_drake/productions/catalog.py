@@ -55,6 +55,9 @@ from brom_drake.productions.motion_planning.offline.kinematic.shelf import (
     ShelfPlanning1,
 )
 from brom_drake.productions.pick_and_place.chem_lab3 import ChemLab3
+from brom_drake.productions.pick_and_place.humanoid_tabletop1 import (
+    HumanoidTabletop1,
+)
 from brom_drake.productions.pick_and_place.warehouse_logistics1 import (
     WarehouseLogistics1,
 )
@@ -612,6 +615,31 @@ for _info in (
             "placement_success; tested with a top-down grasp of the sugar box. "
             "Scenario fields set the arm, pedestal, object and placement region, "
             "and are checked against each other (e.g., reach and joint count)."
+        ),
+    ),
+    ProductionInfo(
+        production_class=HumanoidTabletop1,
+        task=ProductionTask.kPickAndPlace,
+        summary=(
+            "A Unitree G1 humanoid standing at a table picks up a soup can with "
+            "its right hand and puts it down elsewhere on the table."
+        ),
+        user_provides=(
+            "A grasp selection algorithm and a motion planning algorithm "
+            "(easy_cast_and_build)."
+        ),
+        arms=(ArmChoice.kUnitreeG1RightArm,),
+        hardware=(
+            "Unitree G1 (29 joints) with Dex1-1 grippers: the pelvis is held in "
+            "place and only the right arm's 7 joints move."
+        ),
+        status=ProductionStatus.kExperimental,
+        starter="humanoid_tabletop1.py",
+        notes=(
+            "Plans and runs the whole task (grasp, carry, place) and reports "
+            "placement_success and metrics(); tested with a top-down grasp of the "
+            "YCB tomato soup can. The legs, waist and left arm are locked by a "
+            "joint profile, so whole-body motion is not simulated yet."
         ),
     ),
     ProductionInfo(

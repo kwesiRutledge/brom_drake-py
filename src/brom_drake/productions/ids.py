@@ -55,6 +55,9 @@ class ProductionID(Enum):
     #: Warehouse Logistics 1, a pick-and-place task in a warehouse cell where the
     #: arm (UR10e or Kinova Gen3) is chosen when the production is constructed
     kWarehouseLogistics1 = "WarehouseLogistics1"
+    #: Humanoid Tabletop 1, a pick-and-place task where a Unitree G1 humanoid,
+    #: standing at a table, moves a can with its right hand
+    kHumanoidTabletop1 = "HumanoidTabletop1"
 
     #: Circle Calibration 1, an arm's wrist follows a circle, driven by a performer of
     #: the JointTrajectoryTracker role (the arm: Trossen WidowX AI or UFACTORY 850)
