@@ -28,6 +28,8 @@ Functions
 Variables
 ---------
 
+.. autodata:: brom_drake.productions.types.tracking.wrist_path_tracking.ARM_IDS
+.. autodata:: brom_drake.productions.types.tracking.wrist_path_tracking.PATH_PLANES
 .. autodata:: brom_drake.productions.types.tracking.wrist_path_tracking.SETTLING_TOLERANCE
 .. autodata:: brom_drake.productions.types.tracking.wrist_path_tracking.TABLE_COLOR
 .. autodata:: brom_drake.productions.types.tracking.wrist_path_tracking.TABLE_SIZE

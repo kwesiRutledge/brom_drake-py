@@ -11,6 +11,8 @@ Submodules
 Classes
 -------
 
+.. autoclass:: brom_drake.productions.tracking.circle_calibration1._DefaultStr
+   :members:
 .. autoclass:: brom_drake.productions.tracking.circle_calibration1.CircleArm
    :members:
 .. autoclass:: brom_drake.productions.tracking.circle_calibration1.CircleCalibration1
@@ -31,7 +33,7 @@ Classes
    :members:
 .. autoclass:: brom_drake.productions.tracking.corner_path.PathDeviation
    :members:
-.. autoclass:: brom_drake.productions.tracking.corner_tracking1._UF850
+.. autoclass:: brom_drake.productions.tracking.corner_tracking1.CornerArm
    :members:
 .. autoclass:: brom_drake.productions.tracking.corner_tracking1.CornerTracking1
    :members:
@@ -50,7 +52,9 @@ Variables
 
 .. autodata:: brom_drake.productions.tracking.all.CIRCLE_ARMS
 .. autodata:: brom_drake.productions.tracking.all.CIRCLE_CALIBRATION1_METRICS
+.. autodata:: brom_drake.productions.tracking.all.CORNER_ARMS
 .. autodata:: brom_drake.productions.tracking.all.CORNER_TRACKING1_METRICS
+.. autodata:: brom_drake.productions.tracking.circle_calibration1._DEFAULT_PLANE
 .. autodata:: brom_drake.productions.tracking.circle_calibration1.CIRCLE_ARMS
 .. autodata:: brom_drake.productions.tracking.circle_calibration1.CIRCLE_CALIBRATION1_METRICS
 .. autodata:: brom_drake.productions.tracking.circle_calibration1.CIRCLE_METRIC_DEFINITIONS
@@ -58,7 +62,7 @@ Variables
 .. autodata:: brom_drake.productions.tracking.circle_calibration1.SETTLING_TOLERANCE
 .. autodata:: brom_drake.productions.tracking.circle_calibration1.TABLE_COLOR
 .. autodata:: brom_drake.productions.tracking.circle_calibration1.TABLE_SIZE
-.. autodata:: brom_drake.productions.tracking.corner_tracking1.CENTERS
+.. autodata:: brom_drake.productions.tracking.corner_tracking1.CORNER_ARMS
 .. autodata:: brom_drake.productions.tracking.corner_tracking1.CORNER_METRIC_DEFINITIONS
 .. autodata:: brom_drake.productions.tracking.corner_tracking1.CORNER_TRACKING1_METRICS
 .. autodata:: brom_drake.productions.tracking.corner_tracking1.DWELL_TIME
@@ -68,7 +72,6 @@ Variables
 .. autodata:: brom_drake.productions.tracking.corner_tracking1.PAYLOAD_RADIUS
 .. autodata:: brom_drake.productions.tracking.corner_tracking1.PROCESS_RAMP_TIME
 .. autodata:: brom_drake.productions.tracking.corner_tracking1.PROCESS_SPEED
-.. autodata:: brom_drake.productions.tracking.corner_tracking1.Q_SEEDS
 .. autodata:: brom_drake.productions.tracking.corner_tracking1.RECTANGLE_HEIGHT
 .. autodata:: brom_drake.productions.tracking.corner_tracking1.RECTANGLE_WIDTH
 

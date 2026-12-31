@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.cli - brom_drake-py 1.3.6 documentation</title>
+        <title>brom_drake.cli - brom_drake-py 1.3.7 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">brom_drake-py 1.3.6 documentation</div></a>
+      <a href="../../index.html"><div class="brand">brom_drake-py 1.3.7 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.3.6 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.3.7 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -215,9 +215,11 @@
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../features/productions/debug/show_me_this_model.html">Show Me This Model</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../features/productions/kinematic_motion_planning.html">Kinematic Motion Planning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../features/productions/trajectory_tracking.html">Trajectory Tracking</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../features/productions/debug/show_me_this_static_grasp.html">Show Me This Static Grasp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../features/productions/scenarios.html">Scenarios</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../features/productions/performers_from_other_packages.html">Performers From Other Packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../features/productions/graduating_productions.html">Graduating a Production</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="../../features/recording_videos.html">Recording Videos</a></li>
@@ -673,8 +675,11 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">_build_parser</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">argparse</span><span class="o">.</span><span class="n">ArgumentParser</span><span class="p">:</span>
     <span class="c1"># Imported here, not at module level, so that importing brom_drake.cli</span>
     <span class="c1"># (e.g., to read its docstring) does not load Drake.</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.catalog</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProductionStatus</span><span class="p">,</span> <span class="n">ProductionTask</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.stations.classical.arm_choice</span><span class="w"> </span><span class="kn">import</span> <span class="n">ArmChoice</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.catalog</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+        <span class="n">ProductionStatus</span><span class="p">,</span>
+        <span class="n">ProductionTask</span><span class="p">,</span>
+        <span class="n">arm_names</span><span class="p">,</span>
+    <span class="p">)</span>
 
     <span class="n">parser</span> <span class="o">=</span> <span class="n">argparse</span><span class="o">.</span><span class="n">ArgumentParser</span><span class="p">(</span>
         <span class="n">prog</span><span class="o">=</span><span class="s2">"brom"</span><span class="p">,</span>
@@ -700,7 +705,7 @@
         <span class="n">help</span><span class="o">=</span><span class="s2">"What the production tests."</span><span class="p">,</span>
     <span class="p">)</span>
     <span class="n">list_parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
-        <span class="s2">"--arm"</span><span class="p">,</span> <span class="n">choices</span><span class="o">=</span><span class="n">_enum_values</span><span class="p">(</span><span class="n">ArmChoice</span><span class="p">),</span> <span class="n">help</span><span class="o">=</span><span class="s2">"An arm the production can use."</span>
+        <span class="s2">"--arm"</span><span class="p">,</span> <span class="n">choices</span><span class="o">=</span><span class="n">arm_names</span><span class="p">(),</span> <span class="n">help</span><span class="o">=</span><span class="s2">"An arm the production can use."</span>
     <span class="p">)</span>
     <span class="n">list_parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
         <span class="s2">"--role"</span><span class="p">,</span>
@@ -781,7 +786,7 @@
         <span class="p">[</span>
             <span class="n">info</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
             <span class="n">info</span><span class="o">.</span><span class="n">task</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
-            <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">arm</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">arm</span> <span class="ow">in</span> <span class="n">info</span><span class="o">.</span><span class="n">arms</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"-"</span><span class="p">,</span>
+            <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">arm_names</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"-"</span><span class="p">,</span>
             <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">role_names</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"-"</span><span class="p">,</span>
             <span class="n">info</span><span class="o">.</span><span class="n">status</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
         <span class="p">]</span>
@@ -865,7 +870,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=70d8fd07"></script>
+</div><script src="../../_static/documentation_options.js?v=d4a0791e"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

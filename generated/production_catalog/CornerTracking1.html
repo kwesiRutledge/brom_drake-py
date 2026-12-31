@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="CornellTech2" href="CornellTech2.html"><link rel="prev" title="CircleCalibration1" href="CircleCalibration1.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>CornerTracking1 - brom_drake-py 1.3.6 documentation</title>
+        <title>CornerTracking1 - brom_drake-py 1.3.7 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">brom_drake-py 1.3.6 documentation</div></a>
+      <a href="../../index.html"><div class="brand">brom_drake-py 1.3.7 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.3.6 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.3.7 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -216,9 +216,11 @@
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../features/productions/debug/show_me_this_model.html">Show Me This Model</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../features/productions/kinematic_motion_planning.html">Kinematic Motion Planning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../features/productions/trajectory_tracking.html">Trajectory Tracking</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../features/productions/debug/show_me_this_static_grasp.html">Show Me This Static Grasp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../features/productions/scenarios.html">Scenarios</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../features/productions/performers_from_other_packages.html">Performers From Other Packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../features/productions/graduating_productions.html">Graduating a Production</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="../../features/recording_videos.html">Recording Videos</a></li>
@@ -648,11 +650,9 @@
         <article role="main" id="furo-main-content">
           <section id="cornertracking1">
 <h1>CornerTracking1<a class="headerlink" href="#cornertracking1" title="Link to this heading">¶</a></h1>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>This production is <strong>experimental</strong>. Reports the contour and tracking errors, the overshoot in the corners, the residual motion after the stop, and the execution metrics (metrics()). Joint friction needs Drake 1.60 or later. The arm’s friction and motor inertia are not measured values, so compare trackers with it rather than reading its errors as a real UF850’s.</p>
-</div>
-<p>Move an arm’s wrist around a rounded rectangle at process speed, then hold it still, with joint friction and an unknown payload.</p>
+<a class="reference internal image-reference" href="../../_images/corner_tracking1.gif"><img alt="CornerTracking1" class="align-center" src="../../_images/corner_tracking1.gif" style="width: 70%;" />
+</a>
+<p>Move an arm’s wrist around a rounded rectangle at process speed, then hold it still, with joint friction and, if you add one, a payload that the tracker is not told about.</p>
 <dl class="field-list simple">
 <dt class="field-odd">ID<span class="colon">:</span></dt>
 <dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">CornerTracking1</span></code></p>
@@ -661,10 +661,10 @@
 <dd class="field-even"><p>Trajectory tracking</p>
 </dd>
 <dt class="field-odd">Status<span class="colon">:</span></dt>
-<dd class="field-odd"><p>experimental</p>
+<dd class="field-odd"><p>stable</p>
 </dd>
 <dt class="field-even">Arms<span class="colon">:</span></dt>
-<dd class="field-even"><p>—</p>
+<dd class="field-even"><p>ufactory_uf850</p>
 </dd>
 <dt class="field-odd">Hardware<span class="colon">:</span></dt>
 <dd class="field-odd"><p>UFACTORY 850 (bare flange) on a table top, torque input.</p>
@@ -678,23 +678,30 @@
 <dt class="field-even">API reference<span class="colon">:</span></dt>
 <dd class="field-even"><p><a class="reference internal" href="../productions/tracking/tracking.html#brom_drake.productions.tracking.corner_tracking1.CornerTracking1" title="brom_drake.productions.tracking.corner_tracking1.CornerTracking1"><code class="xref py py-class docutils literal notranslate"><span class="pre">brom_drake.productions.tracking.corner_tracking1.CornerTracking1</span></code></a></p>
 </dd>
+<dt class="field-odd">Notes<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Reports the contour and tracking errors, the overshoot in the corners, the residual motion after the stop, and the execution metrics (metrics()). Joint friction needs Drake 1.60 or later. The arm’s friction and motor inertia are not measured values, so compare trackers with it rather than reading its errors as a real UF850’s. The servo settings matter only to a tracker with a servo, whose default gains are refused at a time step of 4 ms.</p>
+</dd>
 </dl>
 <section id="how-to-use-it">
 <h2>How to use it<a class="headerlink" href="#how-to-use-it" title="Link to this heading">¶</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.all</span><span class="w"> </span><span class="kn">import</span> <span class="n">CornerTracking1</span>
 
-<span class="n">production</span> <span class="o">=</span> <span class="n">CornerTracking1</span><span class="p">(</span><span class="o">...</span><span class="p">)</span>  <span class="c1"># see the arguments below</span>
-<span class="n">diagram</span><span class="p">,</span> <span class="n">diagram_context</span> <span class="o">=</span> <span class="n">production</span><span class="o">.</span><span class="n">add_cast_and_build</span><span class="p">()</span>
+<span class="n">production</span> <span class="o">=</span> <span class="n">CornerTracking1</span><span class="p">(</span><span class="n">meshcat_port_number</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<span class="c1"># Pass your own performers (tracker=...), or none for the defaults</span>
+<span class="n">diagram</span><span class="p">,</span> <span class="n">diagram_context</span> <span class="o">=</span> <span class="n">production</span><span class="o">.</span><span class="n">easy_cast_and_build</span><span class="p">()</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pydrake.all</span><span class="w"> </span><span class="kn">import</span> <span class="n">Simulator</span>
 <span class="n">simulator</span> <span class="o">=</span> <span class="n">Simulator</span><span class="p">(</span><span class="n">diagram</span><span class="p">,</span> <span class="n">diagram_context</span><span class="p">)</span>
-<span class="n">simulator</span><span class="o">.</span><span class="n">AdvanceTo</span><span class="p">(</span><span class="mf">10.0</span><span class="p">)</span>
+<span class="n">simulator</span><span class="o">.</span><span class="n">Initialize</span><span class="p">()</span>
+<span class="n">simulator</span><span class="o">.</span><span class="n">AdvanceTo</span><span class="p">(</span><span class="n">production</span><span class="o">.</span><span class="n">simulation_duration</span><span class="p">)</span>
 </pre></div>
 </div>
+<p>For a longer walkthrough, see <a class="reference internal" href="../../features/productions/trajectory_tracking.html"><span class="doc">Trajectory Tracking</span></a>.</p>
 </section>
 <section id="constructor-arguments">
 <h2>Constructor arguments<a class="headerlink" href="#constructor-arguments" title="Link to this heading">¶</a></h2>
 <ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">arm</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">corner_radius</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">friction_scale</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">meshcat_port_number</span></code></p></li>
@@ -726,9 +733,25 @@
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">path_plane</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">arm</span></code></p></td>
+<td><p>one of: ufactory_uf850</p></td>
+<td><p>Which arm follows the path. Only the UFACTORY 850, for now.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">path_plane</span></code></p></td>
 <td><p>one of: horizontal, vertical</p></td>
 <td><p>horizontal: parallel to the table, tool pointing down. vertical: facing the arm, tool pointing forward.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">start_configuration</span></code></p></td>
+<td><p>vector of values in [-6.283, 6.283] rad</p></td>
+<td><p>Joint positions of the arm at the start. None starts on the path’s first point (or start_offset from it).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">start_offset</span></code></p></td>
+<td><p>float in [0, 0.5] rad</p></td>
+<td><p>How far every joint starts from the path’s first point, clipped to the joint limits, so the tracker starts with an error to close. Not with start_configuration.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">time_step</span></code></p></td>
+<td><p>float in [0.0001, 0.004] s</p></td>
+<td><p>The plant’s discrete time step. Productions suggest one for each robot; see suggested_simulation_settings.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">speed_scale</span></code></p></td>
 <td><p>float in [0.2, 2]</p></td>
@@ -746,14 +769,6 @@
 <td><p>float in [0, 3]</p></td>
 <td><p>Scales the dry friction of the simulated arm’s joints; 1 is UFACTORY’s values, 0 is none. Needs Drake 1.60 or later.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">start_configuration</span></code></p></td>
-<td><p>vector of 6 values in [(-6.283, -6.283, -6.283, -6.283, -6.283, -6.283), (6.283, 6.283, 6.283, 6.283, 6.283, 6.283)] rad</p></td>
-<td><p>Joint positions of the arm at the start. None starts at the path’s start (or start_offset from it).</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">start_offset</span></code></p></td>
-<td><p>float in [0, 0.5] rad</p></td>
-<td><p>How far every joint starts from the path’s start, clipped to the joint limits. Ignored when start_configuration is given.</p></td>
-</tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">servo_position_gain</span></code></p></td>
 <td><p>vector of 6 values in [(1000, 1000, 600, 300, 100, 100), (2e+04, 2e+04, 1e+04, 3000, 2000, 2000)] N m/rad</p></td>
 <td><p>The position gain of each joint of the arm’s own servo, for trackers that send it position commands. None keeps the tracker’s own (by default 3825, 3825, 2435, 1173, 383 and 383).</p></td>
@@ -765,10 +780,6 @@
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">servo_hold_time</span></code></p></td>
 <td><p>float in [0.001, 0.02] s</p></td>
 <td><p>How long that servo holds each command. None keeps the tracker’s own (by default 0.004 s).</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">time_step</span></code></p></td>
-<td><p>float in [0.0001, 0.004] s</p></td>
-<td><p>The plant’s discrete time step. Productions suggest one for each robot; see suggested_simulation_settings.</p></td>
 </tr>
 </tbody>
 </table>
@@ -915,7 +926,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=70d8fd07"></script>
+</div><script src="../../_static/documentation_options.js?v=d4a0791e"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

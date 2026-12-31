@@ -23,12 +23,14 @@ How to use it
 
    from brom_drake.all import CornellTech2
 
-   production = CornellTech2(...)  # see the arguments below
-   diagram, diagram_context = production.add_cast_and_build()
+   production = CornellTech2(meshcat_port_number=None)
+   # Pass your own performers (planner=..., tracker=...), or none for the defaults
+   diagram, diagram_context = production.easy_cast_and_build()
 
    from pydrake.all import Simulator
    simulator = Simulator(diagram, diagram_context)
-   simulator.AdvanceTo(10.0)
+   simulator.Initialize()
+   simulator.AdvanceTo(production.simulation_duration)
 
 Constructor arguments
 ---------------------

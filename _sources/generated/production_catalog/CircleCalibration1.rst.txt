@@ -1,20 +1,22 @@
 CircleCalibration1
 ==================
 
-.. note::
-
-   This production is **experimental**. Reports the peak and RMS wrist error and the execution metrics (metrics()). The arm is a setting (CIRCLE_ARMS), so others can be added with their own circle defaults. The UF850's joints have friction (on Drake 1.60 or later), so its tracking errors are larger.
+.. image:: images/circle_calibration1.gif
+   :alt: CircleCalibration1
+   :width: 70%
+   :align: center
 
 Move an arm's wrist around a circle (from inverse kinematics), driven by a joint trajectory tracker through the torque input.
 
 :ID: ``CircleCalibration1``
 :Task: Trajectory tracking
-:Status: experimental
-:Arms: —
+:Status: stable
+:Arms: trossen_widowx_ai, ufactory_uf850
 :Hardware: Trossen WidowX AI (built-in gripper locked closed) or UFACTORY 850 (bare flange), via arm, on a table top.
 :You provide: A performer of the JointTrajectoryTracker role (easy_cast_and_build), or nothing for the default InverseDynamicsTracker.
 :Roles to fill: JointTrajectoryTracker
 :API reference: :py:class:`brom_drake.productions.tracking.circle_calibration1.CircleCalibration1`
+:Notes: Reports the peak and RMS wrist error and the execution metrics (metrics()). The UF850's joints have friction (on Drake 1.60 or later), so its errors are larger, and Settling Time is then the length of the run unless the tracker makes up for it. Its friction and motor inertia are not measured values. PositionCommandTracker needs the UF850: its default servo is unstable on the WidowX AI.
 
 How to use it
 -------------
@@ -23,12 +25,16 @@ How to use it
 
    from brom_drake.all import CircleCalibration1
 
-   production = CircleCalibration1(...)  # see the arguments below
-   diagram, diagram_context = production.add_cast_and_build()
+   production = CircleCalibration1(meshcat_port_number=None)
+   # Pass your own performers (tracker=...), or none for the defaults
+   diagram, diagram_context = production.easy_cast_and_build()
 
    from pydrake.all import Simulator
    simulator = Simulator(diagram, diagram_context)
-   simulator.AdvanceTo(10.0)
+   simulator.Initialize()
+   simulator.AdvanceTo(production.simulation_duration)
+
+For a longer walkthrough, see :doc:`/features/productions/trajectory_tracking`.
 
 Constructor arguments
 ---------------------
@@ -40,6 +46,7 @@ Constructor arguments
 - ``circle_radius``
 - ``laps``
 - ``meshcat_port_number``
+- ``path_plane``
 - ``start_configuration``
 - ``start_offset``
 - ``time_step``
@@ -59,30 +66,30 @@ These are the initial conditions a caller may change (see :doc:`/features/produc
    * - ``arm``
      - one of: trossen_widowx_ai, ufactory_uf850
      - Which arm follows the circle.
+   * - ``path_plane``
+     - one of: horizontal, vertical
+     - horizontal: parallel to the table, tool pointing down. vertical: facing the arm, tool pointing forward.
+   * - ``start_configuration``
+     - vector of values in [-6.283, 6.283] rad
+     - Joint positions of the arm at the start. None starts on the path's first point (or start_offset from it).
+   * - ``start_offset``
+     - float in [0, 0.5] rad
+     - How far every joint starts from the path's first point, clipped to the joint limits, so the tracker starts with an error to close. Not with start_configuration.
+   * - ``time_step``
+     - float in [0.0001, 0.004] s
+     - The plant's discrete time step. Productions suggest one for each robot; see suggested_simulation_settings.
    * - ``circle_center``
      - vector of 3 values in [(0.15, -0.25, 0.1), (0.6, 0.25, 0.6)] m
      - The circle's center in the arm's base frame, measured at the wrist. None uses the arm's default for the plane: for the WidowX AI, 0.30, 0, 0.20 m (horizontal) or 0.35, 0, 0.30 m (vertical); for the UF850, 0.45, 0, 0.25 m or 0.45, 0, 0.45 m. x and z may exceed 0.45 m for the UF850 only.
    * - ``circle_radius``
      - float in [0.02, 0.15] m
      - The circle's radius. None uses the arm's default (0.10 m for both arms).
-   * - ``circle_plane``
-     - one of: horizontal, vertical
-     - horizontal: parallel to the table, tool pointing down. vertical: facing the arm, tool pointing forward.
    * - ``circle_period``
      - float in [5, 60] s
      - Seconds per lap at speed.
    * - ``laps``
      - float in [1, 5]
      - How many laps to make.
-   * - ``start_configuration``
-     - vector of values in [-6.283, 6.283] rad
-     - Joint positions of the arm at the start. None starts on the circle's first point (or start_offset from it).
-   * - ``start_offset``
-     - float in [0, 0.5] rad
-     - How far every joint starts from the circle's first point, clipped to the joint limits, so the tracker starts with an error to close. Ignored when start_configuration is given.
-   * - ``time_step``
-     - float in [0.0001, 0.004] s
-     - The plant's discrete time step. Productions suggest one for each robot; see suggested_simulation_settings.
 
 Example
 -------

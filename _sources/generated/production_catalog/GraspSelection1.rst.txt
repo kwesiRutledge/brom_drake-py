@@ -19,16 +19,7 @@ Run a grasp selection algorithm on an object and attempt the grasp it picks with
 How to use it
 -------------
 
-.. code-block:: python
-
-   from brom_drake.all import GraspSelection1
-
-   production = GraspSelection1(...)  # see the arguments below
-   diagram, diagram_context = production.add_cast_and_build()
-
-   from pydrake.all import Simulator
-   simulator = Simulator(diagram, diagram_context)
-   simulator.AdvanceTo(10.0)
+Start from its starter script, below, which runs as written.
 
 Constructor arguments
 ---------------------

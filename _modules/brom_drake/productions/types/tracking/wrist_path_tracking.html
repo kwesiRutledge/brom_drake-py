@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../../genindex.html"><link rel="search" title="Search" href="../../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.productions.types.tracking.wrist_path_tracking - brom_drake-py 1.3.6 documentation</title>
+        <title>brom_drake.productions.types.tracking.wrist_path_tracking - brom_drake-py 1.3.7 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.3.6 documentation</div></a>
+      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.3.7 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.3.6 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.3.7 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -215,9 +215,11 @@
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../features/productions/debug/show_me_this_model.html">Show Me This Model</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../features/productions/kinematic_motion_planning.html">Kinematic Motion Planning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../features/productions/trajectory_tracking.html">Trajectory Tracking</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../features/productions/debug/show_me_this_static_grasp.html">Show Me This Static Grasp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../features/productions/scenarios.html">Scenarios</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../features/productions/performers_from_other_packages.html">Performers From Other Packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../features/productions/graduating_productions.html">Graduating a Production</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../features/recording_videos.html">Recording Videos</a></li>
@@ -646,7 +648,8 @@
 <span class="sd">    performer of the JointTrajectoryTracker role drives it, such as CircleCalibration1.</span>
 <span class="sd">"""</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Protocol</span><span class="p">,</span> <span class="n">Tuple</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">ClassVar</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Protocol</span><span class="p">,</span> <span class="n">Tuple</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pydrake.geometry</span><span class="w"> </span><span class="kn">import</span> <span class="n">Box</span><span class="p">,</span> <span class="n">Sphere</span>
@@ -671,6 +674,15 @@
     <span class="n">kJointTrajectoryTracker</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.types.base.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseProduction</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.types.base.scenario</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">ChoiceParam</span><span class="p">,</span>
+    <span class="n">FloatParam</span><span class="p">,</span>
+    <span class="n">Scenario</span> <span class="k">as</span> <span class="n">BaseScenario</span><span class="p">,</span>
+    <span class="n">SuggestedSetting</span><span class="p">,</span>
+    <span class="n">VectorParam</span><span class="p">,</span>
+    <span class="n">param</span><span class="p">,</span>
+    <span class="n">time_step_param</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.types.tracking.path_reference</span><span class="w"> </span><span class="kn">import</span> <span class="n">PathReference</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.stations.classical.classical_arm_station</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClassicalArmStation</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.systems.video.camera_spec</span><span class="w"> </span><span class="kn">import</span> <span class="n">CameraSpec</span>
@@ -679,6 +691,13 @@
 <span class="c1">#: The table top the arm stands on: its size (m) and color</span>
 <span class="n">TABLE_SIZE</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.9</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.04</span><span class="p">)</span>
 <span class="n">TABLE_COLOR</span> <span class="o">=</span> <span class="p">[</span><span class="mf">0.78</span><span class="p">,</span> <span class="mf">0.74</span><span class="p">,</span> <span class="mf">0.68</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]</span>
+
+<span class="c1">#: The planes a path can lie in, by ID. "horizontal": parallel to the table, with the</span>
+<span class="c1">#: tool pointing down. "vertical": upright, facing the arm, with the tool pointing forward.</span>
+<span class="n">PATH_PLANES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"horizontal"</span><span class="p">,</span> <span class="s2">"vertical"</span><span class="p">)</span>
+
+<span class="c1">#: The IDs of the arms that productions of this type use. Each production lists its own.</span>
+<span class="n">ARM_IDS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"trossen_widowx_ai"</span><span class="p">,</span> <span class="s2">"ufactory_uf850"</span><span class="p">)</span>
 
 <span class="c1">#: Wrist errors at or below this count as settled (m), for the "Settling Time" metric</span>
 <span class="n">SETTLING_TOLERANCE</span> <span class="o">=</span> <span class="mf">1e-3</span>
@@ -713,6 +732,13 @@
 <span class="sd">    ``CircleArm`` has these attributes, among others.</span>
 <span class="sd">    """</span>
 
+    <span class="c1">#: The arm's name, for reports</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="c1">#: ``make_station(time_step, meshcat_port_number)`` returns the arm's station, not</span>
+    <span class="c1">#: finalized, with its torque input</span>
+    <span class="n">make_station</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">float</span><span class="p">,</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]],</span> <span class="n">ClassicalArmStation</span><span class="p">]</span>
+    <span class="c1">#: The plant time step (s) suggested for this arm</span>
+    <span class="n">time_step</span><span class="p">:</span> <span class="nb">float</span>
     <span class="c1">#: The frame whose origin follows the path</span>
     <span class="n">wrist_frame_name</span><span class="p">:</span> <span class="nb">str</span>
     <span class="c1">#: Where the "angled" default camera sits, in the base frame (m)</span>
@@ -791,11 +817,36 @@
 <span class="sd">    It builds the scene, refuses paths the arm cannot follow, chooses where the arm</span>
 <span class="sd">    starts, feeds the path to the tracker and measures the wrist error.</span>
 
+<span class="sd">    *Parameters*</span>
+
+<span class="sd">    Every production of this type has these. A subclass passes them on</span>
+<span class="sd">    (``super().__init__(**kwargs)``) and adds what describes its own path.</span>
+
+<span class="sd">    arm: str, optional</span>
+<span class="sd">        Which arm, by its ID in the production's ``arms``. By default, ``default_arm``.</span>
+<span class="sd">    path_plane: str, optional</span>
+<span class="sd">        "vertical" (upright, facing the arm, tool pointing forward; the default) or</span>
+<span class="sd">        "horizontal" (parallel to the table, tool pointing down).</span>
+<span class="sd">    start_configuration: list of floats, optional</span>
+<span class="sd">        The arm's joint positions at the start (rad; one per joint). By default (None),</span>
+<span class="sd">        the path's first point, so the arm starts on the path.</span>
+<span class="sd">    start_offset: float, optional</span>
+<span class="sd">        Instead of ``start_configuration``: start every joint this far (rad) from the</span>
+<span class="sd">        path's first point, clipped to the joint limits, so that the tracker starts</span>
+<span class="sd">        with an error to close. By default 0.</span>
+<span class="sd">    time_step: float, optional</span>
+<span class="sd">        The station's time step, by default 0.001 s.</span>
+<span class="sd">    meshcat_port_number: int, optional</span>
+<span class="sd">        The Meshcat port, by default 7001. None disables Meshcat.</span>
+
 <span class="sd">    *Subclassing*</span>
 
 <span class="sd">    A subclass describes its path, then calls :py:meth:`set_up` at the end of its</span>
-<span class="sd">    constructor (after ``super().__init__(**kwargs)``). It provides:</span>
+<span class="sd">    constructor. It provides:</span>
 
+<span class="sd">    - ``arms`` and ``default_arm``: the arms it supports, by ID, and which one it uses</span>
+<span class="sd">      by default. Its ``Scenario`` narrows the ``arm`` field to them. (A subclass of a</span>
+<span class="sd">      production whose constructor names ``arm`` changes that default as well.)</span>
 <span class="sd">    - ``path_noun``: what to call the path in messages (e.g., "circle").</span>
 <span class="sd">    - :py:meth:`path_marks`: points to draw along the path.</span>
 <span class="sd">    - ``path_center``: about the middle of the path, for the cameras.</span>
@@ -803,11 +854,18 @@
 <span class="sd">    - :py:meth:`describe_place`: a parameter of the path, in words.</span>
 <span class="sd">    - ``path_advice`` and :py:meth:`speed_advice`: what to change when the arm cannot</span>
 <span class="sd">      follow the path.</span>
-<span class="sd">    - ``id``, a ``Scenario`` and ``metrics()``, as for any production;</span>
+<span class="sd">    - ``id``, a ``Scenario`` (a subclass of this class's, which has the shared</span>
+<span class="sd">      parameters' fields) and ``metrics()``, as for any production;</span>
 <span class="sd">      :py:meth:`wrist_error_metrics` gives the metrics common to every path.</span>
 <span class="sd">    """</span>
 
     <span class="n">role_parameters</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"tracker"</span><span class="p">:</span> <span class="n">kJointTrajectoryTracker</span><span class="p">}</span>
+
+    <span class="c1">#: The arms the production supports, by ID</span>
+    <span class="n">arms</span><span class="p">:</span> <span class="n">ClassVar</span><span class="p">[</span><span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">PathArm</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+
+    <span class="c1">#: The ID of the arm it uses by default</span>
+    <span class="n">default_arm</span><span class="p">:</span> <span class="n">ClassVar</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="s2">""</span>
 
     <span class="c1">#: What to call the path in messages and in the names of the scene's geometries</span>
     <span class="n">path_noun</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"path"</span>
@@ -823,6 +881,126 @@
 
     <span class="c1">#: What to change when the arm cannot reach some of the path, or touches something</span>
     <span class="n">path_advice</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"Move or shrink the path."</span>
+
+<div class="viewcode-block" id="WristPathTrackingProduction.Scenario">
+<a class="viewcode-back" href="../../../../../generated/productions/types/tracking/tracking.html#brom_drake.productions.types.tracking.wrist_path_tracking.WristPathTrackingProduction.Scenario">[docs]</a>
+    <span class="nd">@dataclass</span>
+    <span class="k">class</span><span class="w"> </span><span class="nc">Scenario</span><span class="p">(</span><span class="n">BaseScenario</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        The parameters that every production of this type shares.</span>
+<span class="sd">        """</span>
+
+        <span class="n">arm</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span>
+            <span class="n">ChoiceParam</span><span class="p">({</span><span class="n">arm_id</span><span class="p">:</span> <span class="n">arm_id</span> <span class="k">for</span> <span class="n">arm_id</span> <span class="ow">in</span> <span class="n">ARM_IDS</span><span class="p">}),</span>
+            <span class="n">description</span><span class="o">=</span><span class="s2">"Which arm follows the path."</span><span class="p">,</span>
+            <span class="n">subject</span><span class="o">=</span><span class="s2">"robot"</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">path_plane</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span>
+            <span class="n">ChoiceParam</span><span class="p">({</span><span class="n">plane</span><span class="p">:</span> <span class="n">plane</span> <span class="k">for</span> <span class="n">plane</span> <span class="ow">in</span> <span class="n">PATH_PLANES</span><span class="p">}),</span>
+            <span class="s2">"vertical"</span><span class="p">,</span>
+            <span class="n">description</span><span class="o">=</span><span class="p">(</span>
+                <span class="s2">"horizontal: parallel to the table, tool pointing down. vertical: "</span>
+                <span class="s2">"facing the arm, tool pointing forward."</span>
+            <span class="p">),</span>
+            <span class="n">subject</span><span class="o">=</span><span class="s2">"robot"</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">start_configuration</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span>
+            <span class="c1"># (The constructor checks how many joints the arm has)</span>
+            <span class="n">VectorParam</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="o">-</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,</span> <span class="s2">"rad"</span><span class="p">),</span>
+            <span class="n">description</span><span class="o">=</span><span class="p">(</span>
+                <span class="s2">"Joint positions of the arm at the start. None starts on the path's "</span>
+                <span class="s2">"first point (or start_offset from it)."</span>
+            <span class="p">),</span>
+            <span class="n">subject</span><span class="o">=</span><span class="s2">"robot"</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">start_offset</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span>
+            <span class="n">FloatParam</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="s2">"rad"</span><span class="p">),</span>
+            <span class="mf">0.0</span><span class="p">,</span>
+            <span class="n">description</span><span class="o">=</span><span class="p">(</span>
+                <span class="s2">"How far every joint starts from the path's first point, clipped to "</span>
+                <span class="s2">"the joint limits, so the tracker starts with an error to close. Not "</span>
+                <span class="s2">"with start_configuration."</span>
+            <span class="p">),</span>
+            <span class="n">subject</span><span class="o">=</span><span class="s2">"robot"</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">time_step</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">time_step_param</span><span class="p">()</span>
+
+<div class="viewcode-block" id="WristPathTrackingProduction.Scenario.check_fields_together">
+<a class="viewcode-back" href="../../../../../generated/productions/types/tracking/tracking.html#brom_drake.productions.types.tracking.wrist_path_tracking.WristPathTrackingProduction.Scenario.check_fields_together">[docs]</a>
+        <span class="nd">@classmethod</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">check_fields_together</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">problems</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">            </span><span class="sd">"""</span>
+<span class="sd">            *Description*</span>
+
+<span class="sd">            Checks that at most one of the two ways to choose the start is used.</span>
+<span class="sd">            """</span>
+            <span class="k">if</span> <span class="n">values</span><span class="p">[</span><span class="s2">"start_configuration"</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">values</span><span class="p">[</span><span class="s2">"start_offset"</span><span class="p">]:</span>
+                <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"give start_configuration or start_offset, not both"</span><span class="p">)</span></div>
+</div>
+
+
+<div class="viewcode-block" id="WristPathTrackingProduction.suggested_simulation_settings">
+<a class="viewcode-back" href="../../../../../generated/productions/types/tracking/tracking.html#brom_drake.productions.types.tracking.wrist_path_tracking.WristPathTrackingProduction.suggested_simulation_settings">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">suggested_simulation_settings</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">scenario</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        The time step for one case: the suggested step of the arm it simulates (see</span>
+<span class="sd">        each entry of ``arms``).</span>
+<span class="sd">        """</span>
+        <span class="bp">cls</span><span class="o">.</span><span class="n">_check_arms</span><span class="p">()</span>
+        <span class="n">arm_id</span> <span class="o">=</span> <span class="p">(</span><span class="n">scenario</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"arm"</span><span class="p">)</span> <span class="ow">or</span> <span class="bp">cls</span><span class="o">.</span><span class="n">default_arm</span>
+        <span class="n">arm</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">arms</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">arm_id</span><span class="p">)</span> <span class="ow">or</span> <span class="bp">cls</span><span class="o">.</span><span class="n">arms</span><span class="p">[</span><span class="bp">cls</span><span class="o">.</span><span class="n">default_arm</span><span class="p">]</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="s2">"time_step"</span><span class="p">:</span> <span class="n">SuggestedSetting</span><span class="p">(</span><span class="n">arm</span><span class="o">.</span><span class="n">time_step</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"suggested for </span><span class="si">{</span><span class="n">arm</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="p">}</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">arm</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">path_plane</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"vertical"</span><span class="p">,</span>
+        <span class="n">start_configuration</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">start_offset</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
+        <span class="n">time_step</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-3</span><span class="p">,</span>
+        <span class="n">meshcat_port_number</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="mi">7001</span><span class="p">,</span>
+        <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+    <span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check_arms</span><span class="p">()</span>
+        <span class="n">arm</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">default_arm</span> <span class="k">if</span> <span class="n">arm</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">arm</span>
+        <span class="k">if</span> <span class="n">arm</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">arms</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s1"> has no arm "</span><span class="si">{</span><span class="n">arm</span><span class="si">}</span><span class="s1">"; choose one of '</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">arms</span><span class="p">)</span><span class="si">}</span><span class="s2">."</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="n">path_plane</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">PATH_PLANES</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s1">'Unknown path_plane "</span><span class="si">{</span><span class="n">path_plane</span><span class="si">}</span><span class="s1">"; choose one of </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">PATH_PLANES</span><span class="p">)</span><span class="si">}</span><span class="s1">.'</span>
+            <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">arm_id</span> <span class="o">=</span> <span class="n">arm</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">arm_info</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">arms</span><span class="p">[</span><span class="n">arm</span><span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">path_plane</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">path_plane</span><span class="p">,</span> <span class="s2">"value"</span><span class="p">,</span> <span class="n">path_plane</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_requested_start</span> <span class="o">=</span> <span class="p">(</span><span class="n">start_configuration</span><span class="p">,</span> <span class="n">start_offset</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_time_step</span> <span class="o">=</span> <span class="n">time_step</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_meshcat_port_number</span> <span class="o">=</span> <span class="n">meshcat_port_number</span>
+
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_check_arms</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
+        <span class="k">if</span> <span class="bp">cls</span><span class="o">.</span><span class="n">default_arm</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">cls</span><span class="o">.</span><span class="n">arms</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">cls</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> must set arms, and default_arm to one of them."</span>
+            <span class="p">)</span>
+
+<div class="viewcode-block" id="WristPathTrackingProduction.make_station">
+<a class="viewcode-back" href="../../../../../generated/productions/types/tracking/tracking.html#brom_drake.productions.types.tracking.wrist_path_tracking.WristPathTrackingProduction.make_station">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">make_station</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ClassicalArmStation</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The arm's station, not finalized, with its torque input."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">arm_info</span><span class="o">.</span><span class="n">make_station</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_time_step</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_meshcat_port_number</span><span class="p">)</span></div>
+
 
 <div class="viewcode-block" id="WristPathTrackingProduction.path_marks">
 <a class="viewcode-back" href="../../../../../generated/productions/types/tracking/tracking.html#brom_drake.productions.types.tracking.wrist_path_tracking.WristPathTrackingProduction.path_marks">[docs]</a>
@@ -867,14 +1045,7 @@
 
 <div class="viewcode-block" id="WristPathTrackingProduction.set_up">
 <a class="viewcode-back" href="../../../../../generated/productions/types/tracking/tracking.html#brom_drake.productions.types.tracking.wrist_path_tracking.WristPathTrackingProduction.set_up">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">set_up</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span>
-        <span class="n">arm_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-        <span class="n">arm_info</span><span class="p">:</span> <span class="n">PathArm</span><span class="p">,</span>
-        <span class="n">station</span><span class="p">:</span> <span class="n">ClassicalArmStation</span><span class="p">,</span>
-        <span class="n">start_configuration</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="n">start_offset</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
-    <span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">set_up</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">station</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">ClassicalArmStation</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        *Description*</span>
 
@@ -882,26 +1053,16 @@
 
 <span class="sd">        *Parameters*</span>
 
-<span class="sd">        arm_id: str</span>
-<span class="sd">            The arm's ID, for messages.</span>
-<span class="sd">        arm_info: PathArm</span>
-<span class="sd">            What this class needs to know about the arm.</span>
-<span class="sd">        station: ClassicalArmStation</span>
-<span class="sd">            The arm's station, not finalized, with its torque input.</span>
-<span class="sd">        start_configuration: np.ndarray, optional</span>
-<span class="sd">            The arm's joint positions at the start. By default (None), the path's</span>
-<span class="sd">            first point.</span>
-<span class="sd">        start_offset: float, optional</span>
-<span class="sd">            Instead of ``start_configuration``: start every joint this far (rad) from</span>
-<span class="sd">            the path's first point, clipped to the joint limits.</span>
+<span class="sd">        station: ClassicalArmStation, optional</span>
+<span class="sd">            The station, if the subclass changed the one from :py:meth:`make_station`.</span>
+<span class="sd">            It must not be finalized.</span>
 
 <span class="sd">        *Raises*</span>
 
 <span class="sd">        ValueError</span>
 <span class="sd">            If the arm cannot follow the path or start there (see the checks below).</span>
 <span class="sd">        """</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">arm_id</span> <span class="o">=</span> <span class="n">arm_id</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">arm_info</span> <span class="o">=</span> <span class="n">arm_info</span>
+        <span class="n">station</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">make_station</span><span class="p">()</span> <span class="k">if</span> <span class="n">station</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">station</span>
 
         <span class="c1"># The station, with the table top under the arm and the path drawn in</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">station</span> <span class="o">=</span> <span class="n">station</span>
@@ -919,7 +1080,7 @@
 
         <span class="c1"># The arm starts at rest: on the path's first point, or away from it</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">path_start</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">reference</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">start_configuration</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">choose_start</span><span class="p">(</span><span class="n">start_configuration</span><span class="p">,</span> <span class="n">start_offset</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">start_configuration</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">choose_start</span><span class="p">(</span><span class="o">*</span><span class="bp">self</span><span class="o">.</span><span class="n">_requested_start</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">check_approach_is_clear</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">initial_condition_manager</span><span class="o">.</span><span class="n">add_initial_configuration</span><span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">arm</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">start_configuration</span>
@@ -937,7 +1098,7 @@
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        *Description*</span>
 
-<span class="sd">        The arm's joint positions at the start (see :py:meth:`set_up`).</span>
+<span class="sd">        The arm's joint positions at the start (see the class's parameters).</span>
 <span class="sd">        """</span>
         <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">path_start</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">start_configuration</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -1361,7 +1522,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=70d8fd07"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=d4a0791e"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

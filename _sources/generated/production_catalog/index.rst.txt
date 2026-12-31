@@ -116,15 +116,15 @@ All productions
      - OfflineMotionPlanner
      - ur10e, kinova_gen3_7dof, kinova_gen3_6dof
    * - :doc:`CircleCalibration1`
-     - experimental
+     - stable
      - Trajectory tracking
      - JointTrajectoryTracker
-     - —
+     - trossen_widowx_ai, ufactory_uf850
    * - :doc:`CornerTracking1`
-     - experimental
+     - stable
      - Trajectory tracking
      - JointTrajectoryTracker
-     - —
+     - ufactory_uf850
    * - :doc:`CornellTech2`
      - experimental
      - Dynamic motion planning
@@ -170,7 +170,7 @@ Trajectory tracking
 ^^^^^^^^^^^^^^^^^^^
 
 - :doc:`CircleCalibration1`: Move an arm's wrist around a circle (from inverse kinematics), driven by a joint trajectory tracker through the torque input.
-- :doc:`CornerTracking1`: Move an arm's wrist around a rounded rectangle at process speed, then hold it still, with joint friction and an unknown payload.
+- :doc:`CornerTracking1`: Move an arm's wrist around a rounded rectangle at process speed, then hold it still, with joint friction and, if you add one, a payload that the tracker is not told about.
 
 By arm
 ------
@@ -178,7 +178,9 @@ By arm
 - ``ur10e``: :doc:`ChemLab1`, :doc:`ShelfPlanning1`, :doc:`ChemLab2`, :doc:`ChemLab3`, :doc:`WarehouseLogistics1`
 - ``kinova_gen3_7dof``: :doc:`CornellTech1`, :doc:`WarehouseLogistics1`, :doc:`CornellTech2`
 - ``kinova_gen3_6dof``: :doc:`CornellTech1`, :doc:`WarehouseLogistics1`, :doc:`CornellTech2`
-- None of these (see the Hardware on each page): :doc:`ShowMeThisModel`, :doc:`ShowMeThisStaticGrasp`, :doc:`AttemptGraspWithStaticWrist`, :doc:`AttemptGraspWithPuppeteerWrist`, :doc:`GraspSelection1`, :doc:`CircleCalibration1`, :doc:`CornerTracking1`
+- ``trossen_widowx_ai``: :doc:`CircleCalibration1`
+- ``ufactory_uf850``: :doc:`CircleCalibration1`, :doc:`CornerTracking1`
+- None of these (see the Hardware on each page): :doc:`ShowMeThisModel`, :doc:`ShowMeThisStaticGrasp`, :doc:`AttemptGraspWithStaticWrist`, :doc:`AttemptGraspWithPuppeteerWrist`, :doc:`GraspSelection1`
 
 .. toctree::
    :hidden:

@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="ShowMeThisModel" href="ShowMeThisModel.html"><link rel="prev" title="Productions" href="../../features/productions/index.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>Production Catalog - brom_drake-py 1.3.6 documentation</title>
+        <title>Production Catalog - brom_drake-py 1.3.7 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">brom_drake-py 1.3.6 documentation</div></a>
+      <a href="../../index.html"><div class="brand">brom_drake-py 1.3.7 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.3.6 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.3.7 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -216,9 +216,11 @@
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../features/productions/debug/show_me_this_model.html">Show Me This Model</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../features/productions/kinematic_motion_planning.html">Kinematic Motion Planning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../features/productions/trajectory_tracking.html">Trajectory Tracking</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../features/productions/debug/show_me_this_static_grasp.html">Show Me This Static Grasp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../features/productions/scenarios.html">Scenarios</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../features/productions/performers_from_other_packages.html">Performers From Other Packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../features/productions/graduating_productions.html">Graduating a Production</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="../../features/recording_videos.html">Recording Videos</a></li>
@@ -765,16 +767,16 @@ document.addEventListener("DOMContentLoaded", function () {
 <td><p>ur10e, kinova_gen3_7dof, kinova_gen3_6dof</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="CircleCalibration1.html"><span class="doc">CircleCalibration1</span></a></p></td>
-<td><p>experimental</p></td>
+<td><p>stable</p></td>
 <td><p>Trajectory tracking</p></td>
 <td><p>JointTrajectoryTracker</p></td>
-<td><p>—</p></td>
+<td><p>trossen_widowx_ai, ufactory_uf850</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="CornerTracking1.html"><span class="doc">CornerTracking1</span></a></p></td>
-<td><p>experimental</p></td>
+<td><p>stable</p></td>
 <td><p>Trajectory tracking</p></td>
 <td><p>JointTrajectoryTracker</p></td>
-<td><p>—</p></td>
+<td><p>ufactory_uf850</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="CornellTech2.html"><span class="doc">CornellTech2</span></a></p></td>
 <td><p>experimental</p></td>
@@ -829,7 +831,7 @@ document.addEventListener("DOMContentLoaded", function () {
 <h3>Trajectory tracking<a class="headerlink" href="#trajectory-tracking" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><a class="reference internal" href="CircleCalibration1.html"><span class="doc">CircleCalibration1</span></a>: Move an arm’s wrist around a circle (from inverse kinematics), driven by a joint trajectory tracker through the torque input.</p></li>
-<li><p><a class="reference internal" href="CornerTracking1.html"><span class="doc">CornerTracking1</span></a>: Move an arm’s wrist around a rounded rectangle at process speed, then hold it still, with joint friction and an unknown payload.</p></li>
+<li><p><a class="reference internal" href="CornerTracking1.html"><span class="doc">CornerTracking1</span></a>: Move an arm’s wrist around a rounded rectangle at process speed, then hold it still, with joint friction and, if you add one, a payload that the tracker is not told about.</p></li>
 </ul>
 </section>
 </section>
@@ -839,7 +841,9 @@ document.addEventListener("DOMContentLoaded", function () {
 <li><p><code class="docutils literal notranslate"><span class="pre">ur10e</span></code>: <a class="reference internal" href="ChemLab1.html"><span class="doc">ChemLab1</span></a>, <a class="reference internal" href="ShelfPlanning1.html"><span class="doc">ShelfPlanning1</span></a>, <a class="reference internal" href="ChemLab2.html"><span class="doc">ChemLab2</span></a>, <a class="reference internal" href="ChemLab3.html"><span class="doc">ChemLab3</span></a>, <a class="reference internal" href="WarehouseLogistics1.html"><span class="doc">WarehouseLogistics1</span></a></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">kinova_gen3_7dof</span></code>: <a class="reference internal" href="CornellTech1.html"><span class="doc">CornellTech1</span></a>, <a class="reference internal" href="WarehouseLogistics1.html"><span class="doc">WarehouseLogistics1</span></a>, <a class="reference internal" href="CornellTech2.html"><span class="doc">CornellTech2</span></a></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">kinova_gen3_6dof</span></code>: <a class="reference internal" href="CornellTech1.html"><span class="doc">CornellTech1</span></a>, <a class="reference internal" href="WarehouseLogistics1.html"><span class="doc">WarehouseLogistics1</span></a>, <a class="reference internal" href="CornellTech2.html"><span class="doc">CornellTech2</span></a></p></li>
-<li><p>None of these (see the Hardware on each page): <a class="reference internal" href="ShowMeThisModel.html"><span class="doc">ShowMeThisModel</span></a>, <a class="reference internal" href="ShowMeThisStaticGrasp.html"><span class="doc">ShowMeThisStaticGrasp</span></a>, <a class="reference internal" href="AttemptGraspWithStaticWrist.html"><span class="doc">AttemptGraspWithStaticWrist</span></a>, <a class="reference internal" href="AttemptGraspWithPuppeteerWrist.html"><span class="doc">AttemptGraspWithPuppeteerWrist</span></a>, <a class="reference internal" href="GraspSelection1.html"><span class="doc">GraspSelection1</span></a>, <a class="reference internal" href="CircleCalibration1.html"><span class="doc">CircleCalibration1</span></a>, <a class="reference internal" href="CornerTracking1.html"><span class="doc">CornerTracking1</span></a></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">trossen_widowx_ai</span></code>: <a class="reference internal" href="CircleCalibration1.html"><span class="doc">CircleCalibration1</span></a></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">ufactory_uf850</span></code>: <a class="reference internal" href="CircleCalibration1.html"><span class="doc">CircleCalibration1</span></a>, <a class="reference internal" href="CornerTracking1.html"><span class="doc">CornerTracking1</span></a></p></li>
+<li><p>None of these (see the Hardware on each page): <a class="reference internal" href="ShowMeThisModel.html"><span class="doc">ShowMeThisModel</span></a>, <a class="reference internal" href="ShowMeThisStaticGrasp.html"><span class="doc">ShowMeThisStaticGrasp</span></a>, <a class="reference internal" href="AttemptGraspWithStaticWrist.html"><span class="doc">AttemptGraspWithStaticWrist</span></a>, <a class="reference internal" href="AttemptGraspWithPuppeteerWrist.html"><span class="doc">AttemptGraspWithPuppeteerWrist</span></a>, <a class="reference internal" href="GraspSelection1.html"><span class="doc">GraspSelection1</span></a></p></li>
 </ul>
 <div class="toctree-wrapper compound">
 </div>
@@ -924,7 +928,7 @@ document.addEventListener("DOMContentLoaded", function () {
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=70d8fd07"></script>
+</div><script src="../../_static/documentation_options.js?v=d4a0791e"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

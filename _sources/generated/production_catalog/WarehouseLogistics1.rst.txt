@@ -19,16 +19,7 @@ A warehouse cell (conveyor, tote, shelf rack) for pick and place, with the arm c
 How to use it
 -------------
 
-.. code-block:: python
-
-   from brom_drake.all import WarehouseLogistics1
-
-   production = WarehouseLogistics1(...)  # see the arguments below
-   diagram, diagram_context = production.add_cast_and_build()
-
-   from pydrake.all import Simulator
-   simulator = Simulator(diagram, diagram_context)
-   simulator.AdvanceTo(10.0)
+Start from its starter script, below, which runs as written.
 
 Constructor arguments
 ---------------------

@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../../genindex.html"><link rel="search" title="Search" href="../../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.productions.types.base.scenario - brom_drake-py 1.3.6 documentation</title>
+        <title>brom_drake.productions.types.base.scenario - brom_drake-py 1.3.7 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.3.6 documentation</div></a>
+      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.3.7 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.3.6 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.3.7 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -215,9 +215,11 @@
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../features/productions/debug/show_me_this_model.html">Show Me This Model</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../features/productions/kinematic_motion_planning.html">Kinematic Motion Planning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../features/productions/trajectory_tracking.html">Trajectory Tracking</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../features/productions/debug/show_me_this_static_grasp.html">Show Me This Static Grasp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../features/productions/scenarios.html">Scenarios</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../features/productions/performers_from_other_packages.html">Performers From Other Packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../features/productions/graduating_productions.html">Graduating a Production</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../features/recording_videos.html">Recording Videos</a></li>
@@ -1481,6 +1483,14 @@
 <span class="sd">        in a single call to :meth:`validate`, for example</span>
 <span class="sd">        ``(("start_configuration", "start_pose"),)``.</span>
 
+<span class="sd">    renamed_fields: dict[str, str]</span>
+<span class="sd">        The old name of each field that was renamed, mapped to its new one.</span>
+<span class="sd">        :meth:`validate` still accepts a value under its old name, and returns</span>
+<span class="sd">        it under the new one. Only the new names are in :meth:`schema`. A</span>
+<span class="sd">        subclass keeps its parents' renames (see :meth:`old_field_names`).</span>
+
+<span class="sd">        .. versionadded:: 1.3.7</span>
+
 <span class="sd">    *Checks that compare fields*</span>
 
 <span class="sd">    :meth:`validate` checks each field on its own. To check fields against</span>
@@ -1489,6 +1499,7 @@
 <span class="sd">    """</span>
 
     <span class="n">mutually_exclusive</span><span class="p">:</span> <span class="n">ClassVar</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="o">...</span><span class="p">]]</span> <span class="o">=</span> <span class="p">()</span>
+    <span class="n">renamed_fields</span><span class="p">:</span> <span class="n">ClassVar</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
 
 <div class="viewcode-block" id="Scenario.param_fields">
 <a class="viewcode-back" href="../../../../../generated/productions/types/base/base.html#brom_drake.productions.types.base.scenario.Scenario.param_fields">[docs]</a>
@@ -1523,13 +1534,47 @@
             <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">group</span><span class="p">:</span>
                 <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
                     <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"mutually_exclusive names unknown field </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">old</span><span class="p">,</span> <span class="n">new</span> <span class="ow">in</span> <span class="bp">cls</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"renamed_fields"</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">new</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
+                <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"renamed_fields names unknown field </span><span class="si">{</span><span class="n">new</span><span class="si">!r}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">old</span> <span class="ow">in</span> <span class="n">names</span><span class="p">:</span>
+                <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"renamed_fields: </span><span class="si">{</span><span class="n">old</span><span class="si">!r}</span><span class="s2"> is still a field"</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">problems</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"Invalid Scenario declaration </span><span class="si">{</span><span class="bp">cls</span><span class="o">.</span><span class="vm">__qualname__</span><span class="si">}</span><span class="s2">: "</span>
                 <span class="o">+</span> <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">problems</span><span class="p">)</span>
             <span class="p">)</span>
-        <span class="k">return</span> <span class="n">out</span></div>
+        <span class="c1"># A subclass that declares a field by its old name again has that one instead</span>
+        <span class="n">replaced</span> <span class="o">=</span> <span class="p">{</span><span class="n">new</span> <span class="k">for</span> <span class="n">old</span><span class="p">,</span> <span class="n">new</span> <span class="ow">in</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_all_renames</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">old</span> <span class="ow">in</span> <span class="n">names</span><span class="p">}</span>
+        <span class="k">return</span> <span class="p">[(</span><span class="n">f</span><span class="p">,</span> <span class="n">spec</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span><span class="p">,</span> <span class="n">spec</span> <span class="ow">in</span> <span class="n">out</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">replaced</span><span class="p">]</span></div>
+
+
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_all_renames</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""``renamed_fields`` of this class and its parents."""</span>
+        <span class="n">renames</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">klass</span> <span class="ow">in</span> <span class="nb">reversed</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="vm">__mro__</span><span class="p">):</span>
+            <span class="n">renames</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">klass</span><span class="o">.</span><span class="vm">__dict__</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"renamed_fields"</span><span class="p">,</span> <span class="p">{}))</span>
+        <span class="k">return</span> <span class="n">renames</span>
+
+<div class="viewcode-block" id="Scenario.old_field_names">
+<a class="viewcode-back" href="../../../../../generated/productions/types/base/base.html#brom_drake.productions.types.base.scenario.Scenario.old_field_names">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">old_field_names</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        Every old name that :meth:`validate` accepts, mapped to the field's</span>
+<span class="sd">        name: ``renamed_fields`` of this class and its parents. A name that a</span>
+<span class="sd">        subclass declares as a field again is that field, not an old name.</span>
+
+<span class="sd">        .. versionadded:: 1.3.7</span>
+<span class="sd">        """</span>
+        <span class="n">fields</span> <span class="o">=</span> <span class="p">{</span><span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">dataclasses</span><span class="o">.</span><span class="n">fields</span><span class="p">(</span><span class="bp">cls</span><span class="p">)}</span>
+        <span class="k">return</span> <span class="p">{</span>
+            <span class="n">old</span><span class="p">:</span> <span class="n">new</span> <span class="k">for</span> <span class="n">old</span><span class="p">,</span> <span class="n">new</span> <span class="ow">in</span> <span class="bp">cls</span><span class="o">.</span><span class="n">_all_renames</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">old</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">fields</span>
+        <span class="p">}</span></div>
 
 
 <div class="viewcode-block" id="Scenario.subject_of">
@@ -1625,6 +1670,19 @@
         <span class="n">problems</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="n">overrides</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
 
+        <span class="n">given</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">labels</span> <span class="o">=</span> <span class="n">values</span><span class="p">,</span> <span class="p">{},</span> <span class="p">{}</span>
+        <span class="n">renamed</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">old_field_names</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">given</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">new_name</span> <span class="o">=</span> <span class="n">renamed</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">new_name</span> <span class="ow">in</span> <span class="n">values</span> <span class="ow">or</span> <span class="p">(</span><span class="n">new_name</span> <span class="o">!=</span> <span class="n">name</span> <span class="ow">and</span> <span class="n">new_name</span> <span class="ow">in</span> <span class="n">given</span><span class="p">):</span>
+                <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">new_name</span><span class="si">}</span><span class="s2"> is given more than once: </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> is an old name of it"</span>
+                <span class="p">)</span>
+                <span class="k">continue</span>
+            <span class="n">values</span><span class="p">[</span><span class="n">new_name</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+            <span class="k">if</span> <span class="n">new_name</span> <span class="o">!=</span> <span class="n">name</span><span class="p">:</span>
+                <span class="n">labels</span><span class="p">[</span><span class="n">new_name</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">new_name</span><span class="si">}</span><span class="s2"> (given as </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">)"</span>
+
         <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">values</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">specs</span><span class="p">:</span>
                 <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
@@ -1640,9 +1698,12 @@
                 <span class="k">if</span> <span class="n">_field_default</span><span class="p">(</span><span class="n">f</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                     <span class="n">overrides</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
                 <span class="k">else</span><span class="p">:</span>
-                    <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: None is not allowed for this parameter"</span><span class="p">)</span>
+                    <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">labels</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">)</span><span class="si">}</span><span class="s2">: None is not allowed for this "</span>
+                        <span class="s2">"parameter"</span>
+                    <span class="p">)</span>
                 <span class="k">continue</span>
-            <span class="n">normalized</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">problems</span><span class="p">)</span>
+            <span class="n">normalized</span> <span class="o">=</span> <span class="n">spec</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">labels</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">name</span><span class="p">),</span> <span class="n">problems</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">normalized</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">overrides</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">normalized</span>
 
@@ -1780,7 +1841,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=70d8fd07"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=d4a0791e"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>

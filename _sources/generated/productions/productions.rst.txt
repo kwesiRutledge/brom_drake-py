@@ -31,11 +31,13 @@ Classes
 Functions
 ---------
 
+.. autofunction:: brom_drake.productions.catalog._arm_name
 .. autofunction:: brom_drake.productions.catalog._as_enum
 .. autofunction:: brom_drake.productions.catalog._class_level_property
 .. autofunction:: brom_drake.productions.catalog._fmt_number
 .. autofunction:: brom_drake.productions.catalog._role_name
 .. autofunction:: brom_drake.productions.catalog.all_productions
+.. autofunction:: brom_drake.productions.catalog.arm_names
 .. autofunction:: brom_drake.productions.catalog.describe_production
 .. autofunction:: brom_drake.productions.catalog.describe_scenario_field
 .. autofunction:: brom_drake.productions.catalog.get_production_info
@@ -49,6 +51,7 @@ Variables
 .. autodata:: brom_drake.productions.all.CIRCLE_ARMS
 .. autodata:: brom_drake.productions.all.CIRCLE_CALIBRATION1_METRICS
 .. autodata:: brom_drake.productions.all.CORNELL_TECH2_METRICS
+.. autodata:: brom_drake.productions.all.CORNER_ARMS
 .. autodata:: brom_drake.productions.all.CORNER_TRACKING1_METRICS
 .. autodata:: brom_drake.productions.all.PERFORMER_GROUP_PREFIX
 .. autodata:: brom_drake.productions.catalog._EXAMPLES

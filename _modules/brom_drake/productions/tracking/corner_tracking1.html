@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../genindex.html"><link rel="search" title="Search" href="../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.productions.tracking.corner_tracking1 - brom_drake-py 1.3.6 documentation</title>
+        <title>brom_drake.productions.tracking.corner_tracking1 - brom_drake-py 1.3.7 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.3.6 documentation</div></a>
+      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.3.7 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.3.6 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.3.7 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -215,9 +215,11 @@
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../features/productions/debug/show_me_this_model.html">Show Me This Model</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../features/productions/kinematic_motion_planning.html">Kinematic Motion Planning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../features/productions/trajectory_tracking.html">Trajectory Tracking</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../features/productions/debug/show_me_this_static_grasp.html">Show Me This Static Grasp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../features/productions/scenarios.html">Scenarios</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../features/productions/performers_from_other_packages.html">Performers From Other Packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../features/productions/graduating_productions.html">Graduating a Production</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../features/recording_videos.html">Recording Videos</a></li>
@@ -660,7 +662,7 @@
 <span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Tuple</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Tuple</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -682,16 +684,14 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.types.base.scenario</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">ChoiceParam</span><span class="p">,</span>
     <span class="n">FloatParam</span><span class="p">,</span>
-    <span class="n">Scenario</span> <span class="k">as</span> <span class="n">BaseScenario</span><span class="p">,</span>
-    <span class="n">SuggestedSetting</span><span class="p">,</span>
     <span class="n">VectorParam</span><span class="p">,</span>
     <span class="n">param</span><span class="p">,</span>
-    <span class="n">time_step_param</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.types.tracking</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">PathReference</span><span class="p">,</span>
     <span class="n">WristPathTrackingProduction</span><span class="p">,</span>
 <span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.stations.classical.classical_arm_station</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClassicalArmStation</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.stations.classical.uf850</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">UF850Station</span><span class="p">,</span>
     <span class="n">drake_simulates_joint_friction</span><span class="p">,</span>
@@ -712,16 +712,6 @@
 
 <span class="c1">#: The rectangle's size (m)</span>
 <span class="n">RECTANGLE_WIDTH</span><span class="p">,</span> <span class="n">RECTANGLE_HEIGHT</span> <span class="o">=</span> <span class="mf">0.30</span><span class="p">,</span> <span class="mf">0.20</span>
-
-<span class="c1">#: The rectangle's center in the arm's base frame (m), for each plane. (The same as</span>
-<span class="c1">#: CircleCalibration1's circles on this arm, but nothing depends on that.)</span>
-<span class="n">CENTERS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"vertical"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.45</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.45</span><span class="p">),</span> <span class="s2">"horizontal"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.45</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">)}</span>
-
-<span class="c1">#: A configuration near the path's start, for each plane, to start inverse kinematics</span>
-<span class="n">Q_SEEDS</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s2">"vertical"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.32</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.53</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.36</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span>
-    <span class="s2">"horizontal"</span><span class="p">:</span> <span class="p">(</span><span class="o">-</span><span class="mf">0.22</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.52</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.81</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.30</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.22</span><span class="p">),</span>
-<span class="p">}</span>
 
 <span class="c1">#: The payload is a cylinder on the flange: its radius and length (m)</span>
 <span class="n">PAYLOAD_RADIUS</span><span class="p">,</span> <span class="n">PAYLOAD_LENGTH</span> <span class="o">=</span> <span class="mf">0.04</span><span class="p">,</span> <span class="mf">0.10</span>
@@ -754,16 +744,72 @@
 
 
 
-<div class="viewcode-block" id="_UF850">
-<a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.corner_tracking1._UF850">[docs]</a>
+<div class="viewcode-block" id="CornerArm">
+<a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.corner_tracking1.CornerArm">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="k">class</span><span class="w"> </span><span class="nc">_UF850</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""What WristPathTrackingProduction needs to know about the arm."""</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CornerArm</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    *Description*</span>
 
-    <span class="n">wrist_frame_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"link6"</span>
-    <span class="n">camera_position</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mf">1.25</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.15</span><span class="p">,</span> <span class="mf">0.80</span><span class="p">)</span>
-    <span class="n">camera_target</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.35</span><span class="p">)</span></div>
+<span class="sd">    What CornerTracking1 needs to know about an arm.</span>
 
+<span class="sd">    *Attributes*</span>
+
+<span class="sd">    make_station: callable</span>
+<span class="sd">        ``make_station(time_step, meshcat_port_number)`` returns the arm's station, not</span>
+<span class="sd">        finalized, with its torque input.</span>
+<span class="sd">    wrist_frame_name: str</span>
+<span class="sd">        The frame whose origin follows the path.</span>
+<span class="sd">    centers: dict</span>
+<span class="sd">        The rectangle's center in the base frame (m), for each plane (by its ID).</span>
+<span class="sd">    q_seeds: dict</span>
+<span class="sd">        A configuration near the path's start, for each plane, to start inverse</span>
+<span class="sd">        kinematics.</span>
+<span class="sd">    name: str</span>
+<span class="sd">        The arm's name, for reports.</span>
+<span class="sd">    time_step: float</span>
+<span class="sd">        The plant time step (s) suggested for this arm.</span>
+<span class="sd">    camera_position: tuple</span>
+<span class="sd">        Where the "angled" default camera sits, in the base frame (m).</span>
+<span class="sd">    camera_target: tuple, optional</span>
+<span class="sd">        What it looks at (m). By default (None), between the base and the path.</span>
+<span class="sd">    """</span>
+
+    <span class="n">make_station</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">float</span><span class="p">,</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]],</span> <span class="n">ClassicalArmStation</span><span class="p">]</span>
+    <span class="n">wrist_frame_name</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">centers</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span>
+    <span class="n">q_seeds</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">time_step</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">camera_position</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span>
+    <span class="n">camera_target</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span></div>
+
+
+
+<span class="c1">#: The arms CornerTracking1 can be built with, by scenario ID. The path's size and</span>
+<span class="c1">#: speeds, the payload and the servo's ranges are chosen for the UF850, so another arm</span>
+<span class="c1">#: needs more than an entry here.</span>
+<span class="n">CORNER_ARMS</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">CornerArm</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"ufactory_uf850"</span><span class="p">:</span> <span class="n">CornerArm</span><span class="p">(</span>
+        <span class="n">make_station</span><span class="o">=</span><span class="k">lambda</span> <span class="n">time_step</span><span class="p">,</span> <span class="n">port</span><span class="p">:</span> <span class="n">UF850Station</span><span class="p">(</span>
+            <span class="n">time_step</span><span class="o">=</span><span class="n">time_step</span><span class="p">,</span>
+            <span class="n">meshcat_port_number</span><span class="o">=</span><span class="n">port</span><span class="p">,</span>
+            <span class="n">use_built_in_arm_controller</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">wrist_frame_name</span><span class="o">=</span><span class="s2">"link6"</span><span class="p">,</span>
+        <span class="c1"># (The same as CircleCalibration1's circles on this arm, but nothing depends</span>
+        <span class="c1"># on that)</span>
+        <span class="n">centers</span><span class="o">=</span><span class="p">{</span><span class="s2">"vertical"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.45</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.45</span><span class="p">),</span> <span class="s2">"horizontal"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.45</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">)},</span>
+        <span class="n">q_seeds</span><span class="o">=</span><span class="p">{</span>
+            <span class="s2">"vertical"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.32</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.53</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.36</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span>
+            <span class="s2">"horizontal"</span><span class="p">:</span> <span class="p">(</span><span class="o">-</span><span class="mf">0.22</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.52</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.81</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.30</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.22</span><span class="p">),</span>
+        <span class="p">},</span>
+        <span class="n">name</span><span class="o">=</span><span class="s2">"the UFACTORY 850"</span><span class="p">,</span>
+        <span class="n">time_step</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">,</span>
+        <span class="n">camera_position</span><span class="o">=</span><span class="p">(</span><span class="mf">1.25</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.15</span><span class="p">,</span> <span class="mf">0.80</span><span class="p">),</span>
+        <span class="n">camera_target</span><span class="o">=</span><span class="p">(</span><span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.35</span><span class="p">),</span>
+    <span class="p">),</span>
+<span class="p">}</span>
 
 
 <div class="viewcode-block" id="CornerTracking1">
@@ -796,9 +842,8 @@
 
 <span class="sd">    *Parameters*</span>
 
-<span class="sd">    path_plane: str, optional</span>
-<span class="sd">        "vertical" (upright, facing the arm, tool pointing forward; the default) or</span>
-<span class="sd">        "horizontal" (parallel to the table, tool pointing down).</span>
+<span class="sd">    arm: str, optional</span>
+<span class="sd">        Which arm, by its ID in ``CORNER_ARMS``: only "ufactory_uf850", for now.</span>
 <span class="sd">    speed_scale: float, optional</span>
 <span class="sd">        How fast to follow the path: 1 (the default) is 0.25 m/s. The whole motion is</span>
 <span class="sd">        played faster or slower, so accelerations grow with its square.</span>
@@ -811,11 +856,6 @@
 <span class="sd">    friction_scale: float, optional</span>
 <span class="sd">        Scales the dry friction of every joint of the simulated arm, by default 1. Has</span>
 <span class="sd">        no effect on Drake 1.59 and older, which do not simulate joint friction.</span>
-<span class="sd">    start_configuration: list of floats, optional</span>
-<span class="sd">        The arm's joint positions at the start. By default (None), the path's start.</span>
-<span class="sd">    start_offset: float, optional</span>
-<span class="sd">        Instead of ``start_configuration``: start every joint this far (rad) from the</span>
-<span class="sd">        path's start, clipped to the joint limits. By default 0.</span>
 <span class="sd">    servo_position_gain, servo_damping: list of 6 floats, optional</span>
 <span class="sd">        The gains (N m/rad and N m s/rad) of the arm's own joint servo, for trackers</span>
 <span class="sd">        that send it position commands (``PositionCommandTracker``, or any performer</span>
@@ -825,10 +865,11 @@
 <span class="sd">    servo_hold_time: float, optional</span>
 <span class="sd">        How long that servo holds each command (s). By default (None), the tracker</span>
 <span class="sd">        keeps its own.</span>
-<span class="sd">    time_step: float, optional</span>
-<span class="sd">        The station's time step, by default 0.001 s.</span>
-<span class="sd">    meshcat_port_number: int, optional</span>
-<span class="sd">        The Meshcat port, by default 7001. None disables Meshcat.</span>
+<span class="sd">    **kwargs</span>
+<span class="sd">        The parameters that this production shares with every</span>
+<span class="sd">        :py:class:`~brom_drake.productions.types.tracking.WristPathTrackingProduction`:</span>
+<span class="sd">        ``path_plane``, ``start_configuration``, ``start_offset``, ``time_step`` and</span>
+<span class="sd">        ``meshcat_port_number``.</span>
 
 <span class="sd">    *Raises*</span>
 
@@ -838,6 +879,8 @@
 <span class="sd">        asked. Also for a negative ``payload_mass`` or ``friction_scale``.</span>
 <span class="sd">    """</span>
 
+    <span class="n">arms</span> <span class="o">=</span> <span class="n">CORNER_ARMS</span>
+    <span class="n">default_arm</span> <span class="o">=</span> <span class="s2">"ufactory_uf850"</span>
     <span class="n">path_noun</span> <span class="o">=</span> <span class="s2">"corner_path"</span>
     <span class="n">path_advice</span> <span class="o">=</span> <span class="s2">"Use another path_plane."</span>
     <span class="n">settle_time</span> <span class="o">=</span> <span class="n">DWELL_TIME</span>
@@ -846,7 +889,7 @@
 <div class="viewcode-block" id="CornerTracking1.Scenario">
 <a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.corner_tracking1.CornerTracking1.Scenario">[docs]</a>
     <span class="nd">@dataclass</span>
-    <span class="k">class</span><span class="w"> </span><span class="nc">Scenario</span><span class="p">(</span><span class="n">BaseScenario</span><span class="p">):</span>
+    <span class="k">class</span><span class="w"> </span><span class="nc">Scenario</span><span class="p">(</span><span class="n">WristPathTrackingProduction</span><span class="o">.</span><span class="n">Scenario</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        *Description*</span>
 
@@ -858,14 +901,10 @@
 <span class="sd">        built; at 4 ms, that includes the default one.</span>
 <span class="sd">        """</span>
 
-        <span class="n">path_plane</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span>
-            <span class="n">ChoiceParam</span><span class="p">({</span><span class="n">plane</span><span class="o">.</span><span class="n">value</span><span class="p">:</span> <span class="n">plane</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">plane</span> <span class="ow">in</span> <span class="n">CornerPlane</span><span class="p">}),</span>
-            <span class="s2">"vertical"</span><span class="p">,</span>
-            <span class="n">description</span><span class="o">=</span><span class="p">(</span>
-                <span class="s2">"horizontal: parallel to the table, tool pointing down. vertical: "</span>
-                <span class="s2">"facing the arm, tool pointing forward."</span>
-            <span class="p">),</span>
-            <span class="n">subject</span><span class="o">=</span><span class="s2">"robot"</span><span class="p">,</span>
+        <span class="n">arm</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span>
+            <span class="n">ChoiceParam</span><span class="p">({</span><span class="n">arm_id</span><span class="p">:</span> <span class="n">arm_id</span> <span class="k">for</span> <span class="n">arm_id</span> <span class="ow">in</span> <span class="n">CORNER_ARMS</span><span class="p">}),</span>
+            <span class="s2">"ufactory_uf850"</span><span class="p">,</span>
+            <span class="n">description</span><span class="o">=</span><span class="s2">"Which arm follows the path. Only the UFACTORY 850, for now."</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="n">speed_scale</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span>
             <span class="n">FloatParam</span><span class="p">(</span><span class="mf">0.2</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">),</span>
@@ -894,23 +933,6 @@
             <span class="n">description</span><span class="o">=</span><span class="p">(</span>
                 <span class="s2">"Scales the dry friction of the simulated arm's joints; 1 is "</span>
                 <span class="s2">"UFACTORY's values, 0 is none. Needs Drake 1.60 or later."</span>
-            <span class="p">),</span>
-            <span class="n">subject</span><span class="o">=</span><span class="s2">"robot"</span><span class="p">,</span>
-        <span class="p">)</span>
-        <span class="n">start_configuration</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span>
-            <span class="n">VectorParam</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="p">(</span><span class="o">-</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,)</span> <span class="o">*</span> <span class="mi">6</span><span class="p">,</span> <span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,)</span> <span class="o">*</span> <span class="mi">6</span><span class="p">,</span> <span class="s2">"rad"</span><span class="p">),</span>
-            <span class="n">description</span><span class="o">=</span><span class="p">(</span>
-                <span class="s2">"Joint positions of the arm at the start. None starts at the path's "</span>
-                <span class="s2">"start (or start_offset from it)."</span>
-            <span class="p">),</span>
-            <span class="n">subject</span><span class="o">=</span><span class="s2">"robot"</span><span class="p">,</span>
-        <span class="p">)</span>
-        <span class="n">start_offset</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span>
-            <span class="n">FloatParam</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="s2">"rad"</span><span class="p">),</span>
-            <span class="mf">0.0</span><span class="p">,</span>
-            <span class="n">description</span><span class="o">=</span><span class="p">(</span>
-                <span class="s2">"How far every joint starts from the path's start, clipped to the "</span>
-                <span class="s2">"joint limits. Ignored when start_configuration is given."</span>
             <span class="p">),</span>
             <span class="n">subject</span><span class="o">=</span><span class="s2">"robot"</span><span class="p">,</span>
         <span class="p">)</span>
@@ -943,39 +965,22 @@
                 <span class="s2">"(by default 0.004 s)."</span>
             <span class="p">),</span>
             <span class="n">subject</span><span class="o">=</span><span class="s2">"robot"</span><span class="p">,</span>
-        <span class="p">)</span>
-        <span class="n">time_step</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">time_step_param</span><span class="p">()</span></div>
-
-
-<div class="viewcode-block" id="CornerTracking1.suggested_simulation_settings">
-<a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.corner_tracking1.CornerTracking1.suggested_simulation_settings">[docs]</a>
-    <span class="nd">@classmethod</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">suggested_simulation_settings</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">scenario</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        *Description*</span>
-
-<span class="sd">        The time step suggested for the UFACTORY 850.</span>
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="p">{</span><span class="s2">"time_step"</span><span class="p">:</span> <span class="n">SuggestedSetting</span><span class="p">(</span><span class="mf">1e-3</span><span class="p">,</span> <span class="s2">"suggested for the UFACTORY 850"</span><span class="p">)}</span></div>
+        <span class="p">)</span></div>
 
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
-        <span class="n">path_plane</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"vertical"</span><span class="p">,</span>
+        <span class="n">arm</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"ufactory_uf850"</span><span class="p">,</span>
         <span class="n">speed_scale</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
         <span class="n">corner_radius</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.02</span><span class="p">,</span>
         <span class="n">payload_mass</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
         <span class="n">friction_scale</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
-        <span class="n">start_configuration</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="n">start_offset</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span>
         <span class="n">servo_position_gain</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">servo_damping</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">servo_hold_time</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="n">time_step</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-3</span><span class="p">,</span>
-        <span class="n">meshcat_port_number</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="mi">7001</span><span class="p">,</span>
         <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
     <span class="p">):</span>
-        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">arm</span><span class="o">=</span><span class="n">arm</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">speed_scale</span> <span class="o">&lt;</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"speed_scale must be positive and finite; received </span><span class="si">{</span><span class="n">speed_scale</span><span class="si">}</span><span class="s2">."</span>
@@ -1001,9 +1006,9 @@
             <span class="p">]</span>
             <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
         <span class="p">}</span>
-        <span class="n">plane</span> <span class="o">=</span> <span class="n">CornerPlane</span><span class="p">(</span><span class="n">path_plane</span><span class="p">)</span>
+        <span class="n">plane</span> <span class="o">=</span> <span class="n">CornerPlane</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">path_plane</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">path</span> <span class="o">=</span> <span class="n">CornerPathSpec</span><span class="p">(</span>
-            <span class="n">center</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">CENTERS</span><span class="p">[</span><span class="n">plane</span><span class="o">.</span><span class="n">value</span><span class="p">]),</span>
+            <span class="n">center</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">arm_info</span><span class="o">.</span><span class="n">centers</span><span class="p">[</span><span class="n">plane</span><span class="o">.</span><span class="n">value</span><span class="p">]),</span>
             <span class="n">plane</span><span class="o">=</span><span class="n">plane</span><span class="p">,</span>
             <span class="n">width</span><span class="o">=</span><span class="n">RECTANGLE_WIDTH</span><span class="p">,</span>
             <span class="n">height</span><span class="o">=</span><span class="n">RECTANGLE_HEIGHT</span><span class="p">,</span>
@@ -1012,20 +1017,10 @@
             <span class="n">ramp_time</span><span class="o">=</span><span class="n">PROCESS_RAMP_TIME</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">speed_scale</span><span class="p">,</span>
         <span class="p">)</span>
 
-        <span class="n">station</span> <span class="o">=</span> <span class="n">UF850Station</span><span class="p">(</span>
-            <span class="n">time_step</span><span class="o">=</span><span class="n">time_step</span><span class="p">,</span>
-            <span class="n">meshcat_port_number</span><span class="o">=</span><span class="n">meshcat_port_number</span><span class="p">,</span>
-            <span class="n">use_built_in_arm_controller</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-        <span class="p">)</span>
+        <span class="n">station</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">make_station</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">scale_friction</span><span class="p">(</span><span class="n">station</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">add_payload</span><span class="p">(</span><span class="n">station</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">set_up</span><span class="p">(</span>
-            <span class="n">arm_id</span><span class="o">=</span><span class="s2">"ufactory_uf850"</span><span class="p">,</span>
-            <span class="n">arm_info</span><span class="o">=</span><span class="n">_UF850</span><span class="p">(),</span>
-            <span class="n">station</span><span class="o">=</span><span class="n">station</span><span class="p">,</span>
-            <span class="n">start_configuration</span><span class="o">=</span><span class="n">start_configuration</span><span class="p">,</span>
-            <span class="n">start_offset</span><span class="o">=</span><span class="n">start_offset</span><span class="p">,</span>
-        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">set_up</span><span class="p">(</span><span class="n">station</span><span class="p">)</span>
 
 <div class="viewcode-block" id="CornerTracking1.build_production">
 <a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.corner_tracking1.CornerTracking1.build_production">[docs]</a>
@@ -1127,7 +1122,7 @@
                 <span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="p">,</span>
                 <span class="n">plant</span><span class="p">,</span>
                 <span class="n">plant</span><span class="o">.</span><span class="n">GetFrameByName</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">arm_info</span><span class="o">.</span><span class="n">wrist_frame_name</span><span class="p">),</span>
-                <span class="n">q_seed</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">Q_SEEDS</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">plane</span><span class="o">.</span><span class="n">value</span><span class="p">]),</span>
+                <span class="n">q_seed</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">arm_info</span><span class="o">.</span><span class="n">q_seeds</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">plane</span><span class="o">.</span><span class="n">value</span><span class="p">]),</span>
                 <span class="n">base_frame</span><span class="o">=</span><span class="n">plant</span><span class="o">.</span><span class="n">GetFrameByName</span><span class="p">(</span><span class="s2">"base_link"</span><span class="p">),</span>
             <span class="p">)</span>
         <span class="k">except</span> <span class="n">CornerIKError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
@@ -1366,7 +1361,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../_static/documentation_options.js?v=70d8fd07"></script>
+</div><script src="../../../../_static/documentation_options.js?v=d4a0791e"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>

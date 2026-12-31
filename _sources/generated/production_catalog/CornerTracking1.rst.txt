@@ -1,20 +1,22 @@
 CornerTracking1
 ===============
 
-.. note::
+.. image:: images/corner_tracking1.gif
+   :alt: CornerTracking1
+   :width: 70%
+   :align: center
 
-   This production is **experimental**. Reports the contour and tracking errors, the overshoot in the corners, the residual motion after the stop, and the execution metrics (metrics()). Joint friction needs Drake 1.60 or later. The arm's friction and motor inertia are not measured values, so compare trackers with it rather than reading its errors as a real UF850's.
-
-Move an arm's wrist around a rounded rectangle at process speed, then hold it still, with joint friction and an unknown payload.
+Move an arm's wrist around a rounded rectangle at process speed, then hold it still, with joint friction and, if you add one, a payload that the tracker is not told about.
 
 :ID: ``CornerTracking1``
 :Task: Trajectory tracking
-:Status: experimental
-:Arms: —
+:Status: stable
+:Arms: ufactory_uf850
 :Hardware: UFACTORY 850 (bare flange) on a table top, torque input.
 :You provide: A performer of the JointTrajectoryTracker role (easy_cast_and_build), or nothing for the default InverseDynamicsTracker.
 :Roles to fill: JointTrajectoryTracker
 :API reference: :py:class:`brom_drake.productions.tracking.corner_tracking1.CornerTracking1`
+:Notes: Reports the contour and tracking errors, the overshoot in the corners, the residual motion after the stop, and the execution metrics (metrics()). Joint friction needs Drake 1.60 or later. The arm's friction and motor inertia are not measured values, so compare trackers with it rather than reading its errors as a real UF850's. The servo settings matter only to a tracker with a servo, whose default gains are refused at a time step of 4 ms.
 
 How to use it
 -------------
@@ -23,16 +25,21 @@ How to use it
 
    from brom_drake.all import CornerTracking1
 
-   production = CornerTracking1(...)  # see the arguments below
-   diagram, diagram_context = production.add_cast_and_build()
+   production = CornerTracking1(meshcat_port_number=None)
+   # Pass your own performers (tracker=...), or none for the defaults
+   diagram, diagram_context = production.easy_cast_and_build()
 
    from pydrake.all import Simulator
    simulator = Simulator(diagram, diagram_context)
-   simulator.AdvanceTo(10.0)
+   simulator.Initialize()
+   simulator.AdvanceTo(production.simulation_duration)
+
+For a longer walkthrough, see :doc:`/features/productions/trajectory_tracking`.
 
 Constructor arguments
 ---------------------
 
+- ``arm``
 - ``corner_radius``
 - ``friction_scale``
 - ``meshcat_port_number``
@@ -58,9 +65,21 @@ These are the initial conditions a caller may change (see :doc:`/features/produc
    * - Field
      - Type and range
      - Description
+   * - ``arm``
+     - one of: ufactory_uf850
+     - Which arm follows the path. Only the UFACTORY 850, for now.
    * - ``path_plane``
      - one of: horizontal, vertical
      - horizontal: parallel to the table, tool pointing down. vertical: facing the arm, tool pointing forward.
+   * - ``start_configuration``
+     - vector of values in [-6.283, 6.283] rad
+     - Joint positions of the arm at the start. None starts on the path's first point (or start_offset from it).
+   * - ``start_offset``
+     - float in [0, 0.5] rad
+     - How far every joint starts from the path's first point, clipped to the joint limits, so the tracker starts with an error to close. Not with start_configuration.
+   * - ``time_step``
+     - float in [0.0001, 0.004] s
+     - The plant's discrete time step. Productions suggest one for each robot; see suggested_simulation_settings.
    * - ``speed_scale``
      - float in [0.2, 2]
      - How fast to follow the path; 1 is 0.25 m/s.
@@ -73,12 +92,6 @@ These are the initial conditions a caller may change (see :doc:`/features/produc
    * - ``friction_scale``
      - float in [0, 3]
      - Scales the dry friction of the simulated arm's joints; 1 is UFACTORY's values, 0 is none. Needs Drake 1.60 or later.
-   * - ``start_configuration``
-     - vector of 6 values in [(-6.283, -6.283, -6.283, -6.283, -6.283, -6.283), (6.283, 6.283, 6.283, 6.283, 6.283, 6.283)] rad
-     - Joint positions of the arm at the start. None starts at the path's start (or start_offset from it).
-   * - ``start_offset``
-     - float in [0, 0.5] rad
-     - How far every joint starts from the path's start, clipped to the joint limits. Ignored when start_configuration is given.
    * - ``servo_position_gain``
      - vector of 6 values in [(1000, 1000, 600, 300, 100, 100), (2e+04, 2e+04, 1e+04, 3000, 2000, 2000)] N m/rad
      - The position gain of each joint of the arm's own servo, for trackers that send it position commands. None keeps the tracker's own (by default 3825, 3825, 2435, 1173, 383 and 383).
@@ -88,9 +101,6 @@ These are the initial conditions a caller may change (see :doc:`/features/produc
    * - ``servo_hold_time``
      - float in [0.001, 0.02] s
      - How long that servo holds each command. None keeps the tracker's own (by default 0.004 s).
-   * - ``time_step``
-     - float in [0.0001, 0.004] s
-     - The plant's discrete time step. Productions suggest one for each robot; see suggested_simulation_settings.
 
 Example
 -------

@@ -41,6 +41,7 @@ Variables
 .. autodata:: brom_drake.all.CIRCLE_ARMS
 .. autodata:: brom_drake.all.CIRCLE_CALIBRATION1_METRICS
 .. autodata:: brom_drake.all.CORNELL_TECH2_METRICS
+.. autodata:: brom_drake.all.CORNER_ARMS
 .. autodata:: brom_drake.all.CORNER_TRACKING1_METRICS
 .. autodata:: brom_drake.all.DEFAULT_MAX_DISTANCE
 .. autodata:: brom_drake.all.GRIPPER_FINGER_PADS

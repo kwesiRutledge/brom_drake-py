@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../../genindex.html"><link rel="search" title="Search" href="../../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.motion_planning.algorithms.rrt.base - brom_drake-py 1.3.6 documentation</title>
+        <title>brom_drake.motion_planning.algorithms.rrt.base - brom_drake-py 1.3.7 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.3.6 documentation</div></a>
+      <a href="../../../../../index.html"><div class="brand">brom_drake-py 1.3.7 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.3.6 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.3.7 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -215,9 +215,11 @@
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../features/productions/debug/show_me_this_model.html">Show Me This Model</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../features/productions/kinematic_motion_planning.html">Kinematic Motion Planning</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../features/productions/trajectory_tracking.html">Trajectory Tracking</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../features/productions/debug/show_me_this_static_grasp.html">Show Me This Static Grasp</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../features/productions/scenarios.html">Scenarios</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../../../features/productions/performers_from_other_packages.html">Performers From Other Packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../../../features/productions/graduating_productions.html">Graduating a Production</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="../../../../../features/recording_videos.html">Recording Videos</a></li>
@@ -661,6 +663,22 @@
 <a class="viewcode-back" href="../../../../../generated/motion_planning/algorithms/rrt/rrt.html#brom_drake.motion_planning.algorithms.rrt.base.BaseRRTPlannerConfig">[docs]</a>
 <span class="nd">@dataclass</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">BaseRRTPlannerConfig</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Settings for :py:class:`BaseRRTPlanner`. Distances are Euclidean norms in</span>
+<span class="sd">    joint space.</span>
+
+<span class="sd">    :param random_seed: Seed given to NumPy's global random generator when the</span>
+<span class="sd">        planner is constructed (not at each call to ``plan``).</span>
+<span class="sd">    :param steering_step_size: Largest distance from an existing node to the new</span>
+<span class="sd">        node added from it.</span>
+<span class="sd">    :param prob_sample_goal: Probability that an iteration grows the tree towards</span>
+<span class="sd">        the goal instead of towards a random configuration.</span>
+<span class="sd">    :param max_iterations: Maximum number of iterations. An iteration whose new</span>
+<span class="sd">        configuration is in collision adds no node but still counts.</span>
+<span class="sd">    :param convergence_threshold: Planning succeeds when a newly added node is</span>
+<span class="sd">        closer than this to the goal.</span>
+<span class="sd">    """</span>
+
     <span class="n">random_seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">23</span>
     <span class="n">steering_step_size</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.05</span>
     <span class="n">prob_sample_goal</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.25</span>
@@ -672,6 +690,37 @@
 <div class="viewcode-block" id="BaseRRTPlanner">
 <a class="viewcode-back" href="../../../../../generated/motion_planning/algorithms/rrt/rrt.html#brom_drake.motion_planning.algorithms.rrt.base.BaseRRTPlanner">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">BaseRRTPlanner</span><span class="p">(</span><span class="n">MotionPlanner</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    A single-tree RRT planner that grows a tree from the start configuration</span>
+<span class="sd">    towards the goal, one step per iteration.</span>
+
+<span class="sd">    Random configurations are drawn uniformly within the robot's joint limits,</span>
+<span class="sd">    During tree growth, only new nodes are collision-checked; the start</span>
+<span class="sd">    configuration and the motion between two nodes are not. After a goal is</span>
+<span class="sd">    found, every node is checked again before the planner returns.</span>
+
+<span class="sd">    The ``plan`` method can be given to a kinematic motion planning production,</span>
+<span class="sd">    which then supplies its own collision check:</span>
+
+<span class="sd">    .. code-block:: python</span>
+
+<span class="sd">        planner = BaseRRTPlanner(</span>
+<span class="sd">            production.arm,</span>
+<span class="sd">            production.plant,</span>
+<span class="sd">            production.scene_graph,</span>
+<span class="sd">        )</span>
+<span class="sd">        diagram, diagram_context = production.easy_cast_and_build(planner.plan)</span>
+
+<span class="sd">    To call ``plan`` yourself without a ``collision_check_fcn``, first set</span>
+<span class="sd">    ``planner.root_context`` to the context of the built diagram.</span>
+
+<span class="sd">    :param robot_model_idx: Model instance of the robot to plan for.</span>
+<span class="sd">    :param plant: Plant containing the robot. It must be finalized before</span>
+<span class="sd">        planning.</span>
+<span class="sd">    :param scene_graph: Scene graph used for collision checking.</span>
+<span class="sd">    :param config: Planner settings. Defaults to ``BaseRRTPlannerConfig()``.</span>
+<span class="sd">    """</span>
+
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="n">robot_model_idx</span><span class="p">:</span> <span class="n">ModelInstanceIndex</span><span class="p">,</span>
@@ -725,10 +774,29 @@
         <span class="n">q_start</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
         <span class="n">q_goal</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span>
         <span class="n">collision_check_fcn</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span> <span class="nb">bool</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">nx</span><span class="o">.</span><span class="n">DiGraph</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]:</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">nx</span><span class="o">.</span><span class="n">DiGraph</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Description:</span>
 <span class="sd">            This function executes the RRT planning algorithm.</span>
+
+<span class="sd">        :param q_start: Start configuration, as a NumPy array with one value per</span>
+<span class="sd">            actuated joint of the robot.</span>
+<span class="sd">        :param q_goal: Goal configuration, in the same form as ``q_start``.</span>
+<span class="sd">        :param collision_check_fcn: Function that returns True when a</span>
+<span class="sd">            configuration is in collision. If None, ``check_collision_in_config``</span>
+<span class="sd">            is used: it treats geometries closer than ``collision_threshold``</span>
+<span class="sd">            (1 cm by default) as colliding, and leaves the robot in</span>
+<span class="sd">            ``root_context`` at the last configuration checked.</span>
+<span class="sd">        :return: A tuple ``(rrt, goal_node_index)``. ``rrt`` is a</span>
+<span class="sd">            ``networkx.DiGraph`` whose nodes store a configuration in ``"q"``,</span>
+<span class="sd">            with node 0 at the start and edges pointing from parent to child.</span>
+<span class="sd">            ``goal_node_index`` is the node that reached the goal, or -1 if</span>
+<span class="sd">            ``max_iterations`` ran out. Test for failure with</span>
+<span class="sd">            ``goal_node_index == -1``; -1 is truthy, so ``not goal_node_index``</span>
+<span class="sd">            does not detect it.</span>
+<span class="sd">        :raises ValueError: If ``q_start`` or ``q_goal`` has the wrong length, if</span>
+<span class="sd">            the plant is not finalized, or if the default collision check is used</span>
+<span class="sd">            before ``root_context`` is set.</span>
 <span class="sd">        """</span>
         <span class="c1"># Input Processing</span>
         <span class="n">q_start</span> <span class="o">=</span> <span class="n">q_start</span><span class="o">.</span><span class="n">flatten</span><span class="p">()</span>
@@ -845,7 +913,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../../_static/documentation_options.js?v=70d8fd07"></script>
+</div><script src="../../../../../_static/documentation_options.js?v=d4a0791e"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/scripts/furo.js?v=46bd48cc"></script>
