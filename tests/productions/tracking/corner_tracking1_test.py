@@ -539,17 +539,18 @@ class CornerTracking1Test(unittest.TestCase):
         self.assertEqual(
             names,
             [
+                "arm",
                 "path_plane",
+                "start_configuration",
+                "start_offset",
+                "time_step",
                 "speed_scale",
                 "corner_radius",
                 "payload_mass",
                 "friction_scale",
-                "start_configuration",
-                "start_offset",
                 "servo_position_gain",
                 "servo_damping",
                 "servo_hold_time",
-                "time_step",
             ],
         )
         info = get_production_info("CornerTracking1")

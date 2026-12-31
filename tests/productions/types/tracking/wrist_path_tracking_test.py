@@ -12,10 +12,21 @@ from unittest import mock
 import numpy as np
 from pydrake.all import PiecewisePolynomial, Simulator
 
-from brom_drake.productions.tracking import CIRCLE_ARMS, CircleCalibration1
+from brom_drake.productions.tracking import (
+    CIRCLE_ARMS,
+    CircleCalibration1,
+    CirclePlane,
+    CornerPlane,
+    CornerTracking1,
+)
 from brom_drake.productions.types.tracking import (
     PathReference,
     WristPathTrackingProduction,
+)
+from brom_drake.productions.types.base.scenario import ScenarioError
+from brom_drake.productions.types.tracking.wrist_path_tracking import (
+    ARM_IDS,
+    PATH_PLANES,
 )
 
 Q_START = np.array([0.0, 1.0, 0.8, 0.0, 0.0, 0.0])
@@ -36,14 +47,15 @@ def smooth_step(t, duration):
 class JointSwing(WristPathTrackingProduction):
     """Swings one joint of the WidowX AI by ``swing`` (rad)."""
 
+    arms = CIRCLE_ARMS
+    default_arm = "trossen_widowx_ai"
     path_noun = "swing"
     path_advice = "Swing less."
 
     def __init__(self, joint=0, swing=0.4, duration=2.0, **kwargs):
-        super().__init__(**kwargs)
+        super().__init__(meshcat_port_number=None, **kwargs)
         self.joint, self.swing, self.duration = joint, swing, duration
-        arm = CIRCLE_ARMS["trossen_widowx_ai"]
-        self.set_up("trossen_widowx_ai", arm, arm.make_station(1e-3, None))
+        self.set_up()
 
     def path_marks(self):
         return np.array([[0.3, -0.1, 0.2], [0.3, 0.1, 0.2]])
@@ -107,6 +119,94 @@ class PathReferenceTest(unittest.TestCase):
         joints = JointSwing().reference.joints_over_path
         with self.assertRaisesRegex(ValueError, "must be the length"):
             PathReference(joints, lambda t: (t, 1.0, 0.0), 2.0, period=0.5)
+
+
+class SharedParametersTest(unittest.TestCase):
+    """The parameters that the parent class defines for every production."""
+
+    SHARED = ["arm", "path_plane", "start_configuration", "start_offset", "time_step"]
+
+    def test_every_production_has_them(self):
+        """Test that they mean the same everywhere, but for each one's arms."""
+        parent = WristPathTrackingProduction.Scenario.schema()["fields"]
+        self.assertEqual([field["name"] for field in parent], self.SHARED)
+        productions = [
+            production
+            for production in WristPathTrackingProduction.__subclasses__()
+            if production.__module__.startswith("brom_drake.")
+        ]
+        self.assertLessEqual({CircleCalibration1, CornerTracking1}, set(productions))
+        for production in productions:
+            with self.subTest(production=production.__name__):
+                self.assertIs(production.__bases__[0], WristPathTrackingProduction)
+                fields = {
+                    field["name"]: field
+                    for field in production.Scenario.schema()["fields"]
+                }
+                for field in parent[1:]:
+                    self.assertEqual(fields[field["name"]], field)
+                self.assertEqual(set(fields["arm"]["choices"]), set(production.arms))
+                self.assertLessEqual(set(production.arms), set(ARM_IDS))
+                self.assertEqual(fields["arm"]["default"], production.default_arm)
+                self.assertEqual(fields["arm"]["subject"], "robot")
+                # The subclass's own scenario does not define them again
+                own = production.Scenario.__annotations__
+                self.assertEqual(set(own) & set(self.SHARED), {"arm"})
+                self.assertLessEqual(
+                    set(self.SHARED), set(production.accepted_arguments())
+                )
+
+    def test_planes_are_the_same_for_every_path(self):
+        self.assertEqual({plane.value for plane in CirclePlane}, set(PATH_PLANES))
+        self.assertEqual({plane.value for plane in CornerPlane}, set(PATH_PLANES))
+
+    def test_they_reach_the_station(self):
+        production = CornerTracking1(
+            arm="ufactory_uf850",
+            path_plane="horizontal",
+            start_offset=0.1,
+            time_step=2e-3,
+            meshcat_port_number=None,
+        )
+        self.assertEqual(production.path_plane, "horizontal")
+        self.assertIs(production.path.plane, CornerPlane.kHorizontal)
+        self.assertEqual(production.plant.time_step(), 2e-3)
+        np.testing.assert_allclose(
+            production.start_configuration, production.path_start + 0.1
+        )
+
+    def test_bad_values(self):
+        for kwargs, message in [
+            (dict(arm="trossen_widowx_ai"), "CornerTracking1 has no arm.*uf850"),
+            (dict(path_plane="diagonal"), "Unknown path_plane.*vertical"),
+        ]:
+            with self.subTest(**kwargs), self.assertRaisesRegex(ValueError, message):
+                CornerTracking1(meshcat_port_number=None, **kwargs)
+        for production in [CircleCalibration1, CornerTracking1]:
+            with self.assertRaisesRegex(ScenarioError, "not both"):
+                production.Scenario.validate(
+                    {"start_configuration": [0.0] * 6, "start_offset": 0.1}
+                )
+            with self.assertRaisesRegex(ValueError, "needs 6 joint positions"):
+                production(start_configuration=[0.0] * 7, meshcat_port_number=None)
+
+    def test_a_subclass_without_arms(self):
+        class NoArms(WristPathTrackingProduction):
+            pass
+
+        with self.assertRaisesRegex(TypeError, "NoArms must set arms, and default_arm"):
+            NoArms()
+        with self.assertRaisesRegex(TypeError, "NoArms must set arms, and default_arm"):
+            NoArms.suggested_simulation_settings()
+
+    def test_suggested_time_step_is_the_arms(self):
+        for production, scenario, name in [
+            (CircleCalibration1, None, "the Trossen WidowX AI"),
+            (CircleCalibration1, {"arm": "ufactory_uf850"}, "the UFACTORY 850"),
+            (CornerTracking1, {}, "the UFACTORY 850"),
+        ]:
+            setting = production.suggested_simulation_settings(scenario)["time_step"]
+            self.assertEqual(setting.reason, f"suggested for {name}")
 
 
 class WristPathTrackingProductionTest(unittest.TestCase):
@@ -202,7 +302,8 @@ class WristPathTrackingProductionTest(unittest.TestCase):
         """Test that a subclass without its hooks fails clearly."""
 
         class NoPath(WristPathTrackingProduction):
-            pass
+            arms = CIRCLE_ARMS
+            default_arm = "ufactory_uf850"
 
         for hook in ["path_marks", "make_reference"]:
             with self.assertRaisesRegex(NotImplementedError, f"NoPath.*{hook}"):

@@ -143,12 +143,12 @@ class ScenarioContractTest(unittest.TestCase):
             # CircleCalibration1: the circle is the path the robot's wrist follows
             "circle_center",
             "circle_radius",
-            "circle_plane",
             "circle_period",
             "laps",
+            # Both tracking productions
+            "path_plane",
             "start_offset",
             # CornerTracking1: the wrist's path, and the arm that follows it
-            "path_plane",
             "speed_scale",
             "corner_radius",
             "payload_mass",

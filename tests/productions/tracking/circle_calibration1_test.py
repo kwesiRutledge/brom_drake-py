@@ -10,6 +10,10 @@ circle with the default and ideal trackers.
 
 import importlib.util
 import re
+import copy
+from dataclasses import dataclass
+import inspect
+import pickle
 import unittest
 from unittest import mock
 
@@ -18,6 +22,7 @@ from pydrake.all import MultibodyForces, Simulator
 
 from brom_drake.all import CircleCalibration1, IdealTracker
 from brom_drake.metrics import robot_geometry_ids, robot_model_instances
+from brom_drake.productions.types.base.scenario import ChoiceParam, param
 from brom_drake.productions.catalog import get_production_info
 from brom_drake.productions.tracking import (
     CIRCLE_ARMS,
@@ -84,7 +89,7 @@ class CircleDefaultsTest(unittest.TestCase):
             arm=arm,
             meshcat_port_number=None,
             circle_radius=radius,
-            circle_plane=plane,
+            path_plane=plane,
             circle_period=5.0,  # the fastest
         )
         plant = production.station.controller_plant
@@ -159,7 +164,7 @@ class CircleDefaultsTest(unittest.TestCase):
             CircleCalibration1(
                 meshcat_port_number=None,
                 circle_center=[0.28, 0.15, 0.25],
-                circle_plane="horizontal",
+                path_plane="horizontal",
             )
         self.assertIn("link_3", str(caught.exception))
 
@@ -169,7 +174,7 @@ class CircleDefaultsTest(unittest.TestCase):
             CircleCalibration1(
                 meshcat_port_number=None,
                 circle_center=[0.45, 0.25, 0.45],
-                circle_plane="horizontal",
+                path_plane="horizontal",
             )
 
     def test_uf850_refuses_what_it_cannot_follow(self):
@@ -180,7 +185,7 @@ class CircleDefaultsTest(unittest.TestCase):
                 meshcat_port_number=None,
                 circle_center=[0.6, 0.25, 0.6],
                 circle_radius=0.15,
-                circle_plane="horizontal",
+                path_plane="horizontal",
             )
         near_a_singularity = dict(
             arm="ufactory_uf850",
@@ -282,7 +287,7 @@ class CircleCalibration1Test(unittest.TestCase):
         for plane in PLANES:
             with self.subTest(plane=plane):
                 _, metrics = self.run_production(
-                    "default", arm="ufactory_uf850", circle_plane=plane
+                    "default", arm="ufactory_uf850", path_plane=plane
                 )
                 peak = metrics["Circle: Peak Wrist Error"]
                 self.assertLess(peak, 0.012)
@@ -328,9 +333,11 @@ class CircleCalibration1Test(unittest.TestCase):
         self.assertIs(production.circle.plane, CirclePlane.kVertical)
         np.testing.assert_allclose(production.circle.center, [0.35, 0.0, 0.30])
         self.assertAlmostEqual(production.circle.radius, 0.10)
-        self.assertEqual(
-            CircleCalibration1.Scenario.schema()["fields"][3]["default"], "vertical"
-        )
+        defaults = {
+            field["name"]: field["default"]
+            for field in CircleCalibration1.Scenario.schema()["fields"]
+        }
+        self.assertEqual(defaults["path_plane"], "vertical")
 
     def test_start_offset_settles_then_tracks(self):
         """Test a start 0.2 rad off on every joint: a big error, closed quickly."""
@@ -390,14 +397,14 @@ class CircleCalibration1Test(unittest.TestCase):
             names,
             [
                 "arm",
-                "circle_center",
-                "circle_radius",
-                "circle_plane",
-                "circle_period",
-                "laps",
+                "path_plane",
                 "start_configuration",
                 "start_offset",
                 "time_step",
+                "circle_center",
+                "circle_radius",
+                "circle_period",
+                "laps",
             ],
         )
         for name in names:
@@ -408,7 +415,98 @@ class CircleCalibration1Test(unittest.TestCase):
 
 
 class ReleasedNamesTest(unittest.TestCase):
-    """The public names of brom_drake 1.3.5 that have moved since."""
+    """The public names of brom_drake 1.3.5 that have moved or changed since."""
+
+    def test_circle_plane_still_works(self):
+        """Test path_plane's old name, as an argument and in a scenario."""
+        Scenario = CircleCalibration1.Scenario
+        for kwargs in [
+            dict(circle_plane="horizontal"),
+            dict(circle_plane=CirclePlane.kHorizontal),
+            dict(path_plane="horizontal"),
+            dict(path_plane="horizontal", circle_plane="horizontal"),
+            dict(path_plane="horizontal", circle_plane="vertical"),
+            Scenario.constructor_kwargs({"circle_plane": "horizontal"}),
+        ]:
+            with self.subTest(**kwargs):
+                production = CircleCalibration1(meshcat_port_number=None, **kwargs)
+                self.assertIs(production.circle.plane, CirclePlane.kHorizontal)
+        # By position, as in 1.3.5: arm, center, radius, plane, period, laps, start,
+        # offset, time step, port
+        production = CircleCalibration1(
+            "ufactory_uf850", None, 0.08, "horizontal", 12.0, 2.0, None, 0.1, 2e-3, None
+        )
+        self.assertIs(production.circle.plane, CirclePlane.kHorizontal)
+        self.assertEqual(production.circle.period, 12.0)
+        self.assertEqual(production.plant.time_step(), 2e-3)
+
+        self.assertEqual(
+            Scenario.validate({"circle_plane": "horizontal"}),
+            {"path_plane": "horizontal"},
+        )
+        # The new name counts, even with the default's value
+        with self.assertWarnsRegex(UserWarning, 'circle_plane "horizontal" is ignored'):
+            production = CircleCalibration1(
+                path_plane="vertical",
+                circle_plane="horizontal",
+                meshcat_port_number=None,
+            )
+        self.assertIs(production.circle.plane, CirclePlane.kVertical)
+        # A copy of the default is still the default
+        default = inspect.signature(CircleCalibration1).parameters["path_plane"].default
+        for copied in [copy.deepcopy(default), pickle.loads(pickle.dumps(default))]:
+            production = CircleCalibration1(
+                path_plane=copied, circle_plane="horizontal", meshcat_port_number=None
+            )
+            self.assertIs(production.circle.plane, CirclePlane.kHorizontal)
+        with self.assertRaisesRegex(ValueError, "path_plane is given more than once"):
+            Scenario.validate({"circle_plane": "vertical", "path_plane": "vertical"})
+
+    def test_subclasses_written_for_1_3_5(self):
+        """Test subclasses that use circle_plane in their own way."""
+
+        class Flat(CircleCalibration1):
+            def __init__(self, circle_plane="horizontal", **kwargs):
+                super().__init__(circle_plane=circle_plane, **kwargs)
+
+            @dataclass
+            class Scenario(CircleCalibration1.Scenario):
+                circle_plane: str = param(
+                    ChoiceParam({"horizontal": "horizontal"}), "horizontal"
+                )
+
+        production = Flat(meshcat_port_number=None)
+        self.assertIs(production.circle.plane, CirclePlane.kHorizontal)
+        production = Flat(path_plane="vertical", meshcat_port_number=None)
+        self.assertIs(production.circle.plane, CirclePlane.kVertical)
+        # It has one plane field, its own
+        fields = [f.name for f, _ in Flat.Scenario.param_fields()]
+        self.assertIn("circle_plane", fields)
+        self.assertNotIn("path_plane", fields)
+        kwargs = Flat.Scenario.constructor_kwargs(
+            Flat.Scenario.values_with_defaults({})
+        )
+        production = Flat(meshcat_port_number=None, **kwargs)
+        self.assertIs(production.circle.plane, CirclePlane.kHorizontal)
+        given = {"circle_plane": "horizontal"}
+        self.assertEqual(Flat.Scenario.validate(given), given)
+        with self.assertRaisesRegex(ValueError, "circle_plane"):
+            Flat.Scenario.validate({"circle_plane": "vertical"})
+
+    def test_a_subclass_with_its_own_arms(self):
+        class Mine(CircleCalibration1):
+            arms = {"mine": CIRCLE_ARMS["ufactory_uf850"]}
+            default_arm = "mine"
+
+            def __init__(self, arm="mine", **kwargs):
+                super().__init__(arm=arm, **kwargs)
+
+            @dataclass
+            class Scenario(CircleCalibration1.Scenario):
+                arm: str = param(ChoiceParam({"mine": "mine"}), "mine")
+
+        self.assertEqual(Mine.Scenario.validate({"laps": 2.0}), {"laps": 2.0})
+        self.assertEqual(Mine(meshcat_port_number=None).arm_id, "mine")
 
     def test_names_in_the_module(self):
         """Test the names that can still be imported from circle_calibration1."""

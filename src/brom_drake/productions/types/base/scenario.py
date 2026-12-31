@@ -771,6 +771,14 @@ class Scenario:
         in a single call to :meth:`validate`, for example
         ``(("start_configuration", "start_pose"),)``.
 
+    renamed_fields: dict[str, str]
+        The old name of each field that was renamed, mapped to its new one.
+        :meth:`validate` still accepts a value under its old name, and returns
+        it under the new one. Only the new names are in :meth:`schema`. A
+        subclass keeps its parents' renames (see :meth:`old_field_names`).
+
+        .. versionadded:: 1.3.7
+
     *Checks that compare fields*
 
     :meth:`validate` checks each field on its own. To check fields against
@@ -779,6 +787,7 @@ class Scenario:
     """
 
     mutually_exclusive: ClassVar[Tuple[Tuple[str, ...], ...]] = ()
+    renamed_fields: ClassVar[Dict[str, str]] = {}
 
     @classmethod
     def param_fields(cls) -> List[Tuple[dataclasses.Field, ParamSpec]]:
@@ -811,13 +820,44 @@ class Scenario:
             for name in group:
                 if name not in names:
                     problems.append(f"mutually_exclusive names unknown field {name!r}")
+        for old, new in cls.__dict__.get("renamed_fields", {}).items():
+            if new not in names:
+                problems.append(f"renamed_fields names unknown field {new!r}")
+            if old in names:
+                problems.append(f"renamed_fields: {old!r} is still a field")
 
         if problems:
             raise TypeError(
                 f"Invalid Scenario declaration {cls.__qualname__}: "
                 + "; ".join(problems)
             )
-        return out
+        # A subclass that declares a field by its old name again has that one instead
+        replaced = {new for old, new in cls._all_renames().items() if old in names}
+        return [(f, spec) for f, spec in out if f.name not in replaced]
+
+    @classmethod
+    def _all_renames(cls) -> Dict[str, str]:
+        """``renamed_fields`` of this class and its parents."""
+        renames: Dict[str, str] = {}
+        for klass in reversed(cls.__mro__):
+            renames.update(klass.__dict__.get("renamed_fields", {}))
+        return renames
+
+    @classmethod
+    def old_field_names(cls) -> Dict[str, str]:
+        """
+        *Description*
+
+        Every old name that :meth:`validate` accepts, mapped to the field's
+        name: ``renamed_fields`` of this class and its parents. A name that a
+        subclass declares as a field again is that field, not an old name.
+
+        .. versionadded:: 1.3.7
+        """
+        fields = {f.name for f in dataclasses.fields(cls)}
+        return {
+            old: new for old, new in cls._all_renames().items() if old not in fields
+        }
 
     @classmethod
     def subject_of(cls, name: str) -> str:
@@ -904,6 +944,19 @@ class Scenario:
         problems: List[str] = []
         overrides: Dict[str, Any] = {}
 
+        given, values, labels = values, {}, {}
+        renamed = cls.old_field_names()
+        for name, value in given.items():
+            new_name = renamed.get(name, name)
+            if new_name in values or (new_name != name and new_name in given):
+                problems.append(
+                    f"{new_name} is given more than once: {name} is an old name of it"
+                )
+                continue
+            values[new_name] = value
+            if new_name != name:
+                labels[new_name] = f"{new_name} (given as {name})"
+
         for name in values:
             if name not in specs:
                 problems.append(
@@ -919,9 +972,12 @@ class Scenario:
                 if _field_default(f) is None:
                     overrides[name] = None
                 else:
-                    problems.append(f"{name}: None is not allowed for this parameter")
+                    problems.append(
+                        f"{labels.get(name, name)}: None is not allowed for this "
+                        "parameter"
+                    )
                 continue
-            normalized = spec.check(value, name, problems)
+            normalized = spec.check(value, labels.get(name, name), problems)
             if normalized is not None:
                 overrides[name] = normalized
 
