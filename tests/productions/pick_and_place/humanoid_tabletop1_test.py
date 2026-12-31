@@ -7,6 +7,7 @@ and a full headless run with the starter's grasp and planner, which places the
 can (placement_success) and reports the metrics Saphira compares.
 """
 
+import json
 import unittest
 
 import numpy as np
@@ -118,8 +119,23 @@ class HumanoidTabletop1SceneTest(unittest.TestCase):
         np.testing.assert_allclose(
             (lower[:2] + upper[:2]) / 2.0, production.placement_region_center_xy
         )
-        self.assertGreater(lower[1], production.pick_xy[1])
+        # Clear of the can (66 mm across) at its start
+        self.assertGreater(lower[1], production.pick_xy[1] + 0.033)
         self.assertEqual(len(production.placement_region.allowed_faces), 1)
+
+    def test_g1_body_is_an_obstacle(self):
+        """The G1's still bodies (torso, head, legs, left arm) are obstacles
+        for the right arm, which moves."""
+        production = self.production
+        names = production.robot_obstacle_body_names()
+        for name in ["torso_link", "head_link", "left_elbow_link", "pelvis"]:
+            self.assertIn(name, names)
+        for name in HumanoidTabletop1.right_arm_link_names:
+            self.assertNotIn(name, names)
+        # Folding the right forearm into the chest touches the torso
+        q = np.array(production.start_configuration)
+        q[0], q[1], q[3] = -0.3, 0.6, 2.0
+        self.assertLess(production.scene_clearance(q, max_distance=0.05), 0.0)
 
 
 class HumanoidTabletop1ConstructionTest(unittest.TestCase):
@@ -130,6 +146,17 @@ class HumanoidTabletop1ConstructionTest(unittest.TestCase):
         self.assertNotIn(
             ArmChoice.kUnitreeG1RightArm, WarehouseLogistics1.supported_arms
         )
+
+    def test_refuses_pedestal_arguments(self):
+        """The G1 stands at the origin with its Dex1-1: no pedestal or gripper."""
+        for kwargs in [
+            {"pedestal_position": [0.0, 0.0, 0.5]},
+            {"pedestal_yaw": 1.0},
+            {"gripper_type": None},
+        ]:
+            with self.subTest(kwargs=kwargs):
+                with self.assertRaisesRegex(TypeError, "does not take"):
+                    HumanoidTabletop1(meshcat_port_number=None, **kwargs)
 
     def test_metrics_need_a_run(self):
         """metrics() asks for a run first."""
@@ -151,14 +178,20 @@ class HumanoidTabletop1ConstructionTest(unittest.TestCase):
         )
         for values, message in [
             (
-                {"X_WorldObject": {"xyz": [0.10, -0.30, 0.70], "rpy": [0, 0, 0]}},
+                {"X_WorldObject": {"xyz": [0.40, -0.20, 0.73], "rpy": [0, 0, 0]}},
                 "X_WorldObject",
             ),
+            (
+                {"start_pose": {"xyz": [0.25, -0.15, 0.60], "rpy": [3.14, 0, 0]}},
+                "start_pose",
+            ),
+            ({"placement_center": [0.25, -0.20, 0.74]}, "covers the object's start"),
+            ({"placement_yaw_range": [1.0, -1.0]}, "greater than the maximum"),
             ({"placement_center": [0.25, 0.0, 0.80]}, "not on the table top"),
             (
                 {
-                    "placement_center": [0.25, 0.30, 0.74],
-                    "placement_size": [0.14, 0.14, 0.12],
+                    "placement_center": [0.20, 0.05, 0.74],
+                    "placement_size": [0.40, 0.14, 0.12],
                 },
                 "does not fit on",
             ),
@@ -213,9 +246,48 @@ class HumanoidTabletop1RunTest(unittest.TestCase):
         self.assertLess(metrics["Pick and Place: Distance to Region Center"], 0.05)
         self.assertGreater(metrics["Pick and Place: Min Path Clearance"], 0.0)
         self.assertLess(metrics["Pick and Place: Carry Tilt"], np.deg2rad(5.0))
-        self.assertAlmostEqual(
-            metrics["Pick and Place: Task Time"], diagram_context.get_time(), delta=0.01
+        t_done = next(
+            t
+            for t, state in production.dispenser.state_log
+            if state == PickAndPlaceScriptState.kDone
         )
+        self.assertEqual(metrics["Pick and Place: Task Time"], t_done)
+        self.assertLessEqual(t_done, diagram_context.get_time())
+
+        # The metadata file has the scene and, after the run, the metrics
+        metadata = json.loads(production.metadata_path.read_text())
+        self.assertEqual(
+            metadata["pelvis_position"], [0.0, 0.0, G1_STANDING_PELVIS_HEIGHT]
+        )
+        self.assertNotIn("pedestal_yaw", metadata)
+        self.assertEqual(metadata["table"]["height"], production.table_height)
+        self.assertEqual(metadata["metrics"], metrics)
+        self.assertTrue(metadata["placement_success"])
+
+    def test_failed_run_reports_the_time_limit(self):
+        """
+        A run that cannot hold the can (the gripper never closes) fails, and
+        its metrics report no success and the time limit as its task time.
+        """
+        production = HumanoidTabletop1(
+            meshcat_port_number=None, grasp_gripper_command=[0.0]
+        )
+        planning_algorithm, carry_planning_algorithm = starter.make_planner(production)
+        diagram, diagram_context = production.easy_cast_and_build(
+            planning_algorithm,
+            starter.make_grasp_selection(production),
+            with_watcher=False,
+            carry_planning_algorithm=carry_planning_algorithm,
+        )
+        simulator = Simulator(diagram, diagram_context)
+        production.add_termination_monitor(simulator)
+        simulator.AdvanceTo(production.time_limit)
+
+        self.assertFalse(production.evaluate_placement(diagram_context))
+        self.assertIsNotNone(production.failed_state)
+        metrics = production.metrics()
+        self.assertEqual(metrics["Pick and Place: Placement Success"], 0.0)
+        self.assertEqual(metrics["Pick and Place: Task Time"], production.time_limit)
 
 
 if __name__ == "__main__":

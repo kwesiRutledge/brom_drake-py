@@ -129,7 +129,10 @@ class HumanoidTabletop1(WarehouseLogistics1):
 
     table_center_xy, table_footprint, table_height
         The table's center (x, y), its size (along x, along y) and the height
-        of its top.
+        of its top. A subclass that changes ``table_height`` must set
+        ``shelf_levels = (table_height,)`` too (the placement region rests on
+        the first of ``shelf_levels``), and should re-declare the
+        ``Scenario``'s ranges, which follow this class's table.
 
     pick_xy
         Where the object stands at the start (its center, in x and y).
@@ -156,6 +159,10 @@ class HumanoidTabletop1(WarehouseLogistics1):
     table_height: float = 0.68
 
     pick_xy: Tuple[float, float] = (0.25, -0.22)
+
+    #: How far (m) the placement region must stay from the object's start, for
+    #: the Scenario check (about the soup can's radius)
+    start_spot_margin: float = 0.035
 
     # The placement region rests on the table top (the base class calls the
     # surface it rests on a shelf)
@@ -203,10 +210,11 @@ class HumanoidTabletop1(WarehouseLogistics1):
             subject="robot",
         )
         start_pose: dict = param(
-            PoseParam(xyz_min=(0.0, -0.5, 0.6), xyz_max=(0.6, 0.3, 1.3)),
+            # In front of the G1 and above the table top
+            PoseParam(xyz_min=(0.0, -0.5, 0.75), xyz_max=(0.6, 0.3, 1.3)),
             description=(
                 "Pose of the arm's end_effector frame at the start, in the "
-                "world frame."
+                "world frame, above the table."
             ),
             subject="robot",
         )
@@ -216,19 +224,22 @@ class HumanoidTabletop1(WarehouseLogistics1):
             subject="object",
         )
         X_WorldObject: dict = param(
-            # x and y span the table
-            PoseParam(xyz_min=(0.15, -0.45, 0.68), xyz_max=(0.65, 0.35, 0.9)),
+            # Where the right hand reaches straight down over the table; the
+            # height is the object's origin, above the table top
+            PoseParam(xyz_min=(0.20, -0.28, 0.69), xyz_max=(0.30, 0.02, 0.80)),
             description=(
-                "Pose of the object at the start, over the table (None: upright "
-                "at x = 0.25, y = -0.22)."
+                "Pose of the object at the start, on the table where the right "
+                "hand reaches it from above: x 0.20 to 0.30 m, y -0.28 to "
+                "0.02 m (None: upright at x = 0.25, y = -0.22, on the table)."
             ),
             subject="object",
         )
         placement_center: list = param(
-            VectorParam(3, (0.15, -0.45, 0.68), (0.65, 0.35, 1.0), "m"),
+            VectorParam(3, (0.20, -0.28, 0.70), (0.30, 0.05, 1.0), "m"),
             description=(
                 "Center of the placement region, a box whose bottom rests on "
-                "the table (None: x = 0.25, y = 0.0)."
+                "the table, where the right hand reaches it from above: x 0.20 "
+                "to 0.30 m, y -0.28 to 0.05 m (None: x = 0.25, y = 0.0)."
             ),
         )
         placement_size: list = param(
@@ -289,6 +300,20 @@ class HumanoidTabletop1(WarehouseLogistics1):
                     )
                     break
 
+            # The region does not cover where the object starts (with room for
+            # the object, about its largest horizontal half-width)
+            if values["X_WorldObject"] is None:
+                p_object = np.array(scene.pick_xy)
+            else:
+                p_object = np.array(values["X_WorldObject"]["xyz"][:2], dtype=float)
+            margin = scene.start_spot_margin
+            if np.all(np.abs(p_object - center[:2]) < size[:2] / 2.0 + margin):
+                problems.append(
+                    "placement_center: the placement region covers the object's "
+                    f"start ({p_object[0]:.3f}, {p_object[1]:.3f}), within "
+                    f"{margin} m."
+                )
+
             yaw_range = values["placement_yaw_range"]
             if yaw_range is not None and yaw_range[0] > yaw_range[1]:
                 problems.append(
@@ -305,6 +330,7 @@ class HumanoidTabletop1(WarehouseLogistics1):
         placement_center: Optional[Sequence[float]] = None,
         placement_size: Optional[Sequence[float]] = None,
         placement_yaw_range: Optional[Sequence[float]] = None,
+        placement_faces: str = "tote_face",
         grasp_gripper_command: Optional[Sequence[float]] = None,
         time_step: float = 1e-3,
         meshcat_port_number: Optional[int] = 7001,
@@ -344,6 +370,13 @@ class HumanoidTabletop1(WarehouseLogistics1):
             The range of yaw about world z, ``[min, max]`` in radians, that
             the object may rest at. By default (None), any yaw.
 
+        placement_faces: str, optional
+            Which stable faces the object may rest on: ``"tote_face"`` (the
+            default), only the face it stands on at the start (the base class
+            calls it the tote face), or ``"all"``. With ``"all"``, the soup can
+            may be planned onto one of its 7.5 degree facets, which tilts the
+            carry past the starter's limit.
+
         grasp_gripper_command: Sequence[float], optional
             The gripper command that closes the Dex1-1 on the object, from 0
             (open) to 1 (closed). By default (None), ``[0.9]``.
@@ -359,11 +392,27 @@ class HumanoidTabletop1(WarehouseLogistics1):
             The arm's joint positions, or its ``end_effector`` frame's pose, at
             the start. By default, the configuration that puts the end effector
             at ``X_PedestalHome`` from the pelvis.
+
+        *Raises*
+
+        TypeError
+            If given ``pedestal_position``, ``pedestal_yaw`` or
+            ``gripper_type``: the G1 stands at the origin (``X_WorldBase``) and
+            carries the Dex1-1.
         """
+        refused = [
+            name
+            for name in ("pedestal_position", "pedestal_yaw", "gripper_type")
+            if name in kwargs
+        ]
+        if refused:
+            raise TypeError(
+                f"HumanoidTabletop1 does not take {', '.join(refused)}: the G1 "
+                "stands at the world origin with its Dex1-1 gripper."
+            )
+        self.default_placement_faces = placement_faces
         if placement_region is None:
-            # The object stands on the face it stands on at the start (the base
-            # class calls it the tote face)
-            kwargs.setdefault("placement_faces", "tote_face")
+            kwargs["placement_faces"] = placement_faces
         super().__init__(
             SOUP_CAN_URL if path_to_object is None else path_to_object,
             arm=arm,
@@ -397,6 +446,50 @@ class HumanoidTabletop1(WarehouseLogistics1):
     def tote_floor_height(self) -> float:
         """The height of the surface the object starts on (the table top)."""
         return self.table_height
+
+    @staticmethod
+    def tote_center_for(scene) -> np.ndarray:
+        """Where the object stands at the start, for the production or its class."""
+        return np.array([*scene.pick_xy, scene.table_height])
+
+    def default_placement_region(self) -> PlacementRegion:
+        """
+        *Description*
+
+        The default placement region: a box on the table at
+        ``placement_region_center_xy`` (``placement_region_size``, its height
+        grown to fit the object), where the object rests on the faces that
+        ``placement_faces`` allows (by default, the face it starts on), at
+        any yaw.
+        """
+        lower, upper = super().default_placement_region().box
+        return self.make_placement_region(
+            (lower + upper) / 2.0, upper - lower, faces=self.default_placement_faces
+        )
+
+    def robot_obstacle_body_names(self) -> Tuple[str, ...]:
+        """
+        *Description*
+
+        The G1's bodies that stay still (all but the right arm's 7 links), so
+        the right arm, its gripper and a held object keep clear of the torso,
+        head, legs and left arm. Links that a joint connects to the right arm
+        (the torso, to the shoulder) are not checked against it.
+        """
+        moving = set(self.right_arm_link_names)
+        bodies = [self.plant.get_body(i) for i in self.plant.GetBodyIndices(self.arm)]
+        return tuple(body.name() for body in bodies if body.name() not in moving)
+
+    #: The right arm's links, from the shoulder to the wrist
+    right_arm_link_names: Tuple[str, ...] = (
+        "right_shoulder_pitch_link",
+        "right_shoulder_roll_link",
+        "right_shoulder_yaw_link",
+        "right_elbow_link",
+        "right_wrist_roll_link",
+        "right_wrist_pitch_link",
+        "right_wrist_yaw_link",
+    )
 
     def add_fixtures(
         self, plant: Optional[MultibodyPlant] = None
@@ -441,7 +534,17 @@ class HumanoidTabletop1(WarehouseLogistics1):
             CameraSpec.looking_at(
                 "table",
                 position=table_top + [0.25, -0.75, 0.45],
-                target=[0.25, -0.11, self.table_height + 0.05],
+                # Between the object's start and the placement region
+                target=[
+                    *(
+                        (
+                            self.X_WorldObject.translation()[:2]
+                            + self.placement_region_center[:2]
+                        )
+                        / 2.0
+                    ),
+                    self.table_height + 0.05,
+                ],
                 fov_y=np.deg2rad(40),
             ),
         ]
@@ -461,13 +564,15 @@ class HumanoidTabletop1(WarehouseLogistics1):
           after the script reached kDone, else 0.
         - Distance to Region Center: how far (m) the object's final position is
           from the region's center, in x and y.
-        - Task Time: when the script ended (s, simulation time), in kDone or
-          kFailed.
+        - Task Time: when the script reached kDone (s, simulation time). A run
+          that did not reach it reports ``time_limit``, the longest a run can
+          take, so a failure never looks faster.
         - Planning Time: how long (s, wall clock) the arm's motions took to plan.
         - Path Length: the arm's planned paths' total length in joint space
           (rad).
         - Min Path Clearance: the smallest clearance (m) of any planned path from
-          the scene.
+          the scene (the table, and the G1's own body for the right arm),
+          measured up to 0.05 m.
         - Carry Tilt: how far (rad) the held object tilts during the carry.
 
         *Raises*
@@ -481,14 +586,19 @@ class HumanoidTabletop1(WarehouseLogistics1):
             )
         center = self.placement_region_center
         final = self.X_WorldObject_final.translation()
-        log = self.dispenser.state_log
+        done_times = [
+            t
+            for t, state in self.dispenser.state_log
+            if state == PickAndPlaceScriptState.kDone
+        ]
+        task_time = done_times[0] if done_times else self.time_limit
         plan = self.motion_plan
         return {
             "Pick and Place: Placement Success": float(self.placement_success),
             "Pick and Place: Distance to Region Center": float(
                 np.linalg.norm(final[:2] - center[:2])
             ),
-            "Pick and Place: Task Time": float(log[-1][0]),
+            "Pick and Place: Task Time": float(task_time),
             "Pick and Place: Planning Time": float(plan.planning_time),
             "Pick and Place: Path Length": plan.path_length,
             "Pick and Place: Min Path Clearance": float(
@@ -501,6 +611,20 @@ class HumanoidTabletop1(WarehouseLogistics1):
     def id(self) -> ProductionID:
         return ProductionID.kHumanoidTabletop1
 
+    def evaluate_placement(self, diagram_context) -> bool:
+        """
+        *Description*
+
+        Checks the placement as ``WarehouseLogistics1.evaluate_placement()``
+        does, and also records ``metrics()`` in the production's metadata
+        file.
+        """
+        placement_success = super().evaluate_placement(diagram_context)
+        self._metadata["metrics"] = self.metrics()
+        if self.metadata_path is not None:
+            self.save_metadata()
+        return placement_success
+
     def _record_metadata(self):
         WarehouseLogistics1._record_metadata(self)
         # The pedestal is the G1's pelvis here
@@ -511,5 +635,6 @@ class HumanoidTabletop1(WarehouseLogistics1):
             "footprint": list(self.table_footprint),
             "height": self.table_height,
         }
-        if self.placement_success is not None and self.motion_plan is not None:
-            self._metadata["metrics"] = self.metrics()
+        # The base class wrote the file before the lines above
+        if self.metadata_path is not None:
+            self.save_metadata()
