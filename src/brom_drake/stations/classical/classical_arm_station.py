@@ -153,7 +153,8 @@ class ClassicalArmStation(Diagram):
                                             |   Station     |
                                             -----------------
 
-    The arm's base (``base_link``) is welded to the world at ``X_WorldBase``
+    The arm's base (``base_frame_name``, ``base_link`` by default) is welded to
+    the world at ``X_WorldBase``
     (the world origin by default), in both the simulated plant and the
     controller plant. The gripper (if any) is welded to the arm's tool flange.
 
@@ -166,6 +167,12 @@ class ClassicalArmStation(Diagram):
       (e.g., ``ur10e`` gives ``ur10e_arm_position_measured``).
     - ``flange_frame_name``: the name of the arm's tool flange frame in its model.
     - ``arm_urdf_path()``: the path to the arm's URDF file.
+
+    It can also change:
+
+    - ``base_frame_name``: the frame welded to the world (``base_link`` by default).
+    - ``add_gripper()``: how the gripper is added (by default, the Robotiq 2F-85
+      when ``gripper_type`` asks for it).
 
     An arm whose URDF has no motor inertia can also pass a ``reflected_inertia``, as
     ``KinovaGen3Station`` and ``UF850Station`` do (``UR10eStation`` and
@@ -180,6 +187,10 @@ class ClassicalArmStation(Diagram):
 
     #: Name of the arm's tool flange frame (the gripper is welded to it)
     flange_frame_name: str = ""
+
+    #: Name of the frame in the arm's model that is welded to the world at
+    #: ``X_WorldBase``
+    base_frame_name: str = "base_link"
 
     #: The arm models already converted to Drake-ready URDFs in this process,
     #: shared by every classical station. Maps (original URDF, brom directory) to
@@ -286,9 +297,30 @@ class ClassicalArmStation(Diagram):
         # Which sort of gripper we're using (if any)
         self.gripper_type = gripper_type
         self.gripper_controller = None
-        if gripper_type == GripperType.Robotiq_2f_85:
-            self.Add2f85Gripper()
-            self.add_gripper_controller()
+        self.add_gripper()
+
+    def add_gripper(self):
+        """
+        *Description*
+
+        Adds the gripper that ``gripper_type`` names, and its controller, after
+        the arm. By default, the Robotiq 2F-85 (or nothing for ``NoGripper``).
+        Subclasses with another gripper override this.
+
+        *Raises*
+
+        ValueError
+            If the station cannot carry a gripper of ``gripper_type``.
+        """
+        if self.gripper_type == GripperType.NoGripper:
+            return
+        if self.gripper_type != GripperType.Robotiq_2f_85:
+            raise ValueError(
+                f"{type(self).__name__} cannot carry a {self.gripper_type.name} "
+                "gripper."
+            )
+        self.Add2f85Gripper()
+        self.add_gripper_controller()
 
     def arm_urdf_path(self) -> str:
         """
@@ -353,7 +385,7 @@ class ClassicalArmStation(Diagram):
         # Fix the base of the arm to the world
         plant.WeldFrames(
             plant.world_frame(),
-            plant.GetFrameByName("base_link", arm),
+            plant.GetFrameByName(self.base_frame_name, arm),
             X_WorldBase,
         )
 
@@ -402,8 +434,30 @@ class ClassicalArmStation(Diagram):
         path: str
             The path to the converted URDF.
         """
+        return self.converted_urdf_path(self.arm_urdf_path())
+
+    @classmethod
+    def converted_urdf_path(cls, urdf_path: str) -> str:
+        """
+        *Description*
+
+        The path to the Drake-ready version of a URDF (see
+        ``DrakeReadyURDFConverter``), converted once per process and brom
+        directory, as ``converted_arm_urdf_path()`` explains. Stations use it for
+        the arm and for any other model that needs converting (e.g., a gripper).
+
+        *Parameters*
+
+        urdf_path: str
+            The URDF to convert.
+
+        *Returns*
+
+        path: str
+            The path to the converted URDF.
+        """
         key = (
-            str(Path(self.arm_urdf_path()).resolve()),
+            str(Path(urdf_path).resolve()),
             str(get_brom_dir().resolve()),
         )
         cached = ClassicalArmStation._converted_arm_urdfs.get(key)
@@ -412,9 +466,7 @@ class ClassicalArmStation(Diagram):
             if _file_stamp(path) == stamp:
                 return str(path)
 
-        path = Path(
-            DrakeReadyURDFConverter(self.arm_urdf_path()).convert_urdf()
-        ).resolve()
+        path = Path(DrakeReadyURDFConverter(str(urdf_path)).convert_urdf()).resolve()
         ClassicalArmStation._converted_arm_urdfs[key] = (path, _file_stamp(path))
         return str(path)
 

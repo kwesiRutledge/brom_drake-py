@@ -27,6 +27,15 @@ from brom_drake import robots
 # Constants
 package_dir = os.path.dirname(os.path.abspath(__file__))
 
+#: How far each Dex1-1 finger's inner face is from the gripper's centre line
+#: when its joint is at 0 (meters). A finger's distance from the centre line is
+#: this plus its joint's position.
+DEX1_FINGER_FACE_OFFSET = 0.02294
+
+#: The Dex1-1 finger joints' limits (meters): -0.02 closes the fingers to about
+#: 6 mm apart, 0.0245 opens them to about 95 mm apart.
+DEX1_FINGER_JOINT_LIMITS = (-0.02, 0.0245)
+
 
 class GripperController(LeafSystem):
     """
@@ -72,7 +81,7 @@ class GripperController(LeafSystem):
         *Description*
 
         Constructor for the GripperController class.
-        :param gripper_type: The type can be "Robotiq_2f_85" or "NoGripper"
+        :param gripper_type: The type can be "Robotiq_2f_85" or "Unitree_Dex1_1"
         """
         LeafSystem.__init__(self)
         self.type = gripper_type
@@ -97,6 +106,14 @@ class GripperController(LeafSystem):
             # Finalize the plant used for the gripper
             self.plant.Finalize()
             self.context = self.plant.CreateDefaultContext()
+            num_actuators = self.plant.num_actuators()
+
+        elif self.type == GripperType.Unitree_Dex1_1:
+            # Two prismatic fingers, one actuator each: the state is their
+            # positions and velocities, which give the finger positions directly
+            state_size = 4
+            self.plant = None
+            num_actuators = 2
 
         else:
             raise RuntimeError("Invalid gripper type: %s" % self.type)
@@ -115,7 +132,7 @@ class GripperController(LeafSystem):
         # Declare output ports
         self.DeclareVectorOutputPort(
             "applied_gripper_torque",
-            BasicVector(self.plant.num_actuators()),
+            BasicVector(num_actuators),
             self.CalcGripperTorque,
         )
         self.DeclareVectorOutputPort(
@@ -151,15 +168,7 @@ class GripperController(LeafSystem):
         """
         state = self.state_port.Eval(context)
 
-        if self.type == "hande":
-            width = 0.03
-        elif self.type == GripperType.Robotiq_2f_85:  # 2f_85
-            width = 0.06
-        else:
-            raise NotImplementedError(
-                "Gripper type %s does not have CalcGripperPosition() implemented"
-                % self.type
-            )
+        width = self.gripper_width
 
         # Send a single number to match the hardware
         both_finger_positions = self.ComputePosition(state)
@@ -183,15 +192,7 @@ class GripperController(LeafSystem):
         """
         state = self.state_port.Eval(context)
 
-        if self.type == "hande":
-            width = 0.03
-        elif self.type == GripperType.Robotiq_2f_85:  # 2f_85
-            width = 0.06
-        else:
-            raise NotImplementedError(
-                "Gripper type %s does not have CalcGripperVelocity() implemented"
-                % self.type
-            )
+        width = self.gripper_width
 
         # Send a single number to match the hardware
         both_finger_velocity = self.ComputeVelocity(state)
@@ -237,6 +238,10 @@ class GripperController(LeafSystem):
             rf_pos = -X_rf.translation()[1]
 
             finger_position = np.array([lf_pos, rf_pos])
+
+        elif self.type == GripperType.Unitree_Dex1_1:
+            # Each finger's inner face, measured from the centre line
+            finger_position = DEX1_FINGER_FACE_OFFSET + np.asarray(state[:2])
 
         else:
             raise NotImplementedError(
@@ -295,6 +300,9 @@ class GripperController(LeafSystem):
 
             finger_velocity = np.array([lf_vel, rf_vel])
 
+        elif self.type == GripperType.Unitree_Dex1_1:
+            finger_velocity = np.asarray(state[2:4], dtype=float)
+
         else:
             raise NotImplementedError(
                 "Gripper type %s does not have ComputeVelocity() implemented"
@@ -320,15 +328,7 @@ class GripperController(LeafSystem):
         """
         state = self.state_port.Eval(context)
 
-        if self.type == "hande":
-            width = 0.03
-        elif self.type == GripperType.Robotiq_2f_85:  # 2f_85
-            width = 0.06
-        else:
-            raise NotImplementedError(
-                "Gripper type %s does not have CalcGripperPosition() implemented"
-                % self.type
-            )
+        width = self.gripper_width
 
         # Send a single number to match the hardware
         both_finger_positions = self.ComputePosition(state)
@@ -339,15 +339,7 @@ class GripperController(LeafSystem):
     def CalcGripperVelocity(self, context, output):
         state = self.state_port.Eval(context)
 
-        if self.type == "hande":
-            width = 0.03
-        elif self.type == GripperType.Robotiq_2f_85:  # 2f_85
-            width = 0.06
-        else:
-            raise NotImplementedError(
-                "Gripper type %s does not have CalcGripperVelocity() implemented"
-                % self.type
-            )
+        width = self.gripper_width
 
         # Send a single number to match the hardware
         both_finger_velocity = self.ComputeVelocity(state)
@@ -384,7 +376,11 @@ class GripperController(LeafSystem):
         # Determine applied torques with PD controller
         position_err = target_finger_position - finger_position
         velocity_err = target_finger_velocity - finger_velocity
-        tau = -Kp @ (position_err) - Kd @ (velocity_err)
+        if self.type == GripperType.Unitree_Dex1_1:
+            # Pushing a Dex1-1 finger's joint forward moves the finger outward
+            tau = Kp @ (position_err) + Kd @ (velocity_err)
+        else:
+            tau = -Kp @ (position_err) - Kd @ (velocity_err)
 
         output.SetFromVector(tau)
 
@@ -403,10 +399,15 @@ class GripperController(LeafSystem):
 
         *Returns*
 
-        joint_positions: np.ndarray of shape (6,)
-            The positions of all of the gripper's joints,
-            respecting the mimic relationships in the gripper's URDF.
+        joint_positions: np.ndarray
+            The positions of all of the gripper's joints: six for the Robotiq
+            2F-85 (respecting the mimic relationships in its URDF), two for the
+            Dex1-1.
         """
+        if self.type == GripperType.Unitree_Dex1_1:
+            q = self.gripper_width * (1.0 - target) - DEX1_FINGER_FACE_OFFSET
+            return np.full(2, np.clip(q, *DEX1_FINGER_JOINT_LIMITS))
+
         # Setup
         mimic_multipliers = np.array([1.0, -1.0, 1.0, 1.0, -1.0, 1.0])
         finger_joint = self.plant.GetJointByName("finger_joint")
@@ -457,6 +458,10 @@ class GripperController(LeafSystem):
             # Gain depends on gripper type
             if self.type == GripperType.Robotiq_2f_85:
                 self.Kp = 10 * np.eye(2)
+            elif self.type == GripperType.Unitree_Dex1_1:
+                # (N/m) Closing on a 66 mm can from fully open asks for about 13 N
+                # per finger, inside the fingers' 20 N limit
+                self.Kp = 400 * np.eye(2)
             elif self.type == "hande":
                 self.Kp = 100 * np.eye(2)
             else:
@@ -471,6 +476,9 @@ class GripperController(LeafSystem):
             # Gain depends on gripper type
             if self.type == GripperType.Robotiq_2f_85:
                 self.Kd = 2 * np.sqrt(0.01 * self.Kp)
+            elif self.type == GripperType.Unitree_Dex1_1:
+                # Critically damped for a finger's 0.087 kg
+                self.Kd = 2 * np.sqrt(0.087 * self.Kp)
             elif self.type == "hande":
                 self.Kd = 2 * np.sqrt(self.Kp)
             else:
@@ -492,6 +500,9 @@ class GripperController(LeafSystem):
         """
         if self.type == GripperType.Robotiq_2f_85:
             return 0.06
+        elif self.type == GripperType.Unitree_Dex1_1:
+            # Each inner face's distance from the centre line when fully open
+            return DEX1_FINGER_FACE_OFFSET + DEX1_FINGER_JOINT_LIMITS[1]
         elif self.type == "hande":
             return 0.03
         else:

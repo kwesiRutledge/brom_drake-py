@@ -28,12 +28,15 @@ class GripperFingerPads:
     *Parameters*
 
     base_link: str
-        The name of the gripper's base link (the body a wrist or puppet
-        attaches to).
+        The name of the gripper's base frame: the frame that grasp poses are
+        given in, with its z-axis pointing out of the gripper (the approach
+        axis). For the Robotiq 2F-85 it is the base link (the body a wrist or
+        puppet attaches to). For the Dex1-1, whose base link points out of the
+        gripper along x, it is a frame on the base link that the station adds
+        (see ``UnitreeG1Station``).
 
     pad_bodies: Tuple[str, str]
-        The names of the two finger pad bodies. Each pad's frame is at the
-        centre of its contact surface's box.
+        The names of the two finger pad bodies.
 
     p_BaseGraspPoint_open: Tuple[float, float, float]
         The grasp point in the base link's frame when the gripper is fully
@@ -43,12 +46,21 @@ class GripperFingerPads:
     closing_axis: str
         The axis of the base link's frame (``"x"``, ``"y"`` or ``"z"``) along
         which the pads move toward each other.
+
+    p_PadContact: Tuple[Tuple[float, float, float], Tuple[float, float, float]]
+        The centre of each pad's contact surface in that pad body's frame, in
+        meters. Zero (the default) where the pad body's frame is already there,
+        as for the Robotiq 2F-85's pads.
     """
 
     base_link: str
     pad_bodies: Tuple[str, str]
     p_BaseGraspPoint_open: Tuple[float, float, float]
     closing_axis: str
+    p_PadContact: Tuple[Tuple[float, float, float], Tuple[float, float, float]] = (
+        (0.0, 0.0, 0.0),
+        (0.0, 0.0, 0.0),
+    )
 
 
 GRIPPER_FINGER_PADS: Dict[GripperType, GripperFingerPads] = {
@@ -58,6 +70,18 @@ GRIPPER_FINGER_PADS: Dict[GripperType, GripperFingerPads] = {
         # The pad frames are at (0, -/+0.0462, 0.1303) m in the base link when open
         p_BaseGraspPoint_open=(0.0, 0.0, 0.130),
         closing_axis="y",
+    ),
+    GripperType.Unitree_Dex1_1: GripperFingerPads(
+        # A frame on right_dex1_base_link, turned so its z-axis points along the
+        # fingers (the base link's x-axis); UnitreeG1Station adds it
+        base_link="right_dex1_grasp_frame",
+        pad_bodies=("right_dex1_finger_link_1", "right_dex1_finger_link_2"),
+        # The fingers' inner faces span 0.077 to 0.143 m along the base link's
+        # x-axis, and are -/+0.0474 m from its centre line when open
+        p_BaseGraspPoint_open=(0.0, 0.0, 0.115),
+        closing_axis="y",
+        # The middle of each finger's inner face, in the finger's frame
+        p_PadContact=((0.115, -0.02294, 0.0), (0.115, 0.02294, 0.0)),
     ),
 }
 """
@@ -105,8 +129,9 @@ def calc_grasp_point_in_world(
     """
     *Description*
 
-    The gripper's grasp point (the midpoint of its two finger pad frames)
-    in the world frame, at the state in ``plant_context``.
+    The gripper's grasp point (the midpoint of its two finger pads' contact
+    centres, ``p_PadContact``) in the world frame, at the state in
+    ``plant_context``.
 
     The pads follow the gripper's linkage as it closes, so this point is more
     accurate than ``p_BaseGraspPoint_open`` once the gripper has moved.
@@ -139,7 +164,10 @@ def calc_grasp_point_in_world(
     pad_positions = [
         plant.EvalBodyPoseInWorld(
             plant_context, plant.GetBodyByName(pad_name, gripper_model_instance)
-        ).translation()
-        for pad_name in finger_pads.pad_bodies
+        )
+        @ np.array(p_PadContact)
+        for pad_name, p_PadContact in zip(
+            finger_pads.pad_bodies, finger_pads.p_PadContact
+        )
     ]
     return 0.5 * (pad_positions[0] + pad_positions[1])

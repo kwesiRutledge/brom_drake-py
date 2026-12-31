@@ -11,3 +11,7 @@ class GripperType(Enum):
 
     NoGripper = 0
     Robotiq_2f_85 = 1
+
+    #: Unitree's Dex1-1 two-finger gripper, as on the Unitree G1's right wrist
+    #: (see ``UnitreeG1Station``). Its two fingers slide on prismatic joints.
+    Unitree_Dex1_1 = 2
