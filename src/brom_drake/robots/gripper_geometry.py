@@ -22,30 +22,33 @@ class GripperFingerPads:
 
     Where a gripper's finger pads are.
 
-    The *grasp point* of a gripper is the midpoint of its two finger pad
-    frames: the point an object should be at to be held between the pads.
+    The *grasp point* of a gripper is the midpoint of its two finger pads'
+    contact centres (``p_PadContact`` in each pad body's frame): the point an
+    object should be at to be held between the pads.
 
     *Parameters*
 
     base_link: str
-        The name of the gripper's base frame: the frame that grasp poses are
+        The name of the gripper's base *frame*: the frame that grasp poses are
         given in, with its z-axis pointing out of the gripper (the approach
-        axis). For the Robotiq 2F-85 it is the base link (the body a wrist or
-        puppet attaches to). For the Dex1-1, whose base link points out of the
-        gripper along x, it is a frame on the base link that the station adds
-        (see ``UnitreeG1Station``).
+        axis). For the Robotiq 2F-85 it is also a body, the base link (which a
+        wrist or puppet attaches to). For the Dex1-1, whose base link points
+        out of the gripper along x, it is a frame on the base link that
+        ``UnitreeG1Station`` adds, so look it up as a frame
+        (``GetFrameByName``), not as a body. ``WarehouseLogistics1`` still
+        looks it up as a body, so it does not support the Dex1-1 yet.
 
     pad_bodies: Tuple[str, str]
         The names of the two finger pad bodies.
 
     p_BaseGraspPoint_open: Tuple[float, float, float]
-        The grasp point in the base link's frame when the gripper is fully
-        open, in meters. A grasp selection algorithm can use it to place the
-        pads (rather than the base link) on the object.
+        The grasp point in the base frame when the gripper is fully open, in
+        meters. A grasp selection algorithm can use it to place the pads (rather
+        than the base frame) on the object.
 
     closing_axis: str
-        The axis of the base link's frame (``"x"``, ``"y"`` or ``"z"``) along
-        which the pads move toward each other.
+        The axis of the base frame (``"x"``, ``"y"`` or ``"z"``) along which the
+        pads move toward each other.
 
     p_PadContact: Tuple[Tuple[float, float, float], Tuple[float, float, float]]
         The centre of each pad's contact surface in that pad body's frame, in
@@ -71,16 +74,23 @@ GRIPPER_FINGER_PADS: Dict[GripperType, GripperFingerPads] = {
         p_BaseGraspPoint_open=(0.0, 0.0, 0.130),
         closing_axis="y",
     ),
+    # The G1's RIGHT Dex1-1 (the names are the right gripper's, the only one
+    # that UnitreeG1Station drives)
     GripperType.Unitree_Dex1_1: GripperFingerPads(
         # A frame on right_dex1_base_link, turned so its z-axis points along the
-        # fingers (the base link's x-axis); UnitreeG1Station adds it
+        # fingers (the base link's x-axis) and its y-axis is the base link's;
+        # UnitreeG1Station adds it
         base_link="right_dex1_grasp_frame",
         pad_bodies=("right_dex1_finger_link_1", "right_dex1_finger_link_2"),
-        # The fingers' inner faces span 0.077 to 0.143 m along the base link's
-        # x-axis, and are -/+0.0474 m from its centre line when open
+        # Each finger's inner face is ridged: it is closest to the centre line on
+        # the fingertip pad (0.140 to 0.143 m along the base link's x-axis) and
+        # on two bumps (about 0.092 and 0.115 m), and recessed between them. The
+        # grasp point is on the bump at 0.115 m, -/+0.0474 m from each face when
+        # open. (The base link's x-axis is the grasp frame's z-axis.)
         p_BaseGraspPoint_open=(0.0, 0.0, 0.115),
         closing_axis="y",
-        # The middle of each finger's inner face, in the finger's frame
+        # That bump on each finger's inner face, in the finger's frame (which is
+        # at the base link's origin when the finger's joint is at 0)
         p_PadContact=((0.115, -0.02294, 0.0), (0.115, 0.02294, 0.0)),
     ),
 }

@@ -152,54 +152,6 @@ class GripperController(LeafSystem):
         self.Kp, self.Kd = None, None
         self.initialize_gains(Kp, Kd)
 
-    def CalcGripperPosition(self, context: Context, output: BasicVector):
-        """
-        *Description*
-
-        Calculate the gripper position from the state input port.
-
-        *Parameters*
-
-        context: pydrake.systems.framework.Context
-            The current context of the system.
-
-        output: pydrake.systems.framework.BasicVector
-            The output vector to store the gripper position.
-        """
-        state = self.state_port.Eval(context)
-
-        width = self.gripper_width
-
-        # Send a single number to match the hardware
-        both_finger_positions = self.ComputePosition(state)
-        net_position = 1 / width * np.mean(both_finger_positions)
-
-        output.SetFromVector([net_position])
-
-    def CalcGripperVelocity(self, context, output):
-        """
-        *Description*
-
-        Calculate the gripper velocity from the state input port.
-
-        *Parameters*
-
-        context: pydrake.systems.framework.Context
-            The current context of the system.
-
-        output: pydrake.systems.framework.BasicVector
-            The output vector to store the gripper velocity.
-        """
-        state = self.state_port.Eval(context)
-
-        width = self.gripper_width
-
-        # Send a single number to match the hardware
-        both_finger_velocity = self.ComputeVelocity(state)
-        net_velocity = 1 / width * np.mean(both_finger_velocity)
-
-        output.SetFromVector([net_velocity])
-
     def ComputePosition(self, state: np.ndarray) -> np.ndarray:
         """
         *Description*
@@ -337,6 +289,20 @@ class GripperController(LeafSystem):
         output.SetFromVector([net_position])
 
     def CalcGripperVelocity(self, context, output):
+        """
+        *Description*
+
+        Callback function for the `measured_gripper_velocity` output port: the
+        mean finger velocity, divided by the gripper's width.
+
+        *Parameters*
+
+        context: pydrake.systems.framework.Context
+            The current context of the system.
+
+        output: pydrake.systems.framework.BasicVector
+            The output vector to store the gripper velocity.
+        """
         state = self.state_port.Eval(context)
 
         width = self.gripper_width
@@ -459,8 +425,9 @@ class GripperController(LeafSystem):
             if self.type == GripperType.Robotiq_2f_85:
                 self.Kp = 10 * np.eye(2)
             elif self.type == GripperType.Unitree_Dex1_1:
-                # (N/m) Closing on a 66 mm can from fully open asks for about 13 N
-                # per finger, inside the fingers' 20 N limit
+                # (N/m) Holding a 66 mm can squeezes it with about 13 N per
+                # finger. Closing on nothing starts at about 19 N, near the
+                # fingers' 20 N effort limit (which the plant enforces).
                 self.Kp = 400 * np.eye(2)
             elif self.type == "hande":
                 self.Kp = 100 * np.eye(2)

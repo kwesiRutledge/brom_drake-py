@@ -9,13 +9,16 @@ Description:
     as the other classical stations drive theirs.
 """
 
-from typing import Optional, Sequence, Union
+import xml.etree.ElementTree as ET
+from functools import lru_cache
+from typing import Optional, Sequence, Tuple, Union
 
 import numpy as np
 from pydrake.all import Parser, RigidTransform, RotationMatrix
 from pydrake.multibody.tree import FixedOffsetFrame
 
 # Local imports
+from brom_drake.control.grippers.gripper_controller import DEX1_FINGER_JOINT_LIMITS
 from brom_drake.robots.gripper_geometry import GRIPPER_FINGER_PADS
 from brom_drake.robots.gripper_type import GripperType
 from brom_drake.robots.humanoids import (
@@ -25,11 +28,13 @@ from brom_drake.robots.humanoids import (
     G1_STANDING_PELVIS_HEIGHT,
     JointProfile,
     ProfileModels,
+    g1_arm_joints,
     g1_gripper_base_link,
     g1_gripper_finger_joints,
     g1_wrist_link,
     write_profile_urdfs,
 )
+from brom_drake.robots.humanoids.joint_profile import origin_transform
 from brom_drake.stations.classical.classical_arm_station import ClassicalArmStation
 
 #: The G1's right gripper (the Dex1-1's base link)
@@ -56,9 +61,29 @@ DEFAULT_G1_REFLECTED_INERTIA = 0.05
 _STATIC_OPEN_DEX1 = JointProfile(
     name="static_open",
     active_joints=(),
-    nominal_positions={joint: 0.0245 for joint in g1_gripper_finger_joints("right")},
+    nominal_positions={
+        joint: DEX1_FINGER_JOINT_LIMITS[1]
+        for joint in g1_gripper_finger_joints("right")
+    },
     description="The right Dex1-1 with its fingers held open.",
 )
+
+
+@lru_cache(maxsize=None)
+def g1_right_gripper_attachment() -> Tuple[str, RigidTransform]:
+    """
+    *Description*
+
+    Where the full G1 model attaches the right gripper: the parent link (the
+    right wrist) and the pose of the gripper's base link in it.
+    """
+    robot = ET.parse(G1_DEX1_URDF_PATH).getroot()
+    for joint in robot.findall("joint"):
+        if joint.find("child").get("link") == G1_RIGHT_GRIPPER_BASE_LINK:
+            return joint.find("parent").get("link"), origin_transform(joint)
+    raise RuntimeError(
+        f"{G1_DEX1_URDF_PATH} has no joint that attaches {G1_RIGHT_GRIPPER_BASE_LINK}."
+    )
 
 
 class UnitreeG1Station(ClassicalArmStation):
@@ -80,6 +105,9 @@ class UnitreeG1Station(ClassicalArmStation):
 
     The "end_effector" frame is between the gripper's fingertips, with its z-axis
     pointing along the fingers (out of the gripper), like the other stations'.
+    Unlike theirs, its y-axis is the axis the fingers close along (the Robotiq
+    stations' pads close along their end effector's x-axis), as in the
+    ``right_dex1_grasp_frame`` that grasp poses are given in.
 
     *Parameters*
 
@@ -92,7 +120,10 @@ class UnitreeG1Station(ClassicalArmStation):
 
     gripper_type: GripperType, optional
         ``GripperType.Unitree_Dex1_1`` (the default), or ``GripperType.NoGripper``
-        to leave the right gripper off (the arm then ends at the wrist).
+        for no gripper model of its own (no gripper ports). With
+        ``NoGripper``, a profile that detaches the right gripper leaves it off
+        (the arm ends at the wrist), and one that keeps it in the body (such as
+        ``G1_UPPER_BODY``) holds it at the profile's nominal finger positions.
 
     model_gripper_in_controller: bool, optional
         Whether the arm controller's model includes the gripper (with its
@@ -114,10 +145,10 @@ class UnitreeG1Station(ClassicalArmStation):
 
     profile: JointProfile, optional
         Which of the G1's joints move, by default ``G1_RIGHT_ARM`` (the right
-        arm's 7 joints). With a gripper, the profile must keep the right wrist
-        in the body and detach the right gripper (as ``G1_RIGHT_ARM`` and
-        ``G1_RIGHT_ARM_WAIST`` do). The free joints' order is
-        ``station.profile_models.active_joints``.
+        arm's 7 joints). The profile must free the right arm's 7 joints and may
+        detach nothing but the right gripper. With the Dex1-1, it must detach
+        the right gripper (as ``G1_RIGHT_ARM`` and ``G1_RIGHT_ARM_WAIST`` do).
+        The free joints' order is ``station.profile_models.active_joints``.
 
     *Diagram*
 
@@ -151,10 +182,27 @@ class UnitreeG1Station(ClassicalArmStation):
                 "The UnitreeG1Station carries the Dex1-1 gripper "
                 f"(GripperType.Unitree_Dex1_1) or none, not {gripper_type.name}."
             )
-        if self.flange_frame_name in _links_moved_off_body(profile):
+        missing_arm_joints = [
+            joint
+            for joint in g1_arm_joints("right")
+            if joint not in profile.active_joints
+        ]
+        if missing_arm_joints:
             raise ValueError(
-                f'The profile "{profile.name}" detaches the right wrist, which the '
-                "station's arm ends at."
+                f'The profile "{profile.name}" locks the right arm\'s '
+                f"{', '.join(missing_arm_joints)}; the station drives the right arm, "
+                "so its profile must free all 7 of its joints."
+            )
+        other_detached = [
+            link
+            for link in profile.detached_links
+            if link != G1_RIGHT_GRIPPER_BASE_LINK
+        ]
+        if other_detached:
+            raise ValueError(
+                f'The profile "{profile.name}" detaches {", ".join(other_detached)}; '
+                "the station would leave them out of the simulation, so it may "
+                f"detach only {G1_RIGHT_GRIPPER_BASE_LINK}."
             )
         if (
             gripper_type == GripperType.Unitree_Dex1_1
@@ -196,10 +244,12 @@ class UnitreeG1Station(ClassicalArmStation):
         The pose of the right gripper's base link in the right wrist's frame,
         where the full G1 model attaches it.
         """
-        parent, X_ParentGripper = self.profile_models.attachments[
-            G1_RIGHT_GRIPPER_BASE_LINK
-        ]
-        assert parent == self.flange_frame_name, parent
+        parent, X_ParentGripper = g1_right_gripper_attachment()
+        if parent != self.flange_frame_name:
+            raise RuntimeError(
+                f"The G1 model attaches {G1_RIGHT_GRIPPER_BASE_LINK} to {parent}, "
+                f"not to {self.flange_frame_name}."
+            )
         return X_ParentGripper
 
     def end_effector_pose_in_flange(self) -> RigidTransform:
@@ -265,23 +315,3 @@ class UnitreeG1Station(ClassicalArmStation):
             )
 
         self.add_gripper_controller()
-
-
-def _links_moved_off_body(profile: JointProfile) -> set:
-    """The right wrist, if the profile detaches it or a link above it."""
-    # The links from the pelvis to the right wrist
-    chain = {
-        "right_shoulder_pitch_link",
-        "right_shoulder_roll_link",
-        "right_shoulder_yaw_link",
-        "right_elbow_link",
-        "right_wrist_roll_link",
-        "right_wrist_pitch_link",
-        "right_wrist_yaw_link",
-        "torso_link",
-        "waist_yaw_link",
-        "waist_roll_link",
-    }
-    if chain & set(profile.detached_links):
-        return {g1_wrist_link("right")}
-    return set()

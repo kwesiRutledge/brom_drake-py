@@ -29,12 +29,16 @@ from brom_drake.robots.gripper_geometry import (
 )
 from brom_drake.robots.gripper_type import GripperType
 from brom_drake.robots.humanoids import (
+    G1_RIGHT_ARM,
     G1_RIGHT_ARM_WAIST,
     G1_STANDING_PELVIS_HEIGHT,
     G1_UPPER_BODY,
+    JointProfile,
     g1_arm_joints,
+    g1_gripper_base_link,
 )
 from brom_drake.stations.classical import UnitreeG1Station, UR10eStation
+from brom_drake.stations.classical.unitree_g1 import X_DEX1_BASE_GRASP_FRAME
 
 #: The right arm reaching forward over a table (shoulder pitched, elbow bent)
 Q_HOLD = np.array([-0.6, -0.2, 0.3, 0.6, 0.1, -0.3, 0.2])
@@ -164,20 +168,70 @@ class UnitreeG1StationTest(unittest.TestCase):
         ).CalcPoseInWorld(controller_context)
         self.assertTrue(X_WControllerEndEffector.IsNearlyEqualTo(X_WEndEffector, 1e-12))
 
-    def test_controller_models_the_gripper_mass(self):
-        """Test that the controller plant carries the gripper's mass, fingers open."""
+    def test_pad_contacts_on_the_fingers_inner_faces(self):
+        """Test that each pad's contact point is on its finger's inner face, at
+        0.02294 m plus the finger's joint position from the centre line, on the
+        side that finger is on, for open, middle and closed fingers."""
         station = self.station
-        controller_plant = station.controller_plant
-        gripper_mass = sum(
-            station.plant.get_body(index).default_mass()
-            for index in station.plant.GetBodyIndices(station.gripper)
-        )
-        static_mass = sum(
-            controller_plant.get_body(index).default_mass()
-            for index in controller_plant.GetBodyIndices(station.controller_gripper)
-        )
-        self.assertAlmostEqual(static_mass, gripper_mass, places=9)
-        self.assertGreater(gripper_mass, 0.3)
+        plant = station.plant
+        context = plant.CreateDefaultContext()
+        pads = GRIPPER_FINGER_PADS[GripperType.Unitree_Dex1_1]
+        base = plant.GetBodyByName("right_dex1_base_link", station.gripper)
+        for q in [0.0245, 0.0, -0.02]:
+            plant.SetPositions(context, station.gripper, [q, q])
+            X_BaseW = plant.EvalBodyPoseInWorld(context, base).inverse()
+            for pad_name, p_PadContact, side in zip(
+                pads.pad_bodies, pads.p_PadContact, [-1.0, 1.0]
+            ):
+                pad = plant.GetBodyByName(pad_name, station.gripper)
+                p_BaseContact = (
+                    X_BaseW
+                    @ plant.EvalBodyPoseInWorld(context, pad)
+                    @ np.array(p_PadContact)
+                )
+                np.testing.assert_allclose(
+                    p_BaseContact, [0.115, side * (0.02294 + q), 0.0], atol=1e-12
+                )
+
+            # The grasp point stays on the grasp frame's z-axis, 0.115 m out
+            p_GraspFrameGraspPoint = (
+                X_DEX1_BASE_GRASP_FRAME.inverse()
+                @ X_BaseW
+                @ calc_grasp_point_in_world(
+                    plant, context, station.gripper, GripperType.Unitree_Dex1_1
+                )
+            )
+            np.testing.assert_allclose(
+                p_GraspFrameGraspPoint, pads.p_BaseGraspPoint_open, atol=1e-12
+            )
+
+    def test_controller_models_the_open_gripper(self):
+        """Test that the controller plant's static gripper has the simulated
+        gripper's bodies, masses and poses with the fingers open."""
+        station = self.station
+        plant, controller_plant = station.plant, station.controller_plant
+        context = plant.CreateDefaultContext()
+        plant.SetPositions(context, station.arm, Q_HOLD)
+        plant.SetPositions(context, station.gripper, [0.0245, 0.0245])
+        controller_context = controller_plant.CreateDefaultContext()
+        controller_plant.SetPositions(controller_context, Q_HOLD)
+
+        bodies = [
+            plant.get_body(index) for index in plant.GetBodyIndices(station.gripper)
+        ]
+        self.assertEqual(len(bodies), 3)
+        for body in bodies:
+            static_body = controller_plant.GetBodyByName(
+                body.name(), station.controller_gripper
+            )
+            self.assertAlmostEqual(
+                static_body.default_mass(), body.default_mass(), places=12
+            )
+            X_WBody = plant.EvalBodyPoseInWorld(context, body)
+            X_WStatic = controller_plant.EvalBodyPoseInWorld(
+                controller_context, static_body
+            )
+            self.assertTrue(X_WStatic.IsNearlyEqualTo(X_WBody, 1e-9), body.name())
 
     def test_reaches_three_tabletop_poses_pointing_down(self):
         """Test that IK finds the right arm's joints for three top-down poses
@@ -250,6 +304,79 @@ class UnitreeG1StationSimulationTest(unittest.TestCase):
 
 
 class UnitreeG1StationOptionsTest(unittest.TestCase):
+    def test_other_options_build(self):
+        """Test that the station builds without the gripper in the controller,
+        without the built-in controller, and somewhere else in the world."""
+        station = UnitreeG1Station(
+            meshcat_port_number=None, model_gripper_in_controller=False
+        )
+        station.Finalize()
+        self.assertIsNone(station.controller_gripper)
+
+        station = UnitreeG1Station(
+            meshcat_port_number=None, use_built_in_arm_controller=False
+        )
+        station.Finalize()
+        self.assertEqual(station.GetInputPort("applied_arm_torque").size(), 7)
+        self.assertTrue(station.HasOutputPort("measured_arm_position"))
+
+        X_WorldPelvis = RigidTransform(
+            RotationMatrix.MakeZRotation(0.5), [1.0, 2.0, 0.9]
+        )
+        station = UnitreeG1Station(meshcat_port_number=None, X_WorldBase=X_WorldPelvis)
+        station.Finalize()
+        context = station.plant.CreateDefaultContext()
+        self.assertTrue(
+            station.plant.GetFrameByName("pelvis")
+            .CalcPoseInWorld(context)
+            .IsNearlyEqualTo(X_WorldPelvis, 1e-12)
+        )
+
+    def test_without_a_gripper_keeping_it_in_the_body(self):
+        """Test that with NoGripper, a profile that keeps the right gripper in
+        the body builds, with the end effector between its fingertips."""
+        station = UnitreeG1Station(
+            meshcat_port_number=None,
+            gripper_type=GripperType.NoGripper,
+            profile=G1_UPPER_BODY,
+        )
+        station.Finalize()
+        plant = station.plant
+        self.assertEqual(plant.num_positions(station.arm), 17)
+        context = plant.CreateDefaultContext()
+        X_WBase = plant.GetFrameByName(
+            g1_gripper_base_link("right"), station.arm
+        ).CalcPoseInWorld(context)
+        X_WEndEffector = plant.GetFrameByName("end_effector").CalcPoseInWorld(context)
+        self.assertTrue(
+            X_WEndEffector.IsNearlyEqualTo(
+                X_WBase @ X_DEX1_BASE_GRASP_FRAME @ RigidTransform([0, 0, 0.115]),
+                1e-9,
+            )
+        )
+
+    def test_refuses_profiles_it_cannot_drive(self):
+        """Test that the profile must free the right arm and detach nothing but
+        the right gripper."""
+        left_arm = JointProfile(
+            name="left_arm",
+            active_joints=g1_arm_joints("left"),
+            detached_links=(g1_gripper_base_link("right"),),
+        )
+        with self.assertRaisesRegex(ValueError, "must free all 7"):
+            UnitreeG1Station(meshcat_port_number=None, profile=left_arm)
+
+        both_grippers = JointProfile(
+            name="right_arm_no_grippers",
+            active_joints=G1_RIGHT_ARM.active_joints,
+            detached_links=(
+                g1_gripper_base_link("right"),
+                g1_gripper_base_link("left"),
+            ),
+        )
+        with self.assertRaisesRegex(ValueError, "may\\s+detach only"):
+            UnitreeG1Station(meshcat_port_number=None, profile=both_grippers)
+
     def test_without_a_gripper(self):
         """Test that the station can leave the gripper off."""
         station = UnitreeG1Station(
@@ -320,6 +447,23 @@ class Dex1GripperControllerTest(unittest.TestCase):
 
         tau, _ = self.evaluate([0.0245, 0.0245, 0, 0], target=0.0)
         np.testing.assert_allclose(tau, [0, 0], atol=1e-12)
+
+    def test_velocity_targets_and_damping(self):
+        """Test velocity targets (positive closes) and that moving fingers are
+        damped."""
+        tau, _ = self.evaluate(
+            [0.0245, 0.0245, 0, 0], target=1.0, target_type=GripperTarget.kVelocity
+        )
+        self.assertTrue(np.all(tau < 0))
+        tau, _ = self.evaluate(
+            [0.0245, 0.0245, 0, 0], target=-1.0, target_type=GripperTarget.kVelocity
+        )
+        self.assertTrue(np.all(tau > 0))
+
+        # Fingers opening at their target position are pushed back
+        tau, _ = self.evaluate([0.0245, 0.0245, 0.1, 0.1], target=0.0)
+        self.assertTrue(np.all(tau < 0))
+        np.testing.assert_allclose(tau, -self.controller.Kd @ [0.1, 0.1])
 
     def test_joint_positions_for_position_targets(self):
         """Test the joint positions for open, closed and halfway targets."""

@@ -192,9 +192,10 @@ class ClassicalArmStation(Diagram):
     #: ``X_WorldBase``
     base_frame_name: str = "base_link"
 
-    #: The arm models already converted to Drake-ready URDFs in this process,
-    #: shared by every classical station. Maps (original URDF, brom directory) to
-    #: the converted file and its (size, modification time) when it was written.
+    #: The models (arms, and grippers such as the G1's Dex1-1) already converted
+    #: to Drake-ready URDFs in this process, shared by every classical station.
+    #: Maps (original URDF, brom directory) to the converted file and its
+    #: (size, modification time) when it was written.
     _converted_arm_urdfs: Dict[Tuple[str, str], Tuple[Path, Tuple[int, int]]] = {}
 
     def __init__(
@@ -232,9 +233,9 @@ class ClassicalArmStation(Diagram):
             and the measured end effector wrench includes it.
 
         X_WorldBase: RigidTransform, optional
-            The pose of the arm's base (``base_link``) in the world frame,
-            e.g., the top of a pedestal. By default (None), the identity:
-            the base sits at the world origin.
+            The pose of the arm's base (``base_frame_name``, ``base_link`` by
+            default) in the world frame, e.g., the top of a pedestal. By default
+            (None), the identity: the base sits at the world origin.
 
         use_built_in_arm_controller: bool, optional
             Whether the station controls the arm itself, by default True.
@@ -358,7 +359,7 @@ class ClassicalArmStation(Diagram):
         X_ee : RigidTransform, optional
             The pose of the end effector frame in the arm's flange frame.
         X_WorldBase : RigidTransform, optional
-            The pose of the arm's ``base_link`` in the world frame.
+            The pose of the arm's base (``base_frame_name``) in the world frame.
             By default (None), the station's ``X_WorldBase``.
 
         *Returns*
@@ -475,8 +476,8 @@ class ClassicalArmStation(Diagram):
         """
         *Description*
 
-        Forgets every converted arm model, so the next station for each arm
-        converts its URDF again (e.g., after editing an arm's model files).
+        Forgets every converted model (arms and grippers), so the next station
+        converts each URDF again (e.g., after editing a model's files).
         """
         ClassicalArmStation._converted_arm_urdfs.clear()
 
