@@ -47,7 +47,7 @@ Rules:
   ``mutually_exclusive = (("start_configuration", "start_pose"),)``.
 - When you rename a field, list its old name in ``renamed_fields``, for example
   ``renamed_fields = {"circle_plane": "path_plane"}``, so that stored values still work.
-  Keep the old constructor argument, too.
+  Keep the old constructor argument, too, as ``CircleCalibration1`` does.
 - Put the fields that several productions share in their parent class's ``Scenario``, and
   subclass it: ``class Scenario(WristPathTrackingProduction.Scenario)``. Declare a field
   again only to narrow it (to the arms a production supports, for example).

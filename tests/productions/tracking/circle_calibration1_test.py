@@ -10,7 +10,10 @@ circle with the default and ideal trackers.
 
 import importlib.util
 import re
+import copy
 from dataclasses import dataclass
+import inspect
+import pickle
 import unittest
 from unittest import mock
 
@@ -442,11 +445,21 @@ class ReleasedNamesTest(unittest.TestCase):
             {"path_plane": "horizontal"},
         )
         # The new name counts, even with the default's value
-        production = CircleCalibration1(
-            path_plane="vertical", circle_plane="horizontal", meshcat_port_number=None
-        )
+        with self.assertWarnsRegex(UserWarning, 'circle_plane "horizontal" is ignored'):
+            production = CircleCalibration1(
+                path_plane="vertical",
+                circle_plane="horizontal",
+                meshcat_port_number=None,
+            )
         self.assertIs(production.circle.plane, CirclePlane.kVertical)
-        with self.assertRaisesRegex(ValueError, "old name of path_plane"):
+        # A copy of the default is still the default
+        default = inspect.signature(CircleCalibration1).parameters["path_plane"].default
+        for copied in [copy.deepcopy(default), pickle.loads(pickle.dumps(default))]:
+            production = CircleCalibration1(
+                path_plane=copied, circle_plane="horizontal", meshcat_port_number=None
+            )
+            self.assertIs(production.circle.plane, CirclePlane.kHorizontal)
+        with self.assertRaisesRegex(ValueError, "path_plane is given more than once"):
             Scenario.validate({"circle_plane": "vertical", "path_plane": "vertical"})
 
     def test_subclasses_written_for_1_3_5(self):
@@ -466,10 +479,34 @@ class ReleasedNamesTest(unittest.TestCase):
         self.assertIs(production.circle.plane, CirclePlane.kHorizontal)
         production = Flat(path_plane="vertical", meshcat_port_number=None)
         self.assertIs(production.circle.plane, CirclePlane.kVertical)
+        # It has one plane field, its own
+        fields = [f.name for f, _ in Flat.Scenario.param_fields()]
+        self.assertIn("circle_plane", fields)
+        self.assertNotIn("path_plane", fields)
+        kwargs = Flat.Scenario.constructor_kwargs(
+            Flat.Scenario.values_with_defaults({})
+        )
+        production = Flat(meshcat_port_number=None, **kwargs)
+        self.assertIs(production.circle.plane, CirclePlane.kHorizontal)
         given = {"circle_plane": "horizontal"}
         self.assertEqual(Flat.Scenario.validate(given), given)
         with self.assertRaisesRegex(ValueError, "circle_plane"):
             Flat.Scenario.validate({"circle_plane": "vertical"})
+
+    def test_a_subclass_with_its_own_arms(self):
+        class Mine(CircleCalibration1):
+            arms = {"mine": CIRCLE_ARMS["ufactory_uf850"]}
+            default_arm = "mine"
+
+            def __init__(self, arm="mine", **kwargs):
+                super().__init__(arm=arm, **kwargs)
+
+            @dataclass
+            class Scenario(CircleCalibration1.Scenario):
+                arm: str = param(ChoiceParam({"mine": "mine"}), "mine")
+
+        self.assertEqual(Mine.Scenario.validate({"laps": 2.0}), {"laps": 2.0})
+        self.assertEqual(Mine(meshcat_port_number=None).arm_id, "mine")
 
     def test_names_in_the_module(self):
         """Test the names that can still be imported from circle_calibration1."""

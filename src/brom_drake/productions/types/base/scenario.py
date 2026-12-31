@@ -831,7 +831,17 @@ class Scenario:
                 f"Invalid Scenario declaration {cls.__qualname__}: "
                 + "; ".join(problems)
             )
-        return out
+        # A subclass that declares a field by its old name again has that one instead
+        replaced = {new for old, new in cls._all_renames().items() if old in names}
+        return [(f, spec) for f, spec in out if f.name not in replaced]
+
+    @classmethod
+    def _all_renames(cls) -> Dict[str, str]:
+        """``renamed_fields`` of this class and its parents."""
+        renames: Dict[str, str] = {}
+        for klass in reversed(cls.__mro__):
+            renames.update(klass.__dict__.get("renamed_fields", {}))
+        return renames
 
     @classmethod
     def old_field_names(cls) -> Dict[str, str]:
@@ -844,11 +854,10 @@ class Scenario:
 
         .. versionadded:: 1.3.6
         """
-        names: Dict[str, str] = {}
-        for klass in reversed(cls.__mro__):
-            names.update(klass.__dict__.get("renamed_fields", {}))
         fields = {f.name for f in dataclasses.fields(cls)}
-        return {old: new for old, new in names.items() if old not in fields}
+        return {
+            old: new for old, new in cls._all_renames().items() if old not in fields
+        }
 
     @classmethod
     def subject_of(cls, name: str) -> str:
@@ -940,7 +949,9 @@ class Scenario:
         for name, value in given.items():
             new_name = renamed.get(name, name)
             if new_name in values or (new_name != name and new_name in given):
-                problems.append(f"{name} is an old name of {new_name}, given twice")
+                problems.append(
+                    f"{new_name} is given more than once: {name} is an old name of it"
+                )
                 continue
             values[new_name] = value
             if new_name != name:
@@ -961,7 +972,10 @@ class Scenario:
                 if _field_default(f) is None:
                     overrides[name] = None
                 else:
-                    problems.append(f"{name}: None is not allowed for this parameter")
+                    problems.append(
+                        f"{labels.get(name, name)}: None is not allowed for this "
+                        "parameter"
+                    )
                 continue
             normalized = spec.check(value, labels.get(name, name), problems)
             if normalized is not None:

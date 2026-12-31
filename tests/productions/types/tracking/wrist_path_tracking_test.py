@@ -196,6 +196,8 @@ class SharedParametersTest(unittest.TestCase):
 
         with self.assertRaisesRegex(TypeError, "NoArms must set arms, and default_arm"):
             NoArms()
+        with self.assertRaisesRegex(TypeError, "NoArms must set arms, and default_arm"):
+            NoArms.suggested_simulation_settings()
 
     def test_suggested_time_step_is_the_arms(self):
         for production, scenario, name in [
