@@ -6,13 +6,22 @@ measured, the inverse kinematics, the metrics on known motions, and whole runs, 
 errors should be near zero without friction or a payload and grow with speed and payload.
 """
 
+import tempfile
 import unittest
+import warnings
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
 from pydrake.all import RigidTransform, Simulator
 
-from brom_drake.all import CornerTracking1, IdealTracker
+from brom_drake.all import (
+    CircleCalibration1,
+    CornerTracking1,
+    IdealTracker,
+    JointTrajectoryTable,
+    PositionCommandTracker,
+)
 from brom_drake.productions.catalog import get_production_info
 from brom_drake.productions.tracking import (
     CORNER_TRACKING1_METRICS,
@@ -536,6 +545,9 @@ class CornerTracking1Test(unittest.TestCase):
                 "friction_scale",
                 "start_configuration",
                 "start_offset",
+                "servo_position_gain",
+                "servo_damping",
+                "servo_hold_time",
                 "time_step",
             ],
         )
@@ -545,6 +557,174 @@ class CornerTracking1Test(unittest.TestCase):
         self.assertEqual(
             CornerTracking1.suggested_simulation_settings()["time_step"].value, 1e-3
         )
+
+
+class PositionCommandsTest(unittest.TestCase):
+    """CornerTracking1 with a tracker that sends position commands to a servo."""
+
+    def run_with(self, make_tracker, production_class=CornerTracking1, **kwargs):
+        production = production_class(meshcat_port_number=None, **kwargs)
+        tracker = make_tracker(production.station.controller_plant)
+        diagram, context = production.easy_cast_and_build(tracker)
+        simulator = Simulator(diagram, context)
+        simulator.AdvanceTo(production.simulation_duration)
+        return production, tracker, production.metrics()
+
+    def test_same_performer_on_both_productions(self):
+        """Test the servo alone on the corners and on the circle."""
+        _, _, corner = self.run_with(PositionCommandTracker)
+        self.assertGreater(corner["Corner: Peak Contour Error"], 1e-3)
+        self.assertLess(corner["Corner: Peak Contour Error"], 8e-3)
+        # It trails the path by about its lag, 0.05 s and a little more for damping
+        self.assertGreater(corner["Corner: RMS Tracking Error"], 0.25 * 0.05)
+        _, _, circle = self.run_with(
+            PositionCommandTracker, CircleCalibration1, arm="ufactory_uf850"
+        )
+        self.assertLess(circle["Circle: Peak Wrist Error"], 0.01)
+
+    def test_servo_errors_grow_with_speed(self):
+        """Test that, unlike the default tracker, the servo does worse at speed."""
+        slow, fast = [
+            self.run_with(PositionCommandTracker, speed_scale=scale)[2]
+            for scale in [0.4, 2.0]
+        ]
+        for name in ["Corner: Peak Contour Error", "Corner: Peak Tracking Error"]:
+            self.assertGreater(fast[name], 2 * slow[name])
+
+    def test_scenario_sets_the_servo(self):
+        """Test that the servo settings reach the tracker, and leave the others."""
+        gain, damping = [3000.0] * 3 + [1000.0] * 3, [100.0] * 3 + [30.0] * 3
+        production, tracker, _ = self.run_with(
+            lambda plant: PositionCommandTracker(plant, hold_time=0.002),
+            servo_position_gain=gain,
+            servo_damping=damping,
+        )
+        np.testing.assert_allclose(tracker.servo.position_gain, gain)
+        np.testing.assert_allclose(tracker.servo.damping, damping)
+        self.assertEqual(tracker.servo.hold_time, 0.002)
+        CornerTracking1.Scenario.validate(
+            {"servo_position_gain": gain, "servo_hold_time": 0.008}
+        )
+
+    def test_servo_ranges_can_be_simulated(self):
+        """Test the strongest gains of the scenario, at the suggested time step."""
+        fields = {f.name: spec for f, spec in CornerTracking1.Scenario.param_fields()}
+        for plane in PLANES:
+            for setting in [
+                dict(servo_position_gain=fields["servo_position_gain"].max),
+                dict(servo_damping=fields["servo_damping"].max),
+            ]:
+                with self.subTest(plane=plane, **setting):
+                    _, _, metrics = self.run_with(
+                        PositionCommandTracker,
+                        path_plane=plane,
+                        friction_scale=0.0,
+                        speed_scale=2.0,
+                        **setting,
+                    )
+                    self.assertLess(metrics["Corner: Residual Motion"], 0.02)
+                    self.assertLess(
+                        metrics["Execution: Peak Torque / Effort Limit"], 1.0
+                    )
+
+    def test_softest_servo_with_the_heaviest_payload(self):
+        """Test the weakest gains of the scenario: far off, but touching nothing."""
+        fields = {f.name: spec for f, spec in CornerTracking1.Scenario.param_fields()}
+        for plane in PLANES:
+            with self.subTest(plane=plane):
+                _, _, metrics = self.run_with(
+                    PositionCommandTracker,
+                    path_plane=plane,
+                    payload_mass=5.0,
+                    friction_scale=0.0,
+                    servo_position_gain=fields["servo_position_gain"].min,
+                )
+                self.assertEqual(metrics["Execution: Time in Collision"], 0.0)
+                self.assertLess(metrics["Corner: Peak Contour Error"], 0.1)
+
+    def test_strong_servo_far_from_the_path(self):
+        """Test that a start in a lighter pose warns, but runs."""
+        fields = {f.name: spec for f, spec in CornerTracking1.Scenario.param_fields()}
+        with self.assertWarnsRegex(UserWarning, "where the arm starts"):
+            _, _, metrics = self.run_with(
+                PositionCommandTracker,
+                start_offset=0.5,
+                servo_position_gain=fields["servo_position_gain"].max,
+            )
+        self.assertLess(metrics["Corner: Residual Motion"], 0.01)
+
+    def test_softer_servo_at_a_longer_time_step(self):
+        """Test that the scenario's damping is what is checked, not the default's."""
+        with self.assertRaisesRegex(ValueError, "unstable at a time step of 0.004"):
+            self.run_with(PositionCommandTracker, time_step=4e-3)
+        self.run_with(PositionCommandTracker, time_step=4e-3, servo_damping=6 * [15.0])
+
+    def test_commands_for_another_speed_warn(self):
+        """Test commands computed for the path at another speed."""
+        slow = CornerTracking1(meshcat_port_number=None)
+        commands = JointTrajectoryTable.from_reference(slow.reference, 0.004)
+        with self.assertWarnsRegex(UserWarning, "at this speed"):
+            self.run_with(
+                lambda plant: PositionCommandTracker(plant, commands=commands),
+                speed_scale=2.0,
+            )
+
+    def test_stiffer_servo_does_better(self):
+        """Test that the servo's gain matters to the result."""
+        soft, stiff = [
+            self.run_with(PositionCommandTracker, servo_position_gain=6 * [gain])[2]
+            for gain in [500.0, 2000.0]
+        ]
+        self.assertLess(
+            stiff["Corner: Final Position Error"], soft["Corner: Final Position Error"]
+        )
+
+    def test_servo_settings_without_a_servo_warn(self):
+        """Test the warning when the tracker has no servo to set."""
+        production = CornerTracking1(meshcat_port_number=None, servo_hold_time=0.01)
+        with self.assertWarnsRegex(UserWarning, "servo settings.*no effect"):
+            production.easy_cast_and_build()
+        production = CornerTracking1(meshcat_port_number=None)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", UserWarning)
+            production.easy_cast_and_build()
+
+    def test_scoring_uses_the_original_path(self):
+        """Test commands 1 cm off: the error is measured from the path, not from them."""
+
+        def shifted(trajectory, servo):
+            return JointTrajectoryTable(
+                trajectory.times, trajectory.positions + [0.02, 0, 0, 0, 0, 0]
+            )
+
+        production, tracker, metrics = self.run_with(
+            lambda plant: PositionCommandTracker(plant, shaper=shifted),
+            friction_scale=0.0,
+        )
+        # joint1 turns the wrist about the vertical axis, 0.45 m away at the end
+        self.assertAlmostEqual(
+            metrics["Corner: Final Position Error"], 0.45 * 0.02, delta=2e-4
+        )
+        np.testing.assert_allclose(
+            production.reference.evaluate(0.0)[0],
+            tracker.commands.positions[0] - [0.02, 0, 0, 0, 0, 0],
+        )
+
+    def test_commands_through_a_file(self):
+        """Test the exchange with another program: save, compute, load, replay."""
+        production = CornerTracking1(meshcat_port_number=None)
+        with tempfile.TemporaryDirectory() as folder:
+            desired, commands = Path(folder) / "desired.csv", Path(folder) / "out.csv"
+            table = JointTrajectoryTable.from_reference(production.reference, 0.004)
+            table.save(desired)
+            JointTrajectoryTable.load(desired).save(commands)  # the other program
+            loaded = JointTrajectoryTable.load(commands)
+        _, _, replayed = self.run_with(
+            lambda plant: PositionCommandTracker(plant, commands=loaded)
+        )
+        _, _, direct = self.run_with(PositionCommandTracker)
+        for name, value in direct.items():
+            self.assertAlmostEqual(replayed[name], value, places=6, msg=name)
 
 
 if __name__ == "__main__":

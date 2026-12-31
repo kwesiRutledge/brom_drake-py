@@ -543,9 +543,18 @@ class WristPathTrackingProduction(BaseProduction):
         """
         *Description*
 
-        Builds the production, then hands the built diagram to any performer that
-        writes into the simulated plant (such as ``IdealTracker``).
+        Builds the production, and gives its performers two optional chances to set
+        themselves up, if they have these methods:
+
+        - ``prepare(reference)``, before the diagram is built: the whole desired
+          trajectory (a ``PathReference``, to be read only), for performers that compute
+          something from it in advance, such as ``PositionCommandTracker``;
+        - ``bind_plant_context(diagram, context)``, after it is built: for performers
+          that write into the simulated plant, such as ``IdealTracker``.
         """
+        for performer in self.performers:
+            if hasattr(performer, "prepare"):
+                performer.prepare(self.reference)
         diagram, context = super().build_production(*args, **kwargs)
         for performer in self.performers:
             if hasattr(performer, "bind_plant_context"):

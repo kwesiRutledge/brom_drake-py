@@ -5,6 +5,9 @@ from .end_effector_target import EndEffectorTarget
 from .joint_arm_controller import JointArmController
 from .inverse_dynamics_tracker import InverseDynamicsTracker
 from .ideal_tracker import IdealTracker
+from .joint_servo import JointServo
+from .joint_trajectory_table import JointTrajectoryTable
+from .position_command_tracker import CommandShaper, PositionCommandTracker
 from .cartesian_arm_controller import CartesianArmController
 
 __all__ = [
@@ -16,4 +19,8 @@ __all__ = [
     "InverseDynamicsTracker",
     "IdealTracker",
     "CartesianArmController",
+    "CommandShaper",
+    "JointServo",
+    "JointTrajectoryTable",
+    "PositionCommandTracker",
 ]
