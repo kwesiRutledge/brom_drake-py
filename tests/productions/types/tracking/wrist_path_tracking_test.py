@@ -130,7 +130,13 @@ class SharedParametersTest(unittest.TestCase):
         """Test that they mean the same everywhere, but for each one's arms."""
         parent = WristPathTrackingProduction.Scenario.schema()["fields"]
         self.assertEqual([field["name"] for field in parent], self.SHARED)
-        for production in [CircleCalibration1, CornerTracking1]:
+        productions = [
+            production
+            for production in WristPathTrackingProduction.__subclasses__()
+            if production.__module__.startswith("brom_drake.")
+        ]
+        self.assertLessEqual({CircleCalibration1, CornerTracking1}, set(productions))
+        for production in productions:
             with self.subTest(production=production.__name__):
                 self.assertIs(production.__bases__[0], WristPathTrackingProduction)
                 fields = {
@@ -181,8 +187,15 @@ class SharedParametersTest(unittest.TestCase):
                 production.Scenario.validate(
                     {"start_configuration": [0.0] * 6, "start_offset": 0.1}
                 )
-            with self.assertRaisesRegex(ScenarioError, "expected 6 numbers"):
-                production.Scenario.validate({"start_configuration": [0.0] * 7})
+            with self.assertRaisesRegex(ValueError, "needs 6 joint positions"):
+                production(start_configuration=[0.0] * 7, meshcat_port_number=None)
+
+    def test_a_subclass_without_arms(self):
+        class NoArms(WristPathTrackingProduction):
+            pass
+
+        with self.assertRaisesRegex(TypeError, "NoArms must set arms, and default_arm"):
+            NoArms()
 
     def test_suggested_time_step_is_the_arms(self):
         for production, scenario, name in [

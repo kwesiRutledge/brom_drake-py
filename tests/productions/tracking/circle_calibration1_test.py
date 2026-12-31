@@ -10,6 +10,7 @@ circle with the default and ideal trackers.
 
 import importlib.util
 import re
+from dataclasses import dataclass
 import unittest
 from unittest import mock
 
@@ -18,6 +19,7 @@ from pydrake.all import MultibodyForces, Simulator
 
 from brom_drake.all import CircleCalibration1, IdealTracker
 from brom_drake.metrics import robot_geometry_ids, robot_model_instances
+from brom_drake.productions.types.base.scenario import ChoiceParam, param
 from brom_drake.productions.catalog import get_production_info
 from brom_drake.productions.tracking import (
     CIRCLE_ARMS,
@@ -420,6 +422,7 @@ class ReleasedNamesTest(unittest.TestCase):
             dict(circle_plane=CirclePlane.kHorizontal),
             dict(path_plane="horizontal"),
             dict(path_plane="horizontal", circle_plane="horizontal"),
+            dict(path_plane="horizontal", circle_plane="vertical"),
             Scenario.constructor_kwargs({"circle_plane": "horizontal"}),
         ]:
             with self.subTest(**kwargs):
@@ -438,14 +441,35 @@ class ReleasedNamesTest(unittest.TestCase):
             Scenario.validate({"circle_plane": "horizontal"}),
             {"path_plane": "horizontal"},
         )
-        with self.assertRaisesRegex(ValueError, "old name of path_plane"):
-            CircleCalibration1(
-                path_plane="horizontal",
-                circle_plane="vertical",
-                meshcat_port_number=None,
-            )
+        # The new name counts, even with the default's value
+        production = CircleCalibration1(
+            path_plane="vertical", circle_plane="horizontal", meshcat_port_number=None
+        )
+        self.assertIs(production.circle.plane, CirclePlane.kVertical)
         with self.assertRaisesRegex(ValueError, "old name of path_plane"):
             Scenario.validate({"circle_plane": "vertical", "path_plane": "vertical"})
+
+    def test_subclasses_written_for_1_3_5(self):
+        """Test subclasses that use circle_plane in their own way."""
+
+        class Flat(CircleCalibration1):
+            def __init__(self, circle_plane="horizontal", **kwargs):
+                super().__init__(circle_plane=circle_plane, **kwargs)
+
+            @dataclass
+            class Scenario(CircleCalibration1.Scenario):
+                circle_plane: str = param(
+                    ChoiceParam({"horizontal": "horizontal"}), "horizontal"
+                )
+
+        production = Flat(meshcat_port_number=None)
+        self.assertIs(production.circle.plane, CirclePlane.kHorizontal)
+        production = Flat(path_plane="vertical", meshcat_port_number=None)
+        self.assertIs(production.circle.plane, CirclePlane.kVertical)
+        given = {"circle_plane": "horizontal"}
+        self.assertEqual(Flat.Scenario.validate(given), given)
+        with self.assertRaisesRegex(ValueError, "circle_plane"):
+            Flat.Scenario.validate({"circle_plane": "vertical"})
 
     def test_names_in_the_module(self):
         """Test the names that can still be imported from circle_calibration1."""

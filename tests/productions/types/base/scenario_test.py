@@ -506,10 +506,27 @@ class ScenarioDeclarationTest(unittest.TestCase):
         self.assertEqual(names, ["table_height"])
         for values, message in [
             ({"height": 2.0}, "table_height"),
+            ({"height": 2.0}, r"table_height \(given as height\)"),
             ({"height": 0.2, "table_height": 0.2}, "old name of table_height"),
         ]:
             with self.assertRaisesRegex(ScenarioError, message):
                 Renamed.validate(values)
+
+    def test_renamed_fields_are_inherited1(self):
+        @dataclass
+        class Parent(Scenario):
+            renamed_fields = {"a": "x"}
+            x: float = param(FloatParam(0.0, 1.0))
+
+        @dataclass
+        class Child(Parent):
+            renamed_fields = {"b": "x"}
+
+        self.assertEqual(Child.old_field_names(), {"a": "x", "b": "x"})
+        for old in ("a", "b"):
+            self.assertEqual(Child.validate({old: 0.5}), {"x": 0.5})
+        with self.assertRaisesRegex(ScenarioError, "given twice"):
+            Child.validate({"a": 0.1, "b": 0.2})
 
     def test_param_rejects_non_spec1(self):
         with self.assertRaises(TypeError):

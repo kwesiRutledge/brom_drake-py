@@ -249,8 +249,8 @@ class WristPathTrackingProduction(BaseProduction):
             subject="robot",
         )
         start_configuration: list = param(
-            # (Every arm in ARM_IDS has 6 joints)
-            VectorParam(6, (-2.0 * np.pi,) * 6, (2.0 * np.pi,) * 6, "rad"),
+            # (The constructor checks how many joints the arm has)
+            VectorParam(None, -2.0 * np.pi, 2.0 * np.pi, "rad"),
             description=(
                 "Joint positions of the arm at the start. None starts on the path's "
                 "first point (or start_offset from it)."
@@ -288,7 +288,7 @@ class WristPathTrackingProduction(BaseProduction):
         each entry of ``arms``).
         """
         arm_id = (scenario or {}).get("arm") or cls.default_arm
-        arm = cls.arms.get(arm_id, cls.arms[cls.default_arm])
+        arm = cls.arms.get(arm_id) or cls.arms[cls.default_arm]
         return {
             "time_step": SuggestedSetting(arm.time_step, f"suggested for {arm.name}")
         }
@@ -304,6 +304,10 @@ class WristPathTrackingProduction(BaseProduction):
         **kwargs,
     ):
         super().__init__(**kwargs)
+        if self.default_arm not in self.arms:
+            raise TypeError(
+                f"{type(self).__name__} must set arms, and default_arm to one of them."
+            )
         arm = self.default_arm if arm is None else arm
         if arm not in self.arms:
             raise ValueError(
