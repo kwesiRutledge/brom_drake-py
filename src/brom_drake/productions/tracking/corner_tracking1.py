@@ -18,7 +18,7 @@ Usage: ::
 """
 
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 import warnings
 
 import numpy as np
@@ -40,16 +40,14 @@ from brom_drake.productions.tracking.corner_path import (
 from brom_drake.productions.types.base.scenario import (
     ChoiceParam,
     FloatParam,
-    Scenario as BaseScenario,
-    SuggestedSetting,
     VectorParam,
     param,
-    time_step_param,
 )
 from brom_drake.productions.types.tracking import (
     PathReference,
     WristPathTrackingProduction,
 )
+from brom_drake.stations.classical.classical_arm_station import ClassicalArmStation
 from brom_drake.stations.classical.uf850 import (
     UF850Station,
     drake_simulates_joint_friction,
@@ -70,16 +68,6 @@ FINAL_TIME = 0.1
 
 #: The rectangle's size (m)
 RECTANGLE_WIDTH, RECTANGLE_HEIGHT = 0.30, 0.20
-
-#: The rectangle's center in the arm's base frame (m), for each plane. (The same as
-#: CircleCalibration1's circles on this arm, but nothing depends on that.)
-CENTERS = {"vertical": (0.45, 0.0, 0.45), "horizontal": (0.45, 0.0, 0.25)}
-
-#: A configuration near the path's start, for each plane, to start inverse kinematics
-Q_SEEDS = {
-    "vertical": (0.0, -0.32, -0.53, 0.0, 1.36, 0.0),
-    "horizontal": (-0.22, -0.52, -0.81, 0.0, -0.30, -0.22),
-}
 
 #: The payload is a cylinder on the flange: its radius and length (m)
 PAYLOAD_RADIUS, PAYLOAD_LENGTH = 0.04, 0.10
@@ -110,12 +98,68 @@ def _mean_over_distance(
 
 
 @dataclass(frozen=True)
-class _UF850:
-    """What WristPathTrackingProduction needs to know about the arm."""
+class CornerArm:
+    """
+    *Description*
 
-    wrist_frame_name: str = "link6"
-    camera_position: Tuple[float, float, float] = (1.25, -1.15, 0.80)
-    camera_target: Tuple[float, float, float] = (0.2, 0.0, 0.35)
+    What CornerTracking1 needs to know about an arm.
+
+    *Attributes*
+
+    make_station: callable
+        ``make_station(time_step, meshcat_port_number)`` returns the arm's station, not
+        finalized, with its torque input.
+    wrist_frame_name: str
+        The frame whose origin follows the path.
+    centers: dict
+        The rectangle's center in the base frame (m), for each plane (by its ID).
+    q_seeds: dict
+        A configuration near the path's start, for each plane, to start inverse
+        kinematics.
+    name: str
+        The arm's name, for reports.
+    time_step: float
+        The plant time step (s) suggested for this arm.
+    camera_position: tuple
+        Where the "angled" default camera sits, in the base frame (m).
+    camera_target: tuple, optional
+        What it looks at (m). By default (None), between the base and the path.
+    """
+
+    make_station: Callable[[float, Optional[int]], ClassicalArmStation]
+    wrist_frame_name: str
+    centers: Dict[str, Tuple[float, float, float]]
+    q_seeds: Dict[str, Tuple[float, ...]]
+    name: str
+    time_step: float
+    camera_position: Tuple[float, float, float]
+    camera_target: Optional[Tuple[float, float, float]] = None
+
+
+#: The arms CornerTracking1 can be built with, by scenario ID. The path's size and
+#: speeds, the payload and the servo's ranges are chosen for the UF850, so another arm
+#: needs more than an entry here.
+CORNER_ARMS: Dict[str, CornerArm] = {
+    "ufactory_uf850": CornerArm(
+        make_station=lambda time_step, port: UF850Station(
+            time_step=time_step,
+            meshcat_port_number=port,
+            use_built_in_arm_controller=False,
+        ),
+        wrist_frame_name="link6",
+        # (The same as CircleCalibration1's circles on this arm, but nothing depends
+        # on that)
+        centers={"vertical": (0.45, 0.0, 0.45), "horizontal": (0.45, 0.0, 0.25)},
+        q_seeds={
+            "vertical": (0.0, -0.32, -0.53, 0.0, 1.36, 0.0),
+            "horizontal": (-0.22, -0.52, -0.81, 0.0, -0.30, -0.22),
+        },
+        name="the UFACTORY 850",
+        time_step=1e-3,
+        camera_position=(1.25, -1.15, 0.80),
+        camera_target=(0.2, 0.0, 0.35),
+    ),
+}
 
 
 class CornerTracking1(WristPathTrackingProduction):
@@ -146,9 +190,8 @@ class CornerTracking1(WristPathTrackingProduction):
 
     *Parameters*
 
-    path_plane: str, optional
-        "vertical" (upright, facing the arm, tool pointing forward; the default) or
-        "horizontal" (parallel to the table, tool pointing down).
+    arm: str, optional
+        Which arm, by its ID in ``CORNER_ARMS``: only "ufactory_uf850", for now.
     speed_scale: float, optional
         How fast to follow the path: 1 (the default) is 0.25 m/s. The whole motion is
         played faster or slower, so accelerations grow with its square.
@@ -161,11 +204,6 @@ class CornerTracking1(WristPathTrackingProduction):
     friction_scale: float, optional
         Scales the dry friction of every joint of the simulated arm, by default 1. Has
         no effect on Drake 1.59 and older, which do not simulate joint friction.
-    start_configuration: list of floats, optional
-        The arm's joint positions at the start. By default (None), the path's start.
-    start_offset: float, optional
-        Instead of ``start_configuration``: start every joint this far (rad) from the
-        path's start, clipped to the joint limits. By default 0.
     servo_position_gain, servo_damping: list of 6 floats, optional
         The gains (N m/rad and N m s/rad) of the arm's own joint servo, for trackers
         that send it position commands (``PositionCommandTracker``, or any performer
@@ -175,10 +213,11 @@ class CornerTracking1(WristPathTrackingProduction):
     servo_hold_time: float, optional
         How long that servo holds each command (s). By default (None), the tracker
         keeps its own.
-    time_step: float, optional
-        The station's time step, by default 0.001 s.
-    meshcat_port_number: int, optional
-        The Meshcat port, by default 7001. None disables Meshcat.
+    **kwargs
+        The parameters that this production shares with every
+        :py:class:`~brom_drake.productions.types.tracking.WristPathTrackingProduction`:
+        ``path_plane``, ``start_configuration``, ``start_offset``, ``time_step`` and
+        ``meshcat_port_number``.
 
     *Raises*
 
@@ -188,13 +227,15 @@ class CornerTracking1(WristPathTrackingProduction):
         asked. Also for a negative ``payload_mass`` or ``friction_scale``.
     """
 
+    arms = CORNER_ARMS
+    default_arm = "ufactory_uf850"
     path_noun = "corner_path"
     path_advice = "Use another path_plane."
     settle_time = DWELL_TIME
     monitor_period = 0.002  # at 0.5 m/s, a corner takes about 0.1 s
 
     @dataclass
-    class Scenario(BaseScenario):
+    class Scenario(WristPathTrackingProduction.Scenario):
         """
         *Description*
 
@@ -206,14 +247,10 @@ class CornerTracking1(WristPathTrackingProduction):
         built; at 4 ms, that includes the default one.
         """
 
-        path_plane: str = param(
-            ChoiceParam({plane.value: plane.value for plane in CornerPlane}),
-            "vertical",
-            description=(
-                "horizontal: parallel to the table, tool pointing down. vertical: "
-                "facing the arm, tool pointing forward."
-            ),
-            subject="robot",
+        arm: str = param(
+            ChoiceParam({arm_id: arm_id for arm_id in CORNER_ARMS}),
+            "ufactory_uf850",
+            description="Which arm follows the path. Only the UFACTORY 850, for now.",
         )
         speed_scale: float = param(
             FloatParam(0.2, 2.0),
@@ -242,23 +279,6 @@ class CornerTracking1(WristPathTrackingProduction):
             description=(
                 "Scales the dry friction of the simulated arm's joints; 1 is "
                 "UFACTORY's values, 0 is none. Needs Drake 1.60 or later."
-            ),
-            subject="robot",
-        )
-        start_configuration: list = param(
-            VectorParam(6, (-2.0 * np.pi,) * 6, (2.0 * np.pi,) * 6, "rad"),
-            description=(
-                "Joint positions of the arm at the start. None starts at the path's "
-                "start (or start_offset from it)."
-            ),
-            subject="robot",
-        )
-        start_offset: float = param(
-            FloatParam(0.0, 0.5, "rad"),
-            0.0,
-            description=(
-                "How far every joint starts from the path's start, clipped to the "
-                "joint limits. Ignored when start_configuration is given."
             ),
             subject="robot",
         )
@@ -292,34 +312,20 @@ class CornerTracking1(WristPathTrackingProduction):
             ),
             subject="robot",
         )
-        time_step: float = time_step_param()
-
-    @classmethod
-    def suggested_simulation_settings(cls, scenario=None):
-        """
-        *Description*
-
-        The time step suggested for the UFACTORY 850.
-        """
-        return {"time_step": SuggestedSetting(1e-3, "suggested for the UFACTORY 850")}
 
     def __init__(
         self,
-        path_plane: str = "vertical",
+        arm: str = "ufactory_uf850",
         speed_scale: float = 1.0,
         corner_radius: float = 0.02,
         payload_mass: float = 0.0,
         friction_scale: float = 1.0,
-        start_configuration: Optional[np.ndarray] = None,
-        start_offset: float = 0.0,
         servo_position_gain: Optional[np.ndarray] = None,
         servo_damping: Optional[np.ndarray] = None,
         servo_hold_time: Optional[float] = None,
-        time_step: float = 1e-3,
-        meshcat_port_number: Optional[int] = 7001,
         **kwargs,
     ):
-        super().__init__(**kwargs)
+        super().__init__(arm=arm, **kwargs)
         if not 0 < speed_scale < np.inf:
             raise ValueError(
                 f"speed_scale must be positive and finite; received {speed_scale}."
@@ -345,9 +351,9 @@ class CornerTracking1(WristPathTrackingProduction):
             ]
             if value is not None
         }
-        plane = CornerPlane(path_plane)
+        plane = CornerPlane(self.path_plane)
         self.path = CornerPathSpec(
-            center=np.array(CENTERS[plane.value]),
+            center=np.array(self.arm_info.centers[plane.value]),
             plane=plane,
             width=RECTANGLE_WIDTH,
             height=RECTANGLE_HEIGHT,
@@ -356,20 +362,10 @@ class CornerTracking1(WristPathTrackingProduction):
             ramp_time=PROCESS_RAMP_TIME / self.speed_scale,
         )
 
-        station = UF850Station(
-            time_step=time_step,
-            meshcat_port_number=meshcat_port_number,
-            use_built_in_arm_controller=False,
-        )
+        station = self.make_station()
         self.scale_friction(station)
         self.add_payload(station)
-        self.set_up(
-            arm_id="ufactory_uf850",
-            arm_info=_UF850(),
-            station=station,
-            start_configuration=start_configuration,
-            start_offset=start_offset,
-        )
+        self.set_up(station)
 
     def build_production(self, *args, **kwargs):
         """
@@ -457,7 +453,7 @@ class CornerTracking1(WristPathTrackingProduction):
                 self.path,
                 plant,
                 plant.GetFrameByName(self.arm_info.wrist_frame_name),
-                q_seed=np.asarray(Q_SEEDS[self.path.plane.value]),
+                q_seed=np.asarray(self.arm_info.q_seeds[self.path.plane.value]),
                 base_frame=plant.GetFrameByName("base_link"),
             )
         except CornerIKError as error:

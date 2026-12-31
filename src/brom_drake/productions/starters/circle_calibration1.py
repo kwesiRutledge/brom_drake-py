@@ -8,7 +8,7 @@ tracker, replace ``make_tracker`` below: it must return a performer of the
 JointTrajectoryTracker role (see brom_drake.all.kJointTrajectoryTracker).
 The arm is a Trossen WidowX AI; pass arm="ufactory_uf850" for a UFACTORY 850.
 Change the circle with CircleCalibration1's arguments (circle_radius,
-circle_center, circle_plane, circle_period, laps).
+circle_center, path_plane, circle_period, laps).
 """
 
 from pydrake.all import Simulator

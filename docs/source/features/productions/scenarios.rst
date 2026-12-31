@@ -45,6 +45,12 @@ Rules:
   ``None`` on to the constructor for such a field.
 - Use ``mutually_exclusive`` for arguments that are alternatives, for example
   ``mutually_exclusive = (("start_configuration", "start_pose"),)``.
+- When you rename a field, list its old name in ``renamed_fields``, for example
+  ``renamed_fields = {"circle_plane": "path_plane"}``, so that stored values still work.
+  Keep the old constructor argument, too.
+- Put the fields that several productions share in their parent class's ``Scenario``, and
+  subclass it: ``class Scenario(WristPathTrackingProduction.Scenario)``. Declare a field
+  again only to narrow it (to the arms a production supports, for example).
 - Use ``subject`` to say what the field changes; see below.
 
 Subjects

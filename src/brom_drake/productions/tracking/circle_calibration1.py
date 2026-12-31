@@ -35,11 +35,8 @@ from brom_drake.productions.tracking.circle_reference import (
 from brom_drake.productions.types.base.scenario import (
     ChoiceParam,
     FloatParam,
-    Scenario as BaseScenario,
     VectorParam,
     param,
-    SuggestedSetting,
-    time_step_param,
 )
 
 # The first four are here only so that they can still be imported from this module
@@ -166,7 +163,7 @@ class CircleCalibration1(WristPathTrackingProduction):
 
     An arm on a table top moves its wrist around a circle, from rest to rest,
     while a performer of the ``JointTrajectoryTracker`` role drives it through
-    the station's torque input. The circle (its arm, center, radius, plane,
+    the station's torque input. The circle (its arm, plane, center, radius,
     period and laps) is set in the ``Scenario``. Inverse kinematics turns the
     circle into a joint trajectory with velocities and accelerations, which the
     production feeds to the tracker.
@@ -187,7 +184,7 @@ class CircleCalibration1(WristPathTrackingProduction):
         By default (None), the arm's default for the plane.
     circle_radius: float, optional
         The circle's radius (m). By default (None), the arm's default.
-    circle_plane: str, optional
+    path_plane: str, optional
         "vertical" (upright, facing the arm, tool pointing forward; the default)
         or "horizontal" (parallel to the table, tool pointing down).
     circle_period: float, optional
@@ -205,6 +202,8 @@ class CircleCalibration1(WristPathTrackingProduction):
         The station's time step, by default 0.001 s.
     meshcat_port_number: int, optional
         The Meshcat port, by default 7001. None disables Meshcat.
+    circle_plane: str, optional
+        The name of ``path_plane`` in brom_drake 1.3.5, which still works.
 
     *Raises*
 
@@ -217,11 +216,13 @@ class CircleCalibration1(WristPathTrackingProduction):
         from the start to the circle.
     """
 
+    arms = CIRCLE_ARMS
+    default_arm = "trossen_widowx_ai"
     path_noun = "circle"
     path_advice = "Move the center or shrink the radius."
 
     @dataclass
-    class Scenario(BaseScenario):
+    class Scenario(WristPathTrackingProduction.Scenario):
         """
         *Description*
 
@@ -233,11 +234,13 @@ class CircleCalibration1(WristPathTrackingProduction):
         the arm cannot follow.
         """
 
+        # circle_plane is what path_plane was called in brom_drake 1.3.5
+        renamed_fields = {"circle_plane": "path_plane"}
+
         arm: str = param(
             ChoiceParam({arm_id: arm_id for arm_id in CIRCLE_ARMS}),
             "trossen_widowx_ai",
             description="Which arm follows the circle.",
-            subject="robot",
         )
         circle_center: list = param(
             # Wide enough for every arm in CIRCLE_ARMS (see check_fields_together)
@@ -259,15 +262,6 @@ class CircleCalibration1(WristPathTrackingProduction):
             ),
             subject="robot",
         )
-        circle_plane: str = param(
-            ChoiceParam({plane.value: plane.value for plane in CirclePlane}),
-            "vertical",
-            description=(
-                "horizontal: parallel to the table, tool pointing down. vertical: "
-                "facing the arm, tool pointing forward."
-            ),
-            subject="robot",
-        )
         circle_period: float = param(
             FloatParam(5.0, 60.0, "s"),
             10.0,
@@ -280,25 +274,6 @@ class CircleCalibration1(WristPathTrackingProduction):
             description="How many laps to make.",
             subject="robot",
         )
-        start_configuration: list = param(
-            VectorParam(None, -2.0 * np.pi, 2.0 * np.pi, "rad"),
-            description=(
-                "Joint positions of the arm at the start. None starts on the "
-                "circle's first point (or start_offset from it)."
-            ),
-            subject="robot",
-        )
-        start_offset: float = param(
-            FloatParam(0.0, 0.5, "rad"),
-            0.0,
-            description=(
-                "How far every joint starts from the circle's first point, "
-                "clipped to the joint limits, so the tracker starts with an "
-                "error to close. Ignored when start_configuration is given."
-            ),
-            subject="robot",
-        )
-        time_step: float = time_step_param()
 
         @classmethod
         def check_fields_together(cls, values, problems) -> None:
@@ -306,8 +281,9 @@ class CircleCalibration1(WristPathTrackingProduction):
             *Description*
 
             Checks that the circle's center is in the chosen arm's range
-            (``CircleArm.center_range``).
+            (``CircleArm.center_range``), and what the parent class checks.
             """
+            super().check_fields_together(values, problems)
             center, arm = values["circle_center"], CIRCLE_ARMS[values["arm"]]
             if center is None or arm.center_range is None:
                 return
@@ -318,42 +294,37 @@ class CircleCalibration1(WristPathTrackingProduction):
                     f"{arm.name}, {list(low)} to {list(high)} m."
                 )
 
-    @classmethod
-    def suggested_simulation_settings(cls, scenario=None):
-        """
-        *Description*
-
-        The time step for one case: the suggested step of the arm it simulates
-        (see each entry of ``CIRCLE_ARMS``).
-
-        .. versionadded:: 1.3.4
-        """
-        arm_id = (scenario or {}).get("arm") or "trossen_widowx_ai"
-        arm = CIRCLE_ARMS.get(arm_id, CIRCLE_ARMS["trossen_widowx_ai"])
-        return {
-            "time_step": SuggestedSetting(arm.time_step, f"suggested for {arm.name}")
-        }
-
     def __init__(
         self,
         arm: str = "trossen_widowx_ai",
         circle_center: Optional[np.ndarray] = None,
         circle_radius: Optional[float] = None,
-        circle_plane: str = "vertical",
+        path_plane: str = "vertical",
         circle_period: float = 10.0,
         laps: float = 1.0,
         start_configuration: Optional[np.ndarray] = None,
         start_offset: float = 0.0,
         time_step: float = 1e-3,
         meshcat_port_number: Optional[int] = 7001,
+        circle_plane: Optional[str] = None,
         **kwargs,
     ):
-        super().__init__(**kwargs)
-        if arm not in CIRCLE_ARMS:
-            raise ValueError(f'Unknown arm "{arm}"; choose one of {list(CIRCLE_ARMS)}.')
-        self.arm_id = arm
-        self.arm_info = CIRCLE_ARMS[arm]
-        plane = CirclePlane(circle_plane)
+        if circle_plane is not None:
+            if path_plane not in ("vertical", circle_plane):
+                raise ValueError(
+                    "circle_plane is the old name of path_plane; give one of them."
+                )
+            path_plane = circle_plane
+        super().__init__(
+            arm=arm,
+            path_plane=path_plane,
+            start_configuration=start_configuration,
+            start_offset=start_offset,
+            time_step=time_step,
+            meshcat_port_number=meshcat_port_number,
+            **kwargs,
+        )
+        plane = CirclePlane(self.path_plane)
         if circle_center is None:
             circle_center = self.arm_info.default_centers[plane.value]
         self.circle = CircleSpec(
@@ -366,13 +337,7 @@ class CircleCalibration1(WristPathTrackingProduction):
             laps=float(laps),
         )
 
-        self.set_up(
-            arm_id=arm,
-            arm_info=self.arm_info,
-            station=self.arm_info.make_station(time_step, meshcat_port_number),
-            start_configuration=start_configuration,
-            start_offset=start_offset,
-        )
+        self.set_up()
 
     def path_marks(self) -> np.ndarray:
         """36 points around the circle, in the arm's base frame (m)."""

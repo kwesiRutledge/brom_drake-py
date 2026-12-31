@@ -4,7 +4,8 @@ Description:
     performer of the JointTrajectoryTracker role drives it, such as CircleCalibration1.
 """
 
-from typing import Dict, List, Optional, Protocol, Tuple
+from dataclasses import dataclass
+from typing import Callable, ClassVar, Dict, List, Mapping, Optional, Protocol, Tuple
 
 import numpy as np
 from pydrake.geometry import Box, Sphere
@@ -29,6 +30,15 @@ from brom_drake.productions.roles.tracking.joint_trajectory_tracker import (
     kJointTrajectoryTracker,
 )
 from brom_drake.productions.types.base.base import BaseProduction
+from brom_drake.productions.types.base.scenario import (
+    ChoiceParam,
+    FloatParam,
+    Scenario as BaseScenario,
+    SuggestedSetting,
+    VectorParam,
+    param,
+    time_step_param,
+)
 from brom_drake.productions.types.tracking.path_reference import PathReference
 from brom_drake.stations.classical.classical_arm_station import ClassicalArmStation
 from brom_drake.systems.video.camera_spec import CameraSpec
@@ -37,6 +47,13 @@ from brom_drake.watchers.diagram_watcher import DiagramWatcherOptions
 #: The table top the arm stands on: its size (m) and color
 TABLE_SIZE = (0.9, 0.8, 0.04)
 TABLE_COLOR = [0.78, 0.74, 0.68, 1.0]
+
+#: The planes a path can lie in, by ID. "horizontal": parallel to the table, with the
+#: tool pointing down. "vertical": upright, facing the arm, with the tool pointing forward.
+PATH_PLANES = ("horizontal", "vertical")
+
+#: The IDs of the arms that productions of this type use. Each production lists its own.
+ARM_IDS = ("trossen_widowx_ai", "ufactory_uf850")
 
 #: Wrist errors at or below this count as settled (m), for the "Settling Time" metric
 SETTLING_TOLERANCE = 1e-3
@@ -66,6 +83,13 @@ class PathArm(Protocol):
     ``CircleArm`` has these attributes, among others.
     """
 
+    #: The arm's name, for reports
+    name: str
+    #: ``make_station(time_step, meshcat_port_number)`` returns the arm's station, not
+    #: finalized, with its torque input
+    make_station: Callable[[float, Optional[int]], ClassicalArmStation]
+    #: The plant time step (s) suggested for this arm
+    time_step: float
     #: The frame whose origin follows the path
     wrist_frame_name: str
     #: Where the "angled" default camera sits, in the base frame (m)
@@ -138,11 +162,35 @@ class WristPathTrackingProduction(BaseProduction):
     It builds the scene, refuses paths the arm cannot follow, chooses where the arm
     starts, feeds the path to the tracker and measures the wrist error.
 
+    *Parameters*
+
+    Every production of this type has these. A subclass passes them on
+    (``super().__init__(**kwargs)``) and adds what describes its own path.
+
+    arm: str, optional
+        Which arm, by its ID in the production's ``arms``. By default, ``default_arm``.
+    path_plane: str, optional
+        "vertical" (upright, facing the arm, tool pointing forward; the default) or
+        "horizontal" (parallel to the table, tool pointing down).
+    start_configuration: list of floats, optional
+        The arm's joint positions at the start (rad; one per joint). By default (None),
+        the path's first point, so the arm starts on the path.
+    start_offset: float, optional
+        Instead of ``start_configuration``: start every joint this far (rad) from the
+        path's first point, clipped to the joint limits, so that the tracker starts
+        with an error to close. By default 0.
+    time_step: float, optional
+        The station's time step, by default 0.001 s.
+    meshcat_port_number: int, optional
+        The Meshcat port, by default 7001. None disables Meshcat.
+
     *Subclassing*
 
     A subclass describes its path, then calls :py:meth:`set_up` at the end of its
-    constructor (after ``super().__init__(**kwargs)``). It provides:
+    constructor. It provides:
 
+    - ``arms`` and ``default_arm``: the arms it supports, by ID, and which one it uses
+      by default. Its ``Scenario`` narrows the ``arm`` field to them.
     - ``path_noun``: what to call the path in messages (e.g., "circle").
     - :py:meth:`path_marks`: points to draw along the path.
     - ``path_center``: about the middle of the path, for the cameras.
@@ -150,11 +198,18 @@ class WristPathTrackingProduction(BaseProduction):
     - :py:meth:`describe_place`: a parameter of the path, in words.
     - ``path_advice`` and :py:meth:`speed_advice`: what to change when the arm cannot
       follow the path.
-    - ``id``, a ``Scenario`` and ``metrics()``, as for any production;
+    - ``id``, a ``Scenario`` (a subclass of this class's, which has the shared
+      parameters' fields) and ``metrics()``, as for any production;
       :py:meth:`wrist_error_metrics` gives the metrics common to every path.
     """
 
     role_parameters = {"tracker": kJointTrajectoryTracker}
+
+    #: The arms the production supports, by ID
+    arms: ClassVar[Mapping[str, PathArm]] = {}
+
+    #: The ID of the arm it uses by default
+    default_arm: ClassVar[str] = ""
 
     #: What to call the path in messages and in the names of the scene's geometries
     path_noun: str = "path"
@@ -170,6 +225,105 @@ class WristPathTrackingProduction(BaseProduction):
 
     #: What to change when the arm cannot reach some of the path, or touches something
     path_advice: str = "Move or shrink the path."
+
+    @dataclass
+    class Scenario(BaseScenario):
+        """
+        *Description*
+
+        The parameters that every production of this type shares.
+        """
+
+        arm: str = param(
+            ChoiceParam({arm_id: arm_id for arm_id in ARM_IDS}),
+            description="Which arm follows the path.",
+            subject="robot",
+        )
+        path_plane: str = param(
+            ChoiceParam({plane: plane for plane in PATH_PLANES}),
+            "vertical",
+            description=(
+                "horizontal: parallel to the table, tool pointing down. vertical: "
+                "facing the arm, tool pointing forward."
+            ),
+            subject="robot",
+        )
+        start_configuration: list = param(
+            # (Every arm in ARM_IDS has 6 joints)
+            VectorParam(6, (-2.0 * np.pi,) * 6, (2.0 * np.pi,) * 6, "rad"),
+            description=(
+                "Joint positions of the arm at the start. None starts on the path's "
+                "first point (or start_offset from it)."
+            ),
+            subject="robot",
+        )
+        start_offset: float = param(
+            FloatParam(0.0, 0.5, "rad"),
+            0.0,
+            description=(
+                "How far every joint starts from the path's first point, clipped to "
+                "the joint limits, so the tracker starts with an error to close. Not "
+                "with start_configuration."
+            ),
+            subject="robot",
+        )
+        time_step: float = time_step_param()
+
+        @classmethod
+        def check_fields_together(cls, values, problems) -> None:
+            """
+            *Description*
+
+            Checks that at most one of the two ways to choose the start is used.
+            """
+            if values["start_configuration"] is not None and values["start_offset"]:
+                problems.append("give start_configuration or start_offset, not both")
+
+    @classmethod
+    def suggested_simulation_settings(cls, scenario=None):
+        """
+        *Description*
+
+        The time step for one case: the suggested step of the arm it simulates (see
+        each entry of ``arms``).
+        """
+        arm_id = (scenario or {}).get("arm") or cls.default_arm
+        arm = cls.arms.get(arm_id, cls.arms[cls.default_arm])
+        return {
+            "time_step": SuggestedSetting(arm.time_step, f"suggested for {arm.name}")
+        }
+
+    def __init__(
+        self,
+        arm: Optional[str] = None,
+        path_plane: str = "vertical",
+        start_configuration: Optional[np.ndarray] = None,
+        start_offset: float = 0.0,
+        time_step: float = 1e-3,
+        meshcat_port_number: Optional[int] = 7001,
+        **kwargs,
+    ):
+        super().__init__(**kwargs)
+        arm = self.default_arm if arm is None else arm
+        if arm not in self.arms:
+            raise ValueError(
+                f'{type(self).__name__} has no arm "{arm}"; choose one of '
+                f"{list(self.arms)}."
+            )
+        if path_plane not in PATH_PLANES:
+            raise ValueError(
+                f'Unknown path_plane "{path_plane}"; choose one of {list(PATH_PLANES)}.'
+            )
+        self.arm_id = arm
+        self.arm_info = self.arms[arm]
+        self.path_plane = str(getattr(path_plane, "value", path_plane))
+        self._requested_start = (start_configuration, start_offset)
+        self._time_step = time_step
+        self._meshcat_port_number = meshcat_port_number
+
+    def make_station(self) -> ClassicalArmStation:
+        """The arm's station, not finalized, with its torque input."""
+        return self.arm_info.make_station(self._time_step, self._meshcat_port_number)
 
     def path_marks(self) -> np.ndarray:
         """Points to draw along the path, in the arm's base frame (m; one per row)."""
@@ -200,14 +354,7 @@ class WristPathTrackingProduction(BaseProduction):
         slower = np.ceil(ratio * 1.001 * 100) / 100
         return f"Follow the {self.path_noun} at least {slower:.2f} times slower."
 
-    def set_up(
-        self,
-        arm_id: str,
-        arm_info: PathArm,
-        station: ClassicalArmStation,
-        start_configuration: Optional[np.ndarray] = None,
-        start_offset: float = 0.0,
-    ):
+    def set_up(self, station: Optional[ClassicalArmStation] = None):
         """
         *Description*
 
@@ -215,26 +362,16 @@ class WristPathTrackingProduction(BaseProduction):
 
         *Parameters*
 
-        arm_id: str
-            The arm's ID, for messages.
-        arm_info: PathArm
-            What this class needs to know about the arm.
-        station: ClassicalArmStation
-            The arm's station, not finalized, with its torque input.
-        start_configuration: np.ndarray, optional
-            The arm's joint positions at the start. By default (None), the path's
-            first point.
-        start_offset: float, optional
-            Instead of ``start_configuration``: start every joint this far (rad) from
-            the path's first point, clipped to the joint limits.
+        station: ClassicalArmStation, optional
+            The station, if the subclass changed the one from :py:meth:`make_station`.
+            It must not be finalized.
 
         *Raises*
 
         ValueError
             If the arm cannot follow the path or start there (see the checks below).
         """
-        self.arm_id = arm_id
-        self.arm_info = arm_info
+        station = self.make_station() if station is None else station
 
         # The station, with the table top under the arm and the path drawn in
         self.station = station
@@ -252,7 +389,7 @@ class WristPathTrackingProduction(BaseProduction):
 
         # The arm starts at rest: on the path's first point, or away from it
         self.path_start = self.reference.evaluate(0.0)[0]
-        self.start_configuration = self.choose_start(start_configuration, start_offset)
+        self.start_configuration = self.choose_start(*self._requested_start)
         self.check_approach_is_clear()
         self.initial_condition_manager.add_initial_configuration(
             self.arm, self.start_configuration
@@ -267,7 +404,7 @@ class WristPathTrackingProduction(BaseProduction):
         """
         *Description*
 
-        The arm's joint positions at the start (see :py:meth:`set_up`).
+        The arm's joint positions at the start (see the class's parameters).
         """
         n = len(self.path_start)
         if start_configuration is not None:

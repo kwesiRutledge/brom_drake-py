@@ -771,6 +771,13 @@ class Scenario:
         in a single call to :meth:`validate`, for example
         ``(("start_configuration", "start_pose"),)``.
 
+    renamed_fields: dict[str, str]
+        The old name of each field that was renamed, mapped to its new one.
+        :meth:`validate` still accepts a value under its old name, and returns
+        it under the new one. Only the new names are in :meth:`schema`.
+
+        .. versionadded:: 1.3.6
+
     *Checks that compare fields*
 
     :meth:`validate` checks each field on its own. To check fields against
@@ -779,6 +786,7 @@ class Scenario:
     """
 
     mutually_exclusive: ClassVar[Tuple[Tuple[str, ...], ...]] = ()
+    renamed_fields: ClassVar[Dict[str, str]] = {}
 
     @classmethod
     def param_fields(cls) -> List[Tuple[dataclasses.Field, ParamSpec]]:
@@ -811,6 +819,11 @@ class Scenario:
             for name in group:
                 if name not in names:
                     problems.append(f"mutually_exclusive names unknown field {name!r}")
+        for old, new in cls.renamed_fields.items():
+            if new not in names:
+                problems.append(f"renamed_fields names unknown field {new!r}")
+            if old in names:
+                problems.append(f"renamed_fields: {old!r} is still a field")
 
         if problems:
             raise TypeError(
@@ -903,6 +916,16 @@ class Scenario:
         specs = {f.name: (f, spec) for f, spec in cls.param_fields()}
         problems: List[str] = []
         overrides: Dict[str, Any] = {}
+
+        given_names, values = values, {}
+        for name, value in given_names.items():
+            new_name = cls.renamed_fields.get(name, name)
+            if new_name != name and new_name in given_names:
+                problems.append(
+                    f"{name} is the old name of {new_name}; give one of them"
+                )
+                continue
+            values[new_name] = value
 
         for name in values:
             if name not in specs:

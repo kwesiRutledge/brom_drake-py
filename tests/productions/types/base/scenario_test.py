@@ -477,6 +477,40 @@ class ScenarioDeclarationTest(unittest.TestCase):
             BadGroup.schema()
         self.assertIn("unknown field 'missing'", str(ctx.exception))
 
+    def test_renamed_fields_must_name_a_field1(self):
+        for renamed, message in [
+            ({"old": "missing"}, "unknown field 'missing'"),
+            ({"x": "x"}, "'x' is still a field"),
+        ]:
+
+            @dataclass
+            class BadRename(Scenario):
+                renamed_fields = renamed
+                x: float = param(FloatParam(0.0, 1.0))
+
+            with self.subTest(renamed=renamed):
+                with self.assertRaisesRegex(TypeError, message):
+                    BadRename.schema()
+
+    def test_renamed_field_is_accepted_under_its_old_name1(self):
+        @dataclass
+        class Renamed(Scenario):
+            renamed_fields = {"height": "table_height"}
+            table_height: float = param(FloatParam(0.05, 0.5, "m"), default=0.1)
+
+        given = {"height": 0.2}
+        self.assertEqual(Renamed.validate(given), {"table_height": 0.2})
+        self.assertEqual(given, {"height": 0.2})  # not changed
+        self.assertEqual(Renamed.constructor_kwargs(given), {"table_height": 0.2})
+        names = [field["name"] for field in Renamed.schema()["fields"]]
+        self.assertEqual(names, ["table_height"])
+        for values, message in [
+            ({"height": 2.0}, "table_height"),
+            ({"height": 0.2, "table_height": 0.2}, "old name of table_height"),
+        ]:
+            with self.assertRaisesRegex(ScenarioError, message):
+                Renamed.validate(values)
+
     def test_param_rejects_non_spec1(self):
         with self.assertRaises(TypeError):
             param((0.0, 1.0))
