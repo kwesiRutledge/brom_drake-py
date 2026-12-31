@@ -46,8 +46,9 @@ class BaseRRTPlanner(MotionPlanner):
     towards the goal, one step per iteration.
 
     Random configurations are drawn uniformly within the robot's joint limits,
-    so those limits must be finite. Only new nodes are collision-checked: the
-    start configuration and the motion between two nodes are not.
+    During tree growth, only new nodes are collision-checked; the start
+    configuration and the motion between two nodes are not. After a goal is
+    found, every node is checked again before the planner returns.
 
     The ``plan`` method can be given to a kinematic motion planning production,
     which then supplies its own collision check:
