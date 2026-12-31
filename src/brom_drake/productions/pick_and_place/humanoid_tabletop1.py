@@ -34,6 +34,7 @@ has a top-down grasp and an RRT-Connect planner that complete the task.
 """
 
 from dataclasses import dataclass
+from functools import lru_cache
 from types import MappingProxyType
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
@@ -48,9 +49,12 @@ from pydrake.all import (
 
 # Internal Imports
 from brom_drake.productions.ids import ProductionID
+from brom_drake.productions.grasping.object_description import ObjectGeometry
 from brom_drake.productions.pick_and_place.warehouse_logistics1 import (
+    PLACEMENT_FACES,
     WarehouseLogistics1,
 )
+from brom_drake.utils.model_files import resolve_model_path
 from brom_drake.productions.types.base.scenario import (
     ChoiceParam,
     PoseParam,
@@ -96,6 +100,12 @@ HUMANOID_TABLETOP1_METRICS: Dict[str, Dict[str, str]] = {
     "Pick and Place: Min Path Clearance": {"better": "higher", "unit": "m"},
     "Pick and Place: Carry Tilt": {"better": "lower", "unit": "rad"},
 }
+
+
+@lru_cache(maxsize=None)
+def _object_geometry(url: str) -> ObjectGeometry:
+    """An object model's geometry, read once."""
+    return ObjectGeometry.from_model_file(resolve_model_path(url))
 
 
 class HumanoidTabletop1(WarehouseLogistics1):
@@ -161,8 +171,17 @@ class HumanoidTabletop1(WarehouseLogistics1):
     pick_xy: Tuple[float, float] = (0.25, -0.22)
 
     #: How far (m) the placement region must stay from the object's start, for
-    #: the Scenario check (about the soup can's radius)
+    #: the Scenario check: about the soup can's radius, so it assumes the can
+    #: stands upright (on its side, the can reaches 50.5 mm along its axis)
     start_spot_margin: float = 0.035
+
+    #: Constructor arguments of the base class that this production refuses:
+    #: the G1 stands at the world origin with its Dex1-1
+    refused_arguments: Tuple[str, ...] = (
+        "pedestal_position",
+        "pedestal_yaw",
+        "gripper_type",
+    )
 
     # The placement region rests on the table top (the base class calls the
     # surface it rests on a shelf)
@@ -183,9 +202,12 @@ class HumanoidTabletop1(WarehouseLogistics1):
         The initial conditions of HumanoidTabletop1 that a caller may change.
         Each field is a keyword argument of the constructor, with the same
         default. The fields' own ranges keep the start configuration within the
-        right arm's joint limits and the object's start over the table;
-        :py:meth:`check_fields_together` also checks that the placement region
-        rests on the table top, within it.
+        right arm's joint limits, and the object and the placement region where
+        the right hand (with the starter's top-down grasp) reaches them.
+        :py:meth:`check_fields_together` also checks that the object starts on
+        or above the table top (not inside it), that the placement region
+        rests on the table top, within it, and that the region stays
+        ``start_spot_margin`` clear of the object's start.
         """
 
         arm: str = param(
@@ -224,21 +246,24 @@ class HumanoidTabletop1(WarehouseLogistics1):
             subject="object",
         )
         X_WorldObject: dict = param(
-            # Where the right hand reaches straight down over the table; the
-            # height is the object's origin, above the table top
-            PoseParam(xyz_min=(0.20, -0.28, 0.69), xyz_max=(0.30, 0.02, 0.80)),
+            # Where the right hand reaches straight down over the table (the
+            # starter's grasp plans across this box); the height is the
+            # object's origin, and check_fields_together keeps the object out
+            # of the table
+            PoseParam(xyz_min=(0.20, -0.28, 0.69), xyz_max=(0.27, 0.02, 0.80)),
             description=(
                 "Pose of the object at the start, on the table where the right "
-                "hand reaches it from above: x 0.20 to 0.30 m, y -0.28 to "
-                "0.02 m (None: upright at x = 0.25, y = -0.22, on the table)."
+                "hand reaches it from above: x 0.20 to 0.27 m, y -0.28 to "
+                "0.02 m, its lowest point on or above the table top (None: "
+                "upright at x = 0.25, y = -0.22, on the table)."
             ),
             subject="object",
         )
         placement_center: list = param(
-            VectorParam(3, (0.20, -0.28, 0.70), (0.30, 0.05, 1.0), "m"),
+            VectorParam(3, (0.22, -0.28, 0.70), (0.30, 0.05, 1.0), "m"),
             description=(
                 "Center of the placement region, a box whose bottom rests on "
-                "the table, where the right hand reaches it from above: x 0.20 "
+                "the table, where the right hand reaches it from above: x 0.22 "
                 "to 0.30 m, y -0.28 to 0.05 m (None: x = 0.25, y = 0.0)."
             ),
         )
@@ -300,12 +325,26 @@ class HumanoidTabletop1(WarehouseLogistics1):
                     )
                     break
 
-            # The region does not cover where the object starts (with room for
-            # the object, about its largest horizontal half-width)
+            # The object starts on or above the table top
             if values["X_WorldObject"] is None:
                 p_object = np.array(scene.pick_xy)
             else:
-                p_object = np.array(values["X_WorldObject"]["xyz"][:2], dtype=float)
+                pose = values["X_WorldObject"]
+                X_WorldObject = RigidTransform(RollPitchYaw(pose["rpy"]), pose["xyz"])
+                url = TABLETOP_OBJECT_URLS[
+                    values["path_to_object"] or "ycb_005_tomato_soup_can"
+                ]
+                lowest = _object_geometry(url).lowest_point_height(X_WorldObject)
+                if lowest < scene.table_height - 1e-3:
+                    problems.append(
+                        f"X_WorldObject: the object's lowest point (z = {lowest:.3f}"
+                        f" m) is inside the table (top at z = {scene.table_height:.2f}"
+                        " m)."
+                    )
+                p_object = np.array(pose["xyz"][:2], dtype=float)
+
+            # The region does not cover where the object starts (with room for
+            # an upright soup can, see start_spot_margin)
             margin = scene.start_spot_margin
             if np.all(np.abs(p_object - center[:2]) < size[:2] / 2.0 + margin):
                 problems.append(
@@ -321,6 +360,19 @@ class HumanoidTabletop1(WarehouseLogistics1):
                     f"greater than the maximum ({yaw_range[1]})."
                 )
 
+    @classmethod
+    def accepted_arguments(cls) -> List[str]:
+        """
+        *Description*
+
+        The base class's accepted arguments, without ``refused_arguments``.
+        """
+        return [
+            name
+            for name in super().accepted_arguments()
+            if name not in cls.refused_arguments
+        ]
+
     def __init__(
         self,
         path_to_object: Optional[str] = None,
@@ -330,7 +382,7 @@ class HumanoidTabletop1(WarehouseLogistics1):
         placement_center: Optional[Sequence[float]] = None,
         placement_size: Optional[Sequence[float]] = None,
         placement_yaw_range: Optional[Sequence[float]] = None,
-        placement_faces: str = "tote_face",
+        placement_faces: Optional[str] = None,
         grasp_gripper_command: Optional[Sequence[float]] = None,
         time_step: float = 1e-3,
         meshcat_port_number: Optional[int] = 7001,
@@ -371,11 +423,12 @@ class HumanoidTabletop1(WarehouseLogistics1):
             the object may rest at. By default (None), any yaw.
 
         placement_faces: str, optional
-            Which stable faces the object may rest on: ``"tote_face"`` (the
-            default), only the face it stands on at the start (the base class
-            calls it the tote face), or ``"all"``. With ``"all"``, the soup can
-            may be planned onto one of its 7.5 degree facets, which tilts the
-            carry past the starter's limit.
+            Which stable faces the object may rest on: ``"tote_face"``, only
+            the face it stands on at the start (the base class calls it the
+            tote face; the default, None, means this), or ``"all"``. With
+            ``"all"``, the soup can may be planned onto one of its 7.5 degree
+            facets, which tilts the carry past the starter's limit. Not a
+            Scenario field. Do not give it with ``placement_region``.
 
         grasp_gripper_command: Sequence[float], optional
             The gripper command that closes the Dex1-1 on the object, from 0
@@ -397,18 +450,29 @@ class HumanoidTabletop1(WarehouseLogistics1):
 
         TypeError
             If given ``pedestal_position``, ``pedestal_yaw`` or
-            ``gripper_type``: the G1 stands at the origin (``X_WorldBase``) and
-            carries the Dex1-1.
+            ``gripper_type`` (``refused_arguments``): the G1 stands at the
+            origin (``X_WorldBase``) and carries the Dex1-1.
+
+        ValueError
+            If ``placement_faces`` is not one of ``PLACEMENT_FACES``, or is
+            given with ``placement_region``.
         """
-        refused = [
-            name
-            for name in ("pedestal_position", "pedestal_yaw", "gripper_type")
-            if name in kwargs
-        ]
+        refused = [name for name in self.refused_arguments if name in kwargs]
         if refused:
             raise TypeError(
                 f"HumanoidTabletop1 does not take {', '.join(refused)}: the G1 "
                 "stands at the world origin with its Dex1-1 gripper."
+            )
+        if placement_faces is not None and placement_region is not None:
+            raise ValueError(
+                "Give either placement_region or placement_faces, not both."
+            )
+        if placement_faces is None:
+            placement_faces = "tote_face"
+        if placement_faces not in PLACEMENT_FACES:
+            raise ValueError(
+                f"placement_faces must be one of {list(PLACEMENT_FACES)}; "
+                f"received {placement_faces!r}."
             )
         self.default_placement_faces = placement_faces
         if placement_region is None:
@@ -565,8 +629,11 @@ class HumanoidTabletop1(WarehouseLogistics1):
         - Distance to Region Center: how far (m) the object's final position is
           from the region's center, in x and y.
         - Task Time: when the script reached kDone (s, simulation time). A run
-          that did not reach it reports ``time_limit``, the longest a run can
-          take, so a failure never looks faster.
+          whose script never finished (it failed, or the simulation stopped
+          early) reports ``time_limit``, the longest a run can take, so such a
+          run never looks faster. (A run that reached kDone with the object
+          outside the region reports its kDone time; Placement Success tells
+          them apart.)
         - Planning Time: how long (s, wall clock) the arm's motions took to plan.
         - Path Length: the arm's planned paths' total length in joint space
           (rad).

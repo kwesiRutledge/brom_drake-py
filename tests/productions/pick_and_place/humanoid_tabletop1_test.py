@@ -157,6 +157,24 @@ class HumanoidTabletop1ConstructionTest(unittest.TestCase):
             with self.subTest(kwargs=kwargs):
                 with self.assertRaisesRegex(TypeError, "does not take"):
                     HumanoidTabletop1(meshcat_port_number=None, **kwargs)
+        accepted = HumanoidTabletop1.accepted_arguments()
+        for name in HumanoidTabletop1.refused_arguments:
+            self.assertNotIn(name, accepted)
+        self.assertIn("placement_faces", accepted)
+
+    def test_placement_faces(self):
+        """placement_faces must be a known choice and not come with a region."""
+        with self.assertRaisesRegex(ValueError, "placement_faces must be"):
+            HumanoidTabletop1(meshcat_port_number=None, placement_faces="top")
+        region = HumanoidTabletop1(meshcat_port_number=None).placement_region
+        with self.assertRaisesRegex(ValueError, "not both"):
+            HumanoidTabletop1(
+                meshcat_port_number=None,
+                placement_region=region,
+                placement_faces="all",
+            )
+        production = HumanoidTabletop1(meshcat_port_number=None, placement_faces="all")
+        self.assertIsNone(production.placement_region.allowed_faces)
 
     def test_metrics_need_a_run(self):
         """metrics() asks for a run first."""
@@ -187,10 +205,19 @@ class HumanoidTabletop1ConstructionTest(unittest.TestCase):
             ),
             ({"placement_center": [0.25, -0.20, 0.74]}, "covers the object's start"),
             ({"placement_yaw_range": [1.0, -1.0]}, "greater than the maximum"),
+            (
+                # Upright, the can's center is 50.5 mm above its lowest point
+                {"X_WorldObject": {"xyz": [0.25, -0.22, 0.70], "rpy": [1.5708, 0, 0]}},
+                "inside the table",
+            ),
+            (
+                {"X_WorldObject": {"xyz": [0.29, -0.22, 0.74], "rpy": [1.5708, 0, 0]}},
+                "X_WorldObject",
+            ),
             ({"placement_center": [0.25, 0.0, 0.80]}, "not on the table top"),
             (
                 {
-                    "placement_center": [0.20, 0.05, 0.74],
+                    "placement_center": [0.22, 0.05, 0.74],
                     "placement_size": [0.40, 0.14, 0.12],
                 },
                 "does not fit on",
@@ -229,6 +256,15 @@ class HumanoidTabletop1RunTest(unittest.TestCase):
             with_watcher=False,
             carry_planning_algorithm=carry_planning_algorithm,
         )
+        # The file written at build time already has the scene
+        metadata = json.loads(production.metadata_path.read_text())
+        self.assertEqual(
+            metadata["pelvis_position"], [0.0, 0.0, G1_STANDING_PELVIS_HEIGHT]
+        )
+        self.assertNotIn("pedestal_position", metadata)
+        self.assertNotIn("pedestal_yaw", metadata)
+        self.assertEqual(metadata["table"]["height"], production.table_height)
+
         simulator = Simulator(diagram, diagram_context)
         production.add_termination_monitor(simulator)
         simulator.AdvanceTo(production.time_limit)
@@ -254,12 +290,8 @@ class HumanoidTabletop1RunTest(unittest.TestCase):
         self.assertEqual(metrics["Pick and Place: Task Time"], t_done)
         self.assertLessEqual(t_done, diagram_context.get_time())
 
-        # The metadata file has the scene and, after the run, the metrics
+        # After the run, the file also has the metrics
         metadata = json.loads(production.metadata_path.read_text())
-        self.assertEqual(
-            metadata["pelvis_position"], [0.0, 0.0, G1_STANDING_PELVIS_HEIGHT]
-        )
-        self.assertNotIn("pedestal_yaw", metadata)
         self.assertEqual(metadata["table"]["height"], production.table_height)
         self.assertEqual(metadata["metrics"], metrics)
         self.assertTrue(metadata["placement_success"])
