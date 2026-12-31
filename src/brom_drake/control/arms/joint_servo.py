@@ -193,9 +193,14 @@ class JointServo(LeafSystem):
         servo's damping and the joint's own, over the position gain, plus how old the
         held command is on average. Joint friction in the simulated arm adds to it.
         """
+        ratio = (self.damping + self.joint_damping) / self.position_gain
+        return ratio + self.command_age
+
+    @property
+    def command_age(self) -> float:
+        """How old the held command is on average, when it takes effect (s)."""
         time_step = self.plant.time_step()
-        age = 0.5 * (max(self.hold_time, time_step) + time_step)
-        return (self.damping + self.joint_damping) / self.position_gain + age
+        return 0.5 * (max(self.hold_time, time_step) + time_step)
 
     def check_path(self, positions: np.ndarray):
         """

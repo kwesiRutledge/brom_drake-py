@@ -19,6 +19,7 @@ from brom_drake.all import (
     CircleCalibration1,
     CornerTracking1,
     IdealTracker,
+    InverseServoShaper,
     JointTrajectoryTable,
     PositionCommandTracker,
 )
@@ -668,6 +669,59 @@ class PositionCommandsTest(unittest.TestCase):
                 lambda plant: PositionCommandTracker(plant, commands=commands),
                 speed_scale=2.0,
             )
+
+    def shaped(self, plant):
+        return PositionCommandTracker(plant, shaper=InverseServoShaper())
+
+    def test_shaper_beats_the_servo_alone(self):
+        """Test every error, at both speeds, with payloads it was not told about."""
+        friction = drake_simulates_joint_friction()
+        for plane in PLANES:
+            for scale in [0.4, 1.0]:  # 0.10 and 0.25 m/s
+                for payload in [0.0, 2.0, 5.0]:
+                    with self.subTest(plane=plane, scale=scale, payload=payload):
+                        scenario = dict(
+                            path_plane=plane, speed_scale=scale, payload_mass=payload
+                        )
+                        _, _, alone = self.run_with(PositionCommandTracker, **scenario)
+                        _, _, shaped = self.run_with(self.shaped, **scenario)
+                        for kind in ["Peak", "RMS"]:
+                            # Most of the contour error under a payload is sag, which
+                            # the shaper can't change: all of it without friction
+                            sag_only = payload and (kind == "RMS" or not friction)
+                            tie = 1.01 if sag_only else 1.0
+                            metric = f"Corner: {kind} Contour Error"
+                            self.assertLess(shaped[metric], tie * alone[metric])
+                            metric = f"Corner: {kind} Tracking Error"
+                            self.assertLess(shaped[metric], alone[metric])
+                        if payload == 0.0:
+                            self.assertLess(
+                                shaped["Corner: Peak Tracking Error"], 1.5e-4
+                            )
+
+    def test_shaper_with_the_wrong_friction_does_harm(self):
+        """Test that the production tells good compensation from bad."""
+        scenario = dict(friction_scale=0.0, speed_scale=0.4)
+        _, _, alone = self.run_with(PositionCommandTracker, **scenario)
+        _, _, wrong = self.run_with(self.shaped, **scenario)
+        _, _, right = self.run_with(
+            lambda plant: PositionCommandTracker(
+                plant, shaper=InverseServoShaper(friction=0.0)
+            ),
+            **scenario,
+        )
+        name = "Corner: Peak Contour Error"
+        if drake_simulates_joint_friction():
+            self.assertGreater(wrong[name], 2 * alone[name])
+            overshoot = "Corner: Corner Overshoot"
+            self.assertGreater(wrong[overshoot], alone[overshoot] + 1e-3)
+        self.assertLess(right[name], 0.2 * alone[name])
+
+    def test_shaper_on_the_circle(self):
+        _, _, metrics = self.run_with(
+            self.shaped, CircleCalibration1, arm="ufactory_uf850"
+        )
+        self.assertLess(metrics["Circle: Peak Wrist Error"], 1e-3)
 
     def test_stiffer_servo_does_better(self):
         """Test that the servo's gain matters to the result."""

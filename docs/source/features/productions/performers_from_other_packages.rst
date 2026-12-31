@@ -68,9 +68,10 @@ performers for each:
   through each goal in order, times each leg within the joint limits (stopping at
   every goal), and plays them.
 * ``JointTrajectoryTracker``: ``inverse_dynamics``
-  (:py:class:`~brom_drake.control.InverseDynamicsTracker`), and ``position_command``
+  (:py:class:`~brom_drake.control.InverseDynamicsTracker`); ``position_command``
   (:py:class:`~brom_drake.control.PositionCommandTracker`), which sends joint positions
-  to a simulated servo (see `Commanding positions instead of torques`_).
+  to a simulated servo; and ``shaped_position_command``, which changes those positions
+  to make up for the servo (see `Commanding positions instead of torques`_).
 
 :py:class:`~brom_drake.control.IdealTracker` also fills the tracker role, with no
 tracking error, which is useful for testing a planner on its own.
@@ -131,6 +132,29 @@ make up for that:
     production = CornerTracking1(meshcat_port_number=None)
     plant = production.station.controller_plant
     production.easy_cast_and_build(PositionCommandTracker(plant, shaper=lead_by_the_lag))
+
+brom_drake has one shaper to compare others with,
+:py:class:`~brom_drake.control.InverseServoShaper`. It works out the torque that the
+desired motion needs from the servo's model of the arm, including inertia and friction,
+and commands the positions with which the servo applies it:
+
+.. code-block:: python
+
+    from brom_drake.all import (
+        CornerTracking1, InverseServoShaper, PositionCommandTracker
+    )
+
+    production = CornerTracking1(meshcat_port_number=None)
+    plant = production.station.controller_plant
+    production.easy_cast_and_build(
+        PositionCommandTracker(plant, shaper=InverseServoShaper())
+    )
+
+It uses no measurements, so it is only as good as the model. With the default scenario,
+the model is exact and there is almost no error left. Compare shapers where the model is
+wrong, too: ``payload_mass`` and ``friction_scale`` change the arm but not the model that
+the tracker gets. With ``friction_scale=0``, this shaper makes up for friction that is not
+there, and overshoots the corners.
 
 ``CornerTracking1`` has settings for the servo (``servo_position_gain``,
 ``servo_damping`` and ``servo_hold_time``), so they can be varied like any other scenario
