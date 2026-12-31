@@ -14,6 +14,7 @@ from pathlib import Path
 
 # Internal Imports
 from brom_drake.stations.classical import ArmChoice
+from brom_drake.stations.classical import PEDESTAL_ARMS
 
 EXAMPLE_PATH = (
     Path(__file__).resolve().parents[3]
@@ -41,7 +42,7 @@ example = load_example()
 class WarehouseLogistics1ExampleTest(unittest.TestCase):
     def test_every_arm_is_a_choice1(self):
         """--arm accepts each ArmChoice value and rejects anything else."""
-        for arm in ArmChoice:
+        for arm in PEDESTAL_ARMS:
             with self.subTest(arm=arm):
                 with self.assertRaises(SystemExit):
                     # --help exits after parsing --arm

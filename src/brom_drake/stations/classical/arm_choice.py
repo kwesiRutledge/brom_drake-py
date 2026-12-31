@@ -4,7 +4,8 @@ A registry of the arms that brom_drake's classical stations can simulate.
 ``ArmChoice`` names an arm, and ``ARM_SPECS`` maps each choice to an
 ``ArmSpec``: the station class that builds it, the keyword arguments that
 select the arm within that class, and the facts about the arm that code
-needs before a station is built (joint count, joint limits and reach).
+needs before a station is built (joint count, joint limits, reach and
+grippers).
 ``make_station()`` builds the station for a choice.
 
 Productions that let the user pick an arm should read this table instead of
@@ -24,6 +25,7 @@ from brom_drake.stations.classical.kinova_gen3 import (
     KinovaGen3Station,
     KinovaGen3Variant,
 )
+from brom_drake.stations.classical.unitree_g1 import UnitreeG1RightArmStation
 from brom_drake.stations.classical.ur10e import UR10eStation
 
 TWO_PI = 2.0 * math.pi
@@ -53,6 +55,10 @@ class ArmChoice(str, Enum):
     #: Kinova Gen3, 6 degree-of-freedom variant
     kKinovaGen3_6dof = "kinova_gen3_6dof"
 
+    #: Unitree G1 humanoid's right arm (7 joints) with its Dex1-1 gripper, the
+    #: pelvis held in place and every other joint locked (``UnitreeG1RightArmStation``)
+    kUnitreeG1RightArm = "unitree_g1_right_arm"
+
 
 @dataclass(frozen=True)
 class ArmSpec:
@@ -76,11 +82,27 @@ class ArmSpec:
 
     joint_limits: Tuple[float, ...]
         The symmetric position limit of each joint, in radians, as written in
-        the arm's model. Joint ``i`` may move within
-        ``[-joint_limits[i], joint_limits[i]]``.
+        the arm's model: joint ``i`` may move within
+        ``[-joint_limits[i], joint_limits[i]]``. For an arm whose limits are not
+        symmetric, leave this out and give ``lower_limits`` and
+        ``upper_limits``; it is then each joint's largest limit, ``max(|lower|,
+        |upper|)``, so use ``lower_limits`` and ``upper_limits`` to check a
+        position.
 
     reach_m: float
         About how far the arm reaches from its base, in meters.
+
+    lower_limits, upper_limits: Tuple[float, ...]
+        Each joint's lower and upper position limits, in radians. By default,
+        ``-joint_limits`` and ``joint_limits``.
+
+    default_gripper_type: GripperType
+        The gripper the arm carries unless asked for another, by default the
+        Robotiq 2F-85.
+
+    gripper_types: Tuple[GripperType, ...]
+        The grippers the arm can carry (``NoGripper`` included), by default
+        ``NoGripper`` and the Robotiq 2F-85.
     """
 
     station_cls: Type[ClassicalArmStation]
@@ -88,13 +110,62 @@ class ArmSpec:
     num_dofs: int = 0
     joint_limits: Tuple[float, ...] = ()
     reach_m: float = 0.0
+    lower_limits: Tuple[float, ...] = ()
+    upper_limits: Tuple[float, ...] = ()
+    default_gripper_type: GripperType = GripperType.Robotiq_2f_85
+    gripper_types: Tuple[GripperType, ...] = (
+        GripperType.NoGripper,
+        GripperType.Robotiq_2f_85,
+    )
 
     def __post_init__(self):
-        if len(self.joint_limits) != self.num_dofs:
+        if bool(self.lower_limits) != bool(self.upper_limits):
+            raise ValueError("Give both lower_limits and upper_limits, or neither.")
+        if self.lower_limits:
+            for name in ("lower_limits", "upper_limits"):
+                if len(getattr(self, name)) != self.num_dofs:
+                    raise ValueError(
+                        f"An ArmSpec with {self.num_dofs} joints needs "
+                        f"{self.num_dofs} {name}; got {len(getattr(self, name))}."
+                    )
+            if any(lo > hi for lo, hi in zip(self.lower_limits, self.upper_limits)):
+                raise ValueError("Each lower limit must be at most its upper limit.")
+            symmetric = tuple(
+                max(abs(lo), abs(hi))
+                for lo, hi in zip(self.lower_limits, self.upper_limits)
+            )
+            if self.joint_limits and tuple(self.joint_limits) != symmetric:
+                raise ValueError(
+                    "With lower_limits and upper_limits, leave joint_limits out."
+                )
+            object.__setattr__(self, "joint_limits", symmetric)
+        elif len(self.joint_limits) != self.num_dofs:
             raise ValueError(
                 f"An ArmSpec with {self.num_dofs} joints needs {self.num_dofs} "
                 f"joint limits; got {len(self.joint_limits)}."
             )
+        else:
+            object.__setattr__(
+                self, "lower_limits", tuple(-limit for limit in self.joint_limits)
+            )
+            object.__setattr__(self, "upper_limits", tuple(self.joint_limits))
+        if self.default_gripper_type not in self.gripper_types:
+            raise ValueError(
+                f"default_gripper_type {self.default_gripper_type.name} is not one "
+                "of gripper_types."
+            )
+
+    def within_limits(self, q, tolerance: float = 0.0) -> bool:
+        """
+        *Description*
+
+        Whether every joint position in ``q`` (one per joint, in radians) is
+        within its limits, give or take ``tolerance``.
+        """
+        return len(q) == self.num_dofs and all(
+            lo - tolerance <= q_i <= hi + tolerance
+            for q_i, lo, hi in zip(q, self.lower_limits, self.upper_limits)
+        )
 
 
 #: The spec of every arm in ``ArmChoice``.
@@ -123,7 +194,31 @@ ARM_SPECS: Dict[ArmChoice, ArmSpec] = {
         joint_limits=(KINOVA_PI, 2.24, 2.57, KINOVA_PI, 2.09, KINOVA_PI),
         reach_m=0.9,
     ),
+    ArmChoice.kUnitreeG1RightArm: ArmSpec(
+        station_cls=UnitreeG1RightArmStation,
+        station_kwargs={},
+        num_dofs=7,
+        # From robots/models/unitree/g1/g1_29dof_mode_15_with_dex1_1.urdf
+        lower_limits=(-3.0892, -2.2515, -2.618, -1.0472, -1.972222054)
+        + (-1.614429558,) * 2,
+        upper_limits=(2.6704, 1.5882, 2.618, 2.0944, 1.972222054) + (1.614429558,) * 2,
+        # From the pelvis (the base) to the end effector at its farthest; the
+        # shoulder reaches 0.57 m
+        reach_m=0.85,
+        default_gripper_type=GripperType.Unitree_Dex1_1,
+        gripper_types=(GripperType.NoGripper, GripperType.Unitree_Dex1_1),
+    ),
 }
+
+
+#: The arms whose base mounts on a pedestal or a table (every arm but the
+#: humanoid's, whose pelvis stands at standing height instead). Productions
+#: built around a pedestal, such as WarehouseLogistics1, offer these.
+PEDESTAL_ARMS: Tuple[ArmChoice, ...] = (
+    ArmChoice.kUR10e,
+    ArmChoice.kKinovaGen3_7dof,
+    ArmChoice.kKinovaGen3_6dof,
+)
 
 
 def make_station(
@@ -131,7 +226,7 @@ def make_station(
     *,
     time_step: float = 0.002,
     meshcat_port_number: int = 7001,
-    gripper_type: GripperType = GripperType.Robotiq_2f_85,
+    gripper_type: Optional[GripperType] = None,
     model_gripper_in_controller: bool = True,
     X_WorldBase: Optional[RigidTransform] = None,
     use_built_in_arm_controller: bool = True,
@@ -155,15 +250,18 @@ def make_station(
         Use None to disable meshcat.
 
     gripper_type: GripperType, optional
-        The type of gripper to use, by default GripperType.Robotiq_2f_85.
+        The type of gripper to use, one of the arm's ``gripper_types``. By
+        default (None), the arm's ``default_gripper_type`` (the Robotiq 2F-85,
+        or the Dex1-1 for the Unitree G1).
 
     model_gripper_in_controller: bool, optional
         Whether the arm controller's model of the robot includes the gripper,
         by default True.
 
     X_WorldBase: RigidTransform, optional
-        The pose of the arm's base (``base_link``) in the world frame,
-        e.g., the top of a pedestal. By default (None), the world origin.
+        The pose of the arm's base (``base_link``, or the G1's pelvis) in the
+        world frame, e.g., the top of a pedestal. By default (None), the
+        station's default: the world origin (the G1 stands on it).
 
     use_built_in_arm_controller: bool, optional
         Whether the station controls the arm itself, by default True. When False,
@@ -179,9 +277,19 @@ def make_station(
     *Raises*
 
     ValueError
-        If ``arm`` is a string that names no ``ArmChoice``.
+        If ``arm`` is a string that names no ``ArmChoice``, or the arm cannot
+        carry ``gripper_type``.
     """
-    spec = ARM_SPECS[ArmChoice(arm)]
+    choice = ArmChoice(arm)
+    spec = ARM_SPECS[choice]
+    if gripper_type is None:
+        gripper_type = spec.default_gripper_type
+    if gripper_type not in spec.gripper_types:
+        raise ValueError(
+            f"{choice.value} cannot carry a {gripper_type.name} gripper; it carries "
+            + ", ".join(g.name for g in spec.gripper_types)
+            + "."
+        )
     return spec.station_cls(
         time_step=time_step,
         meshcat_port_number=meshcat_port_number,

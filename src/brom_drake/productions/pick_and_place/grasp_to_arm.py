@@ -280,10 +280,11 @@ def _wrist_turned_seeds(
     (each only if it stays within the arm's joint limits).
     """
     seeds = [np.array(seed, dtype=float)]
-    limit = production.arm_spec.joint_limits[-1]
+    lower = production.arm_spec.lower_limits[-1]
+    upper = production.arm_spec.upper_limits[-1]
     for turn in (np.pi, -np.pi):
         turned = seeds[0].copy()
         turned[-1] += turn
-        if abs(turned[-1]) <= limit:
+        if lower <= turned[-1] <= upper:
             seeds.append(turned)
     return seeds

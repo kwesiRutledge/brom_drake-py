@@ -21,6 +21,7 @@ from brom_drake.productions.pick_and_place.warehouse_logistics1 import SUGAR_BOX
 from brom_drake.productions.all import WarehouseLogistics1
 from brom_drake.productions.ids import ProductionID
 from brom_drake.stations.classical import ARM_SPECS, ArmChoice
+from brom_drake.stations.classical import PEDESTAL_ARMS
 
 SETTLE_TIME = 0.5  # s
 SETTLED_SPEED = 0.01  # m/s
@@ -39,7 +40,7 @@ class WarehouseLogistics1SceneTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.runs = {}
-        for arm in ArmChoice:
+        for arm in PEDESTAL_ARMS:
             production = WarehouseLogistics1(
                 path_to_object=SUGAR_BOX_URL, arm=arm, meshcat_port_number=None
             )
@@ -211,6 +212,18 @@ class WarehouseLogistics1ConstructionTest(unittest.TestCase):
             meshcat_port_number=None,
         )
         self.assertEqual(production.arm_choice, ArmChoice.kKinovaGen3_6dof)
+
+    def test_refuses_the_humanoid1(self):
+        """
+        This test verifies that the production refuses an arm that does not
+        mount on its pedestal (the Unitree G1), naming the arms it takes.
+        """
+        with self.assertRaisesRegex(ValueError, "cannot be built with"):
+            WarehouseLogistics1(
+                path_to_object=SUGAR_BOX_URL,
+                arm=ArmChoice.kUnitreeG1RightArm,
+                meshcat_port_number=None,
+            )
 
     def test_pedestal_pose_moves_arm1(self):
         """

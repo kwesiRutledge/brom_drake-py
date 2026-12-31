@@ -14,6 +14,7 @@ from brom_drake.productions.types import (
     ArmSwappableMixin,
     MotionPlanningAndGraspingProduction,
 )
+from brom_drake.robots.gripper_geometry import GRIPPER_FINGER_PADS
 from brom_drake.robots.gripper_type import GripperType
 from brom_drake.stations.classical import (
     ARM_SPECS,
@@ -136,7 +137,10 @@ class KinematicsTest(unittest.TestCase):
         """
         for arm in ArmChoice:
             production = ArmProduction(arm, X_WorldBase=X_WorldPedestal)
-            for frame_name in ["end_effector", "robotiq_arg2f_base_link"]:
+            gripper_frame = GRIPPER_FINGER_PADS[
+                ARM_SPECS[arm].default_gripper_type
+            ].base_link
+            for frame_name in ["end_effector", gripper_frame]:
                 with self.subTest(arm=arm, frame=frame_name):
                     X_WorldTarget = production.solve_forward_kinematics_problem_for_arm(
                         reference_configuration(arm), frame_name

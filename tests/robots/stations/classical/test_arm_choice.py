@@ -46,8 +46,8 @@ class TestArmChoice(unittest.TestCase):
     def test_make_station_builds_every_arm1(self):
         """
         This test verifies that make_station builds and finalizes a station
-        with a gripper for every ArmChoice, that the arm has spec.num_dofs
-        actuated joints, and that its joint limits match the spec.
+        with the arm's default gripper for every ArmChoice, that the arm has
+        spec.num_dofs actuated joints, and that its joint limits match the spec.
         """
         for arm in ArmChoice:
             with self.subTest(arm=arm):
@@ -56,7 +56,7 @@ class TestArmChoice(unittest.TestCase):
                 station.Finalize()
 
                 self.assertIsInstance(station, spec.station_cls)
-                self.assertEqual(station.gripper_type, GripperType.Robotiq_2f_85)
+                self.assertEqual(station.gripper_type, spec.default_gripper_type)
                 self.assertIsNotNone(station.gripper)
 
                 plant = station.plant
@@ -70,9 +70,50 @@ class TestArmChoice(unittest.TestCase):
                         continue
                     lower.extend(joint.position_lower_limits())
                     upper.extend(joint.position_upper_limits())
-                limits = np.array(spec.joint_limits)
-                np.testing.assert_allclose(upper, limits)
-                np.testing.assert_allclose(lower, -limits)
+                np.testing.assert_allclose(upper, spec.upper_limits)
+                np.testing.assert_allclose(lower, spec.lower_limits)
+                np.testing.assert_allclose(
+                    spec.joint_limits, np.maximum(np.abs(lower), np.abs(upper))
+                )
+
+    def test_asymmetric_limits_and_grippers1(self):
+        """
+        This test verifies an ArmSpec's lower and upper limits (given, or from
+        the symmetric joint_limits), within_limits(), and that make_station
+        refuses a gripper the arm cannot carry.
+        """
+        g1 = ARM_SPECS[ArmChoice.kUnitreeG1RightArm]
+        self.assertEqual(g1.lower_limits[3], -1.0472)  # the elbow
+        self.assertEqual(g1.upper_limits[3], 2.0944)
+        self.assertTrue(g1.within_limits([0.0] * 7))
+        self.assertFalse(g1.within_limits([0.0, 0.0, 0.0, -1.5, 0.0, 0.0, 0.0]))
+        self.assertFalse(g1.within_limits([0.0] * 6))
+
+        ur10e = ARM_SPECS[ArmChoice.kUR10e]
+        self.assertEqual(ur10e.lower_limits, tuple(-x for x in ur10e.joint_limits))
+
+        with self.assertRaises(ValueError):
+            ArmSpec(
+                station_cls=UR10eStation,
+                num_dofs=2,
+                lower_limits=(0.0, 1.0),
+                upper_limits=(1.0, 0.5),
+            )
+        with self.assertRaises(ValueError):
+            ArmSpec(station_cls=UR10eStation, num_dofs=1, lower_limits=(0.0,))
+
+        with self.assertRaisesRegex(ValueError, "cannot carry"):
+            make_station(
+                ArmChoice.kUnitreeG1RightArm,
+                meshcat_port_number=None,
+                gripper_type=GripperType.Robotiq_2f_85,
+            )
+        with self.assertRaisesRegex(ValueError, "cannot carry"):
+            make_station(
+                ArmChoice.kUR10e,
+                meshcat_port_number=None,
+                gripper_type=GripperType.Unitree_Dex1_1,
+            )
 
     def test_make_station_picks_kinova_variant1(self):
         """

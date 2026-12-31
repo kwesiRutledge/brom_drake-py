@@ -404,6 +404,40 @@ class UnitreeG1RightArmStationOptionsTest(unittest.TestCase):
             g1_right_gripper_attachment()[1].IsNearlyEqualTo(expected, 1e-15)
         )
 
+    def test_finger_contact_spheres(self):
+        """Test that each finger gets six contact spheres flush with its inner
+        face, and that they can be left out."""
+
+        def contact_spheres(station):
+            plant = station.plant
+            inspector = station.scene_graph.model_inspector()
+            found = {}
+            for finger_name in GRIPPER_FINGER_PADS[
+                GripperType.Unitree_Dex1_1
+            ].pad_bodies:
+                finger = plant.GetBodyByName(finger_name, station.gripper)
+                found[finger_name] = [
+                    inspector.GetPoseInFrame(geometry).translation()
+                    for geometry in plant.GetCollisionGeometriesForBody(finger)
+                    if "contact_sphere" in inspector.GetName(geometry)
+                ]
+            return found
+
+        station = UnitreeG1RightArmStation(meshcat_port_number=None)
+        for (finger_name, centers), side in zip(
+            contact_spheres(station).items(), (-1.0, 1.0)
+        ):
+            self.assertEqual(len(centers), 6, finger_name)
+            for center in centers:
+                # Its surface reaches the inner face (0.02294 m from the centre line)
+                self.assertAlmostEqual(side * center[1] - 0.003, 0.02294, places=12)
+
+        station = UnitreeG1RightArmStation(
+            meshcat_port_number=None, finger_contact_spheres=False
+        )
+        for centers in contact_spheres(station).values():
+            self.assertEqual(centers, [])
+
     def test_without_a_gripper(self):
         """Test that the station can leave the gripper off."""
         station = UnitreeG1RightArmStation(

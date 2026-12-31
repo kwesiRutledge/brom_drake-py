@@ -366,14 +366,15 @@ def _seeds_toward(
         p_start[1], p_start[0]
     )
 
-    limit = production.arm_spec.joint_limits[0]
+    lower = production.arm_spec.lower_limits[0]
+    upper = production.arm_spec.upper_limits[0]
 
     def turned(q: np.ndarray, angle: float) -> np.ndarray:
         q = np.array(q, dtype=float)
         q[0] += (angle + np.pi) % (2.0 * np.pi) - np.pi
-        if q[0] > limit:
+        if q[0] > upper:
             q[0] -= 2.0 * np.pi
-        elif q[0] < -limit:
+        elif q[0] < lower:
             q[0] += 2.0 * np.pi
         return q
 

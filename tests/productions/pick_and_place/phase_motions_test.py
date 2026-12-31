@@ -35,6 +35,7 @@ from brom_drake.productions.pick_and_place import (
 )
 from brom_drake.productions.types.pick_and_place import PickAndPlaceScriptState
 from brom_drake.stations.classical import ArmChoice
+from brom_drake.stations.classical import PEDESTAL_ARMS
 
 from grasp_to_arm_test import top_down_grasp
 
@@ -88,7 +89,7 @@ class PlanMotionsForEveryArmTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.runs, cls.calls = {}, {}
-        for arm in ArmChoice:
+        for arm in PEDESTAL_ARMS:
             production, grasp_plan, placement_plan = planned_production(arm)
             planner = rrt_connect_with_shortcuts(production)
             plan = plan_pick_and_place_motions(

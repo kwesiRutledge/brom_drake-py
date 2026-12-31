@@ -82,7 +82,7 @@ class ArmSwappableMixin:
     def setup_arm(
         self,
         arm: Union[ArmChoice, str],
-        gripper_type: GripperType = GripperType.Robotiq_2f_85,
+        gripper_type: Optional[GripperType] = None,
         time_step: float = 1e-3,
         meshcat_port_number: Optional[int] = 7001,
         X_WorldBase: Optional[RigidTransform] = None,
@@ -99,7 +99,9 @@ class ArmSwappableMixin:
             The arm to use, as an ``ArmChoice`` or its value (e.g., ``"ur10e"``).
 
         gripper_type: GripperType, optional
-            The gripper to mount on the arm, by default the Robotiq 2F-85.
+            The gripper to mount on the arm. By default (None), the arm's
+            ``default_gripper_type`` (the Robotiq 2F-85, or the Dex1-1 for the
+            Unitree G1).
 
         time_step: float, optional
             The time step of the station's plants, by default 1e-3.
@@ -124,7 +126,9 @@ class ArmSwappableMixin:
         """
         self.arm_choice = ArmChoice(arm)
         self.arm_spec: ArmSpec = ARM_SPECS[self.arm_choice]
-        self.gripper_type = gripper_type
+        self.gripper_type = (
+            self.arm_spec.default_gripper_type if gripper_type is None else gripper_type
+        )
         self.time_step = time_step
         self.meshcat_port_number = meshcat_port_number
         self.X_WorldBase = (

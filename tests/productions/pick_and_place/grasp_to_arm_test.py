@@ -23,6 +23,7 @@ from brom_drake.productions.pick_and_place import (
 )
 from brom_drake.robots.gripper_type import GripperType
 from brom_drake.stations.classical import ARM_SPECS, ArmChoice
+from brom_drake.stations.classical import PEDESTAL_ARMS
 
 GRASP_TOLERANCE = 2e-3  # m, the plan's "done when" tolerance
 
@@ -91,7 +92,7 @@ class PlanGraspForEveryArmTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.runs = {}
-        for arm in ArmChoice:
+        for arm in PEDESTAL_ARMS:
             production = WarehouseLogistics1(
                 path_to_object=SUGAR_BOX_URL, arm=arm, meshcat_port_number=None
             )

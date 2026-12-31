@@ -26,6 +26,7 @@ from brom_drake.productions.pick_and_place import (
 )
 from brom_drake.productions.types.pick_and_place import PickAndPlaceScriptState
 from brom_drake.stations.classical import ArmChoice
+from brom_drake.stations.classical import PEDESTAL_ARMS
 from brom_drake.utils.pick_and_place.placement_region import PlacementRegion
 
 from grasp_to_arm_test import top_down_grasp
@@ -96,7 +97,7 @@ class WarehouseLogistics1RunTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.runs = {}
-        for arm in ArmChoice:
+        for arm in PEDESTAL_ARMS:
             production = WarehouseLogistics1(
                 path_to_object=SUGAR_BOX_URL, arm=arm, meshcat_port_number=None
             )

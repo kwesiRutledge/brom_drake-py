@@ -9,6 +9,7 @@ from brom_drake.stations.classical.uf850 import UF850Station
 from brom_drake.stations.classical.unitree_g1 import UnitreeG1RightArmStation
 from brom_drake.stations.classical.arm_choice import (
     ARM_SPECS,
+    PEDESTAL_ARMS,
     ArmChoice,
     ArmSpec,
     make_station,
@@ -18,6 +19,7 @@ __all__ = [
     "ARM_SPECS",
     "ArmChoice",
     "ArmSpec",
+    "PEDESTAL_ARMS",
     "ClassicalArmStation",
     "KinovaGen3Station",
     "KinovaGen3Variant",
