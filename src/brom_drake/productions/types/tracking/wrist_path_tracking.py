@@ -190,7 +190,8 @@ class WristPathTrackingProduction(BaseProduction):
     constructor. It provides:
 
     - ``arms`` and ``default_arm``: the arms it supports, by ID, and which one it uses
-      by default. Its ``Scenario`` narrows the ``arm`` field to them.
+      by default. Its ``Scenario`` narrows the ``arm`` field to them. (A subclass of a
+      production whose constructor names ``arm`` changes that default as well.)
     - ``path_noun``: what to call the path in messages (e.g., "circle").
     - :py:meth:`path_marks`: points to draw along the path.
     - ``path_center``: about the middle of the path, for the cameras.
@@ -287,6 +288,7 @@ class WristPathTrackingProduction(BaseProduction):
         The time step for one case: the suggested step of the arm it simulates (see
         each entry of ``arms``).
         """
+        cls._check_arms()
         arm_id = (scenario or {}).get("arm") or cls.default_arm
         arm = cls.arms.get(arm_id) or cls.arms[cls.default_arm]
         return {
@@ -304,10 +306,7 @@ class WristPathTrackingProduction(BaseProduction):
         **kwargs,
     ):
         super().__init__(**kwargs)
-        if self.default_arm not in self.arms:
-            raise TypeError(
-                f"{type(self).__name__} must set arms, and default_arm to one of them."
-            )
+        self._check_arms()
         arm = self.default_arm if arm is None else arm
         if arm not in self.arms:
             raise ValueError(
@@ -324,6 +323,13 @@ class WristPathTrackingProduction(BaseProduction):
         self._requested_start = (start_configuration, start_offset)
         self._time_step = time_step
         self._meshcat_port_number = meshcat_port_number
+
+    @classmethod
+    def _check_arms(cls):
+        if cls.default_arm not in cls.arms:
+            raise TypeError(
+                f"{cls.__name__} must set arms, and default_arm to one of them."
+            )
 
     def make_station(self) -> ClassicalArmStation:
         """The arm's station, not finalized, with its torque input."""

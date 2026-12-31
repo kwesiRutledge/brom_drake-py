@@ -18,6 +18,7 @@ Usage: ::
 """
 
 from dataclasses import dataclass
+import warnings
 from typing import Callable, Dict, Optional, Tuple
 
 import numpy as np
@@ -296,8 +297,8 @@ class CircleCalibration1(WristPathTrackingProduction):
             (``CircleArm.center_range``), and what the parent class checks.
             """
             super().check_fields_together(values, problems)
-            center, arm = values["circle_center"], CIRCLE_ARMS[values["arm"]]
-            if center is None or arm.center_range is None:
+            center, arm = values["circle_center"], CIRCLE_ARMS.get(values["arm"])
+            if center is None or arm is None or arm.center_range is None:
                 return
             low, high = arm.center_range
             if np.any(np.less(center, low)) or np.any(np.greater(center, high)):
@@ -321,8 +322,15 @@ class CircleCalibration1(WristPathTrackingProduction):
         circle_plane: Optional[str] = None,
         **kwargs,
     ):
-        if circle_plane is not None and path_plane is _DEFAULT_PLANE:
-            path_plane = circle_plane
+        if circle_plane is not None:
+            if isinstance(path_plane, _DefaultStr):
+                path_plane = circle_plane
+            elif path_plane != circle_plane:
+                warnings.warn(
+                    f'circle_plane "{getattr(circle_plane, "value", circle_plane)}" is '
+                    "ignored: path_plane, its new name, is given too.",
+                    stacklevel=2,
+                )
         super().__init__(
             arm=arm,
             path_plane=path_plane,

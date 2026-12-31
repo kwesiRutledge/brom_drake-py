@@ -507,7 +507,8 @@ class ScenarioDeclarationTest(unittest.TestCase):
         for values, message in [
             ({"height": 2.0}, "table_height"),
             ({"height": 2.0}, r"table_height \(given as height\)"),
-            ({"height": 0.2, "table_height": 0.2}, "old name of table_height"),
+            ({"height": None}, r"\(given as height\): None"),
+            ({"height": 0.2, "table_height": 0.2}, "table_height is given more than"),
         ]:
             with self.assertRaisesRegex(ScenarioError, message):
                 Renamed.validate(values)
@@ -525,7 +526,7 @@ class ScenarioDeclarationTest(unittest.TestCase):
         self.assertEqual(Child.old_field_names(), {"a": "x", "b": "x"})
         for old in ("a", "b"):
             self.assertEqual(Child.validate({old: 0.5}), {"x": 0.5})
-        with self.assertRaisesRegex(ScenarioError, "given twice"):
+        with self.assertRaisesRegex(ScenarioError, "more than once: b is"):
             Child.validate({"a": 0.1, "b": 0.2})
 
     def test_param_rejects_non_spec1(self):
