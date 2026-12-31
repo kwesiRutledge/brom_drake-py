@@ -167,6 +167,6 @@ class MotionPlanner:
         Returns one uniformly drawn value per row of ``joint_limits``, using
         NumPy's global random generator.
 
-        :raises OverflowError: If any of those joints has an infinite limit.
+        Raises ``OverflowError`` if any of those joints has an infinite limit.
         """
         return np.random.uniform(self.joint_limits[:, 0], self.joint_limits[:, 1])
