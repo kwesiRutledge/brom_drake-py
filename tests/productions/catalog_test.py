@@ -124,9 +124,15 @@ class ProductionCatalogCompletenessTest(unittest.TestCase):
         metrics, a docs page, an image and notes on the production's limits.
         """
         for info in list_productions(status="stable"):
+            starter = (
+                None
+                if info.starter is None
+                else importlib.import_module(info.starter_module)
+            )
             has = {
                 "starter": info.starter is not None,
-                "metrics": "SAPHIRA_METRICS" in (info.starter_text() or ""),
+                "metrics": bool(getattr(starter, "SAPHIRA_METRICS", None))
+                and callable(getattr(starter, "saphira_metrics", None)),
                 "docs page": info.docs_page is not None,
                 "image": info.image is not None,
                 "notes": bool(info.notes.strip()),
@@ -248,6 +254,26 @@ class ProductionCatalogFilterTest(unittest.TestCase):
         names = {i.name for i in list_productions(arm=ArmChoice.kKinovaGen3_7dof)}
         self.assertIn("CornellTech1", names)
         self.assertNotIn("ChemLab1", names)
+
+    def test_arms_that_are_not_in_arm_choice1(self):
+        """
+        Description
+        -----------
+        The tracking productions' arms come from their scenarios. They can be
+        searched for, and are in the entry's data.
+        """
+        for arm, expected in [
+            ("ufactory_uf850", {"CircleCalibration1", "CornerTracking1"}),
+            ("trossen_widowx_ai", {"CircleCalibration1"}),
+        ]:
+            self.assertEqual({i.name for i in list_productions(arm=arm)}, expected)
+        info = get_production_info("CornerTracking1")
+        self.assertEqual(info.to_dict()["arms"], ["ufactory_uf850"])
+        self.assertTrue(info.supports_arm("ufactory_uf850"))
+        self.assertFalse(info.supports_arm("trossen_widowx_ai"))
+        self.assertIn("Arms:          ufactory_uf850", describe_production(info.name))
+        with self.assertRaisesRegex(ValueError, "not a known arm.*ur10e.*uf850"):
+            list_productions(arm="r2d2")
         self.assertEqual(
             list_productions(arm="ur10e"), list_productions(arm=ArmChoice.kUR10e)
         )

@@ -272,15 +272,16 @@ class CircleCalibration1Test(unittest.TestCase):
         return production, production.metrics()
 
     def test_default_tracker_follows_the_circle(self):
-        """Test the default tracker's run and its metrics."""
-        production, metrics = self.run_production("default")
-        self.assertLess(metrics["Circle: Peak Wrist Error"], 1e-3)
-        self.assertLessEqual(
-            metrics["Circle: RMS Wrist Error"], metrics["Circle: Peak Wrist Error"]
-        )
-        self.assertLess(metrics["Execution: Peak Torque / Effort Limit"], 1.0)
-        self.assertGreater(metrics["Execution: Actual Clearance"], 0.0)
-        self.assertEqual(metrics["Execution: Time in Collision"], 0.0)
+        """Test the default tracker's run and its metrics, in both planes."""
+        for plane in PLANES:
+            with self.subTest(plane=plane):
+                _, metrics = self.run_production("default", path_plane=plane)
+                peak = metrics["Circle: Peak Wrist Error"]
+                self.assertLess(peak, 1e-3)
+                self.assertLessEqual(metrics["Circle: RMS Wrist Error"], peak)
+                self.assertLess(metrics["Execution: Peak Torque / Effort Limit"], 1.0)
+                self.assertGreater(metrics["Execution: Actual Clearance"], 0.0)
+                self.assertEqual(metrics["Execution: Time in Collision"], 0.0)
 
     def test_uf850_follows_both_circles_without_contact(self):
         """Test the UF850: millimeters of error (its joints have friction), no contact."""

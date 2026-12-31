@@ -172,7 +172,7 @@ class ProductionInfo:
         not one of ``arms`` (or to add detail, such as the gripper).
 
     status: ProductionStatus
-        How far along the production is.
+        How far along the production is, by default experimental.
 
     notes: str
         Anything else a user should know before choosing it (for example,
@@ -204,7 +204,7 @@ class ProductionInfo:
     user_provides: str
     arms: Tuple[ArmChoice, ...] = ()
     hardware: str = ""
-    status: ProductionStatus = ProductionStatus.kStable
+    status: ProductionStatus = ProductionStatus.kExperimental
     notes: str = ""
     example: Optional[str] = None
     docs_page: Optional[str] = None
@@ -252,6 +252,22 @@ class ProductionInfo:
         """
         declared = _class_level_property(self.production_class, "role_parameters")
         return {parameter: role.name for parameter, role in declared.items()}
+
+    @property
+    def arm_names(self) -> List[str]:
+        """
+        The IDs of the arms the production can be built with: those of ``arms``,
+        or, for a production whose arms are not in ``ArmChoice``, the choices of
+        its scenario's ``arm`` field.
+
+        .. versionadded:: 1.3.6
+        """
+        if self.arms or self.scenario_class is None:
+            return [arm.value for arm in self.arms]
+        for field in self.scenario_schema()["fields"]:
+            if field["name"] == "arm":
+                return list(field["choices"])
+        return []
 
     def accepted_arguments(self) -> List[str]:
         """The keyword arguments of the production's constructor."""
@@ -335,7 +351,7 @@ class ProductionInfo:
 
     def supports_arm(self, arm: Union[ArmChoice, str]) -> bool:
         """Whether the production can be built with ``arm``."""
-        return ArmChoice(arm) in self.arms
+        return _arm_name(arm) in self.arm_names
 
     def to_dict(self, include_scenario: bool = True) -> Dict[str, Any]:
         """
@@ -362,7 +378,7 @@ class ProductionInfo:
             "user_provides": self.user_provides,
             "roles": self.role_names,
             "role_parameters": self.role_parameters,
-            "arms": [arm.value for arm in self.arms],
+            "arms": self.arm_names,
             "hardware": self.hardware,
             "status": self.status.value,
             "notes": self.notes,
@@ -431,6 +447,7 @@ for _info in (
     ProductionInfo(
         production_class=ShowMeThisModel,
         task=ProductionTask.kDebugging,
+        status=ProductionStatus.kStable,
         summary=(
             "Load a URDF or SDF model and look at it (and its collision "
             "geometry) in Meshcat, optionally at given joint positions."
@@ -444,6 +461,7 @@ for _info in (
     ProductionInfo(
         production_class=ShowMeThisStaticGrasp,
         task=ProductionTask.kDebugging,
+        status=ProductionStatus.kStable,
         summary=(
             "Show a gripper holding an object at a grasp pose you give, to "
             "check the pose before simulating a grasp."
@@ -457,6 +475,7 @@ for _info in (
     ProductionInfo(
         production_class=AttemptGraspWithStaticWrist,
         task=ProductionTask.kGrasping,
+        status=ProductionStatus.kStable,
         summary=(
             "Weld a gripper at a grasp pose, close it, drop the floor away and "
             "see whether it holds the object."
@@ -469,6 +488,7 @@ for _info in (
     ProductionInfo(
         production_class=AttemptGraspWithPuppeteerWrist,
         task=ProductionTask.kGrasping,
+        status=ProductionStatus.kStable,
         summary=(
             "Move a free-floating gripper along an approach you give, close it "
             "and see whether it picks up the object."
@@ -498,6 +518,7 @@ for _info in (
     ProductionInfo(
         production_class=ChemLab1,
         task=ProductionTask.kKinematicMotionPlanning,
+        status=ProductionStatus.kStable,
         summary=(
             "Plan the arm's motion around a chemistry lab bench with a beaker, "
             "then play the plan back kinematically."
@@ -513,6 +534,7 @@ for _info in (
     ProductionInfo(
         production_class=ShelfPlanning1,
         task=ProductionTask.kKinematicMotionPlanning,
+        status=ProductionStatus.kStable,
         summary=(
             "Plan the arm's motion into and out of a shelf, then play the plan "
             "back kinematically."
@@ -528,6 +550,7 @@ for _info in (
     ProductionInfo(
         production_class=ChemLab2,
         task=ProductionTask.kDynamicMotionPlanning,
+        status=ProductionStatus.kStable,
         summary=(
             "Plan the arm's motion in the chemistry lab, then track the plan "
             "with the arm's full dynamics and controller."
@@ -541,6 +564,7 @@ for _info in (
     ProductionInfo(
         production_class=CornellTech1,
         task=ProductionTask.kDynamicMotionPlanning,
+        status=ProductionStatus.kStable,
         summary=(
             "Plan the motion of a Kinova Gen3 on a robot cart next to a desk "
             "(modeled on the Cornell Tech workcell), with full dynamics."
@@ -587,6 +611,7 @@ for _info in (
     ProductionInfo(
         production_class=CircleCalibration1,
         task=ProductionTask.kTrajectoryTracking,
+        status=ProductionStatus.kStable,
         summary=(
             "Move an arm's wrist around a circle (from inverse kinematics), "
             "driven by a joint trajectory tracker through the torque input."
@@ -604,17 +629,21 @@ for _info in (
         image="promo/productions/tracking/circle_calibration1.gif",
         notes=(
             "Reports the peak and RMS wrist error and the execution metrics "
-            "(metrics()). The arm is a setting (CIRCLE_ARMS), so others can be "
-            "added with their own circle defaults. The UF850's joints have "
-            "friction (on Drake 1.60 or later), so its tracking errors are larger."
+            "(metrics()). The UF850's joints have friction (on Drake 1.60 or later), "
+            "so its errors are larger, and Settling Time is then the length of the "
+            "run unless the tracker makes up for it. Its friction and motor inertia "
+            "are not measured values. PositionCommandTracker needs the UF850: its "
+            "default servo is unstable on the WidowX AI."
         ),
     ),
     ProductionInfo(
         production_class=CornerTracking1,
         task=ProductionTask.kTrajectoryTracking,
+        status=ProductionStatus.kStable,
         summary=(
             "Move an arm's wrist around a rounded rectangle at process speed, then "
-            "hold it still, with joint friction and an unknown payload."
+            "hold it still, with joint friction and, if you add one, a payload that "
+            "the tracker is not told about."
         ),
         user_provides=(
             "A performer of the JointTrajectoryTracker role (easy_cast_and_build), "
@@ -629,7 +658,9 @@ for _info in (
             "the residual motion after the stop, and the execution metrics "
             "(metrics()). Joint friction needs Drake 1.60 or later. The arm's "
             "friction and motor inertia are not measured values, so compare trackers "
-            "with it rather than reading its errors as a real UF850's."
+            "with it rather than reading its errors as a real UF850's. The servo "
+            "settings matter only to a tracker with a servo, whose default gains are "
+            "refused at a time step of 4 ms."
         ),
     ),
     ProductionInfo(
@@ -721,6 +752,29 @@ def _as_enum(enum_cls, value):
         ) from None
 
 
+def arm_names() -> List[str]:
+    """
+    *Description*
+
+    The IDs of every arm that some production in the catalog can be built with.
+
+    .. versionadded:: 1.3.6
+    """
+    names = [arm.value for arm in ArmChoice]
+    for info in all_productions():
+        names += [name for name in info.arm_names if name not in names]
+    return names
+
+
+def _arm_name(arm: Union[ArmChoice, str]) -> str:
+    name = arm.value if isinstance(arm, ArmChoice) else str(arm)
+    if name not in arm_names():
+        raise ValueError(
+            f"{name!r} is not a known arm; choose one of: {', '.join(arm_names())}."
+        )
+    return name
+
+
 def _role_name(role: Union[Role, str]) -> str:
     return role.name if isinstance(role, Role) else str(role)
 
@@ -762,7 +816,7 @@ def list_productions(
         The matching entries, in catalog order.
     """
     task = _as_enum(ProductionTask, task)
-    arm = _as_enum(ArmChoice, arm)
+    arm = None if arm is None else _arm_name(arm)
 
     if status is None:
         statuses = None
@@ -775,7 +829,7 @@ def list_productions(
     for info in _REGISTRY.values():
         if task is not None and info.task != task:
             continue
-        if arm is not None and arm not in info.arms:
+        if arm is not None and arm not in info.arm_names:
             continue
         if role is not None and _role_name(role) not in info.role_names:
             continue
@@ -807,7 +861,7 @@ def describe_production(
         "",
         f"Task:          {info.task.value}",
         f"Status:        {info.status.value}",
-        f"Arms:          {', '.join(a.value for a in info.arms) or '(none)'}",
+        f"Arms:          {', '.join(info.arm_names) or '(none)'}",
         f"Hardware:      {info.hardware or '-'}",
         f"You provide:   {info.user_provides}",
         f"Roles to fill: {', '.join(info.role_names) or '(none)'}",

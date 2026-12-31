@@ -9,7 +9,7 @@ Trajectory Tracking
     :alt: A black Trossen WidowX AI arm on a table moves its wrist around a circle marked with blue dots.
     :width: 49%
 
-*Test how well a tracker makes an arm follow a path.*
+*Both in real time, with their default settings. Test how well a tracker makes an arm follow a path.*
 
 Two productions move an arm's wrist along a path that is known in advance, while your
 tracker drives the joints:
@@ -37,7 +37,8 @@ tracker drives the joints:
    * - Use it to
      - Compare trackers on a hard task: errors along the path and in time, overshoot in
        the corners, motion after the stop
-     - Check that a tracker works, and that it closes a starting error (``start_offset``)
+     - Check that a tracker works. On the WidowX AI, which has no joint friction, also
+       how fast it closes a starting error (``start_offset``)
 
 Testing your tracker
 --------------------
@@ -60,12 +61,21 @@ the measured and desired joint motion into joint torques (see
     for name, value in production.metrics().items():
         print(f"{name}: {value:.3g}")
 
+Errors are in meters, and each production's ``metrics()`` describes them:
+:py:meth:`CornerTracking1.metrics
+<brom_drake.productions.tracking.corner_tracking1.CornerTracking1.metrics>`,
+:py:meth:`CircleCalibration1.metrics
+<brom_drake.productions.tracking.circle_calibration1.CircleCalibration1.metrics>`.
+
 ``production.station.controller_plant`` is the arm's nominal model, joint friction
 included. ``payload_mass`` and ``friction_scale`` change the simulated arm, not that model.
 
-Both productions share these arguments, so the same script runs with either one:
+Both productions share these arguments, so you can change the production and keep the rest
+of a script:
 
-- ``arm``: which arm, by its ID (``"ufactory_uf850"`` or ``"trossen_widowx_ai"``).
+- ``arm``: which arm, by its ID. The defaults differ, so pass ``arm="ufactory_uf850"`` to
+  use the same arm in both. (``PositionCommandTracker`` needs it: its default servo is
+  unstable on the WidowX AI.)
 - ``path_plane``: ``"vertical"`` or ``"horizontal"``.
 - ``start_configuration`` or ``start_offset``: where the arm starts, if not on the path.
 - ``time_step`` and ``meshcat_port_number``.
@@ -83,7 +93,7 @@ Things to know
 Adding a path
 -------------
 
-:py:class:`~brom_drake.productions.types.tracking.WristPathTrackingProduction` is the
+:py:class:`~brom_drake.productions.types.tracking.wrist_path_tracking.WristPathTrackingProduction` is the
 parent class of both. It has the shared arguments, builds the scene, checks the path and
 measures the wrist error; a subclass describes its path. Its documentation lists what a
 subclass provides.

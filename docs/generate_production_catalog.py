@@ -93,12 +93,7 @@ def _cell(text: str) -> str:
 
 
 def _arms(info: ProductionInfo) -> str:
-    arms = [arm.value for arm in info.arms]
-    if not arms and info.scenario_class is not None:
-        # The arms that are not in ArmChoice, from the production's own choices
-        fields = {field["name"]: field for field in info.scenario_schema()["fields"]}
-        arms = fields.get("arm", {}).get("choices", [])
-    return ", ".join(arms) or "\u2014"
+    return ", ".join(info.arm_names) or "\u2014"
 
 
 def _roles(info: ProductionInfo) -> str:
@@ -147,6 +142,8 @@ def _usage_snippet(info: ProductionInfo) -> List[str]:
                 "simulator.Initialize()",
                 "simulator.AdvanceTo(production.simulation_duration)",
             ]
+    elif info.starter is not None:
+        return ["Start from its starter script, below, which runs as written.", ""]
     else:
         body += [
             f"production = {info.name}(...)  # see the arguments below",

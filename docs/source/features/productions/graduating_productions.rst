@@ -8,7 +8,7 @@ Every production in the catalog has a status:
 - **Stable**: it does its whole task, it is tested, and its arguments will keep working.
 - **Broken**: it is known not to work right now.
 
-New productions start as experimental. A production *graduates* when it becomes stable.
+New productions start as experimental, which is the default in the catalog. A production *graduates* when it becomes stable.
 Saphira only swaps stable productions for one another, so graduating is also what lets a
 script of one production be tested in its relatives.
 
@@ -22,15 +22,16 @@ What it takes
 3. **People can use it without help.** Its catalog entry has a starter script that
    reports the production's metrics, a docs page, and an image.
 4. **It runs in Saphira**: its starter does, and so do swaps to and from each related
-   production.
+   production. Saphira uses released versions, and swaps only stable productions, so check
+   this with a local build of your branch.
 5. **Its limits are written down** in the ``notes`` of its catalog entry.
 
 How to do it
 ------------
 
-Open a pull request that changes only the production's ``status`` in
-``brom_drake/productions/catalog.py``, and whatever the list above still lacks. In its
-description, say how each point is met, with a link to the tests and to the Saphira run.
+Open a pull request that adds what the list above still lacks and changes the production's
+``status`` in ``brom_drake/productions/catalog.py``. In its description, say how each point
+is met, with a link to the tests and the results of the Saphira run.
 
 ``tests/productions/catalog_test.py`` checks points 3 and 5 for every stable production.
 The productions that were stable before this process existed are listed there with what they
@@ -45,5 +46,7 @@ People's scripts, and test cases stored elsewhere, now depend on it. So:
   :doc:`scenarios`).
 - Removing an argument, or changing a default so that results change, is a breaking change.
   Say so in the release notes.
+- The same goes for the robot's model: replacing a placeholder value by a measured one is
+  fine, but it changes results, so say so too.
 - If it stops working and cannot be fixed soon, mark it as broken and say why in its
   ``notes``.

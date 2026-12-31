@@ -66,6 +66,13 @@ class ProductionCatalogDocsTest(unittest.TestCase):
                 error = production.metrics()["Execution: Peak Joint Error"]
                 self.assertLess(error, 0.2)
 
+    def test_examples_that_need_a_cast_point_to_the_starter(self):
+        snippet = "\n".join(
+            self.generator._usage_snippet(get_production_info("WarehouseLogistics1"))
+        )
+        self.assertIn("starter script", snippet)
+        self.assertNotIn("add_cast_and_build", snippet)
+
     def test_arms_come_from_the_scenario_if_the_entry_has_none(self):
         self.assertEqual(
             self.generator._arms(get_production_info("CircleCalibration1")),
