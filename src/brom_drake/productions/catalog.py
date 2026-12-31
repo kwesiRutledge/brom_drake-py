@@ -163,9 +163,10 @@ class ProductionInfo:
         pose, ...), in plain words.
 
     arms: Tuple[ArmChoice, ...]
-        The arms the production can be built with. Empty when the production
-        has no arm (for example, a gripper on its own, or a model the user
-        gives).
+        The arms in ``ArmChoice`` the production can be built with. Empty when the
+        production has no arm (for example, a gripper on its own, or a model the
+        user gives), or when its scenario's ``arm`` field lists its arms. See
+        ``arm_names`` for both.
 
     hardware: str
         The robot hardware in plain words, for productions whose hardware is
@@ -173,6 +174,10 @@ class ProductionInfo:
 
     status: ProductionStatus
         How far along the production is, by default experimental.
+
+        .. versionchanged:: 1.3.6
+            The default was stable. An entry registered by another package without a
+            status is now experimental.
 
     notes: str
         Anything else a user should know before choosing it (for example,
@@ -266,7 +271,7 @@ class ProductionInfo:
             return [arm.value for arm in self.arms]
         for field in self.scenario_schema()["fields"]:
             if field["name"] == "arm":
-                return list(field["choices"])
+                return list(field.get("choices", []))
         return []
 
     def accepted_arguments(self) -> List[str]:
@@ -351,7 +356,8 @@ class ProductionInfo:
 
     def supports_arm(self, arm: Union[ArmChoice, str]) -> bool:
         """Whether the production can be built with ``arm``."""
-        return _arm_name(arm) in self.arm_names
+        name = arm.value if isinstance(arm, ArmChoice) else arm
+        return name in self.arm_names or _arm_name(arm) in self.arm_names
 
     def to_dict(self, include_scenario: bool = True) -> Dict[str, Any]:
         """

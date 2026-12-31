@@ -5,6 +5,7 @@ import json
 import unittest
 from importlib import resources as impresources
 from pathlib import Path
+from unittest import mock
 
 import brom_drake.all
 from brom_drake.productions.catalog import (
@@ -141,7 +142,10 @@ class ProductionCatalogCompletenessTest(unittest.TestCase):
             with self.subTest(name=info.name):
                 self.assertEqual(lacking, self.LACKING.get(info.name, set()))
         stable = {info.name for info in list_productions(status="stable")}
-        self.assertLessEqual(set(self.LACKING), stable)
+        # (Add a production here when it graduates)
+        self.assertEqual(
+            stable, set(self.LACKING) | {"CircleCalibration1", "CornerTracking1"}
+        )
 
     def test_to_dict_is_json1(self):
         for info in all_productions():
@@ -254,6 +258,9 @@ class ProductionCatalogFilterTest(unittest.TestCase):
         names = {i.name for i in list_productions(arm=ArmChoice.kKinovaGen3_7dof)}
         self.assertIn("CornellTech1", names)
         self.assertNotIn("ChemLab1", names)
+        self.assertEqual(
+            list_productions(arm="ur10e"), list_productions(arm=ArmChoice.kUR10e)
+        )
 
     def test_arms_that_are_not_in_arm_choice1(self):
         """
@@ -274,9 +281,16 @@ class ProductionCatalogFilterTest(unittest.TestCase):
         self.assertIn("Arms:          ufactory_uf850", describe_production(info.name))
         with self.assertRaisesRegex(ValueError, "not a known arm.*ur10e.*uf850"):
             list_productions(arm="r2d2")
-        self.assertEqual(
-            list_productions(arm="ur10e"), list_productions(arm=ArmChoice.kUR10e)
-        )
+
+    def test_arm_names_of_other_entries1(self):
+        """An entry that is not registered knows its own arms, and may have none."""
+        info = get_production_info("CornerTracking1")
+        schema = {"fields": [{"name": "arm", "choices": {"my_arm": "my_arm"}}]}
+        with mock.patch.object(ProductionInfo, "scenario_schema", return_value=schema):
+            self.assertTrue(info.supports_arm("my_arm"))
+        schema = {"fields": [{"name": "arm"}]}
+        with mock.patch.object(ProductionInfo, "scenario_schema", return_value=schema):
+            self.assertEqual(info.arm_names, [])
 
     def test_filter_by_role1(self):
         by_role = list_productions(role=kKinematicMotionPlanner)

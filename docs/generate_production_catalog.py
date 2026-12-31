@@ -24,10 +24,10 @@ from brom_drake.productions.catalog import (
     ProductionStatus,
     ProductionTask,
     all_productions,
+    arm_names,
     describe_scenario_field,
     list_productions,
 )
-from brom_drake.stations.classical.arm_choice import ArmChoice
 
 #: The repository root (docs/..).
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -338,11 +338,11 @@ def _catalog_index(infos: List[ProductionInfo]) -> str:
         lines.append("")
 
     lines += [_heading("By arm", "-")]
-    for arm in ArmChoice:
+    for arm in arm_names():
         matching = list_productions(arm=arm)
         names = ", ".join(f":doc:`{i.name}`" for i in matching) or "(none yet)"
-        lines += [f"- ``{arm.value}``: {names}"]
-    no_arm = [i for i in infos if not i.arms]
+        lines += [f"- ``{arm}``: {names}"]
+    no_arm = [i for i in infos if not i.arm_names]
     if no_arm:
         names = ", ".join(f":doc:`{i.name}`" for i in no_arm)
         lines += [f"- None of these (see the Hardware on each page): {names}"]

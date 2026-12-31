@@ -13,6 +13,7 @@ import unittest
 from brom_drake.productions.catalog import (
     ProductionStatus,
     ProductionTask,
+    all_productions,
     get_production_info,
 )
 
@@ -65,6 +66,13 @@ class ProductionCatalogDocsTest(unittest.TestCase):
                 # Something drove the arm: it did not just fall
                 error = production.metrics()["Execution: Peak Joint Error"]
                 self.assertLess(error, 0.2)
+
+    def test_index_lists_every_arm(self):
+        index = self.generator._catalog_index(all_productions())
+        self.assertIn("- ``ufactory_uf850``: :doc:`CircleCalibration1`", index)
+        others = [line for line in index.splitlines() if "None of these" in line][0]
+        self.assertNotIn("Tracking1", others)
+        self.assertNotIn("CircleCalibration1", others)
 
     def test_examples_that_need_a_cast_point_to_the_starter(self):
         snippet = "\n".join(

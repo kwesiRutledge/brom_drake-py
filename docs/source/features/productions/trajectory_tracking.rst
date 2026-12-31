@@ -61,11 +61,14 @@ the measured and desired joint motion into joint torques (see
     for name, value in production.metrics().items():
         print(f"{name}: {value:.3g}")
 
-Errors are in meters, and each production's ``metrics()`` describes them:
+The wrist's errors are in meters, and each production's ``metrics()`` describes them:
 :py:meth:`CornerTracking1.metrics
 <brom_drake.productions.tracking.corner_tracking1.CornerTracking1.metrics>`,
 :py:meth:`CircleCalibration1.metrics
 <brom_drake.productions.tracking.circle_calibration1.CircleCalibration1.metrics>`.
+The ``Execution:`` metrics are the same in every production:
+:py:meth:`ExecutionMonitor.metrics <brom_drake.metrics.execution.ExecutionMonitor.metrics>`
+gives their units (the joint error is in radians).
 
 ``production.station.controller_plant`` is the arm's nominal model, joint friction
 included. ``payload_mass`` and ``friction_scale`` change the simulated arm, not that model.

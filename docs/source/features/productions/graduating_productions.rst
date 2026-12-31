@@ -8,9 +8,9 @@ Every production in the catalog has a status:
 - **Stable**: it does its whole task, it is tested, and its arguments will keep working.
 - **Broken**: it is known not to work right now.
 
-New productions start as experimental, which is the default in the catalog. A production *graduates* when it becomes stable.
-Saphira only swaps stable productions for one another, so graduating is also what lets a
-script of one production be tested in its relatives.
+New productions start as experimental, which is the default in the catalog. A production
+*graduates* when it becomes stable. Saphira only swaps stable productions for one another,
+so graduating is also what lets a script of one production be tested in its relatives.
 
 What it takes
 -------------
@@ -46,7 +46,7 @@ People's scripts, and test cases stored elsewhere, now depend on it. So:
   :doc:`scenarios`).
 - Removing an argument, or changing a default so that results change, is a breaking change.
   Say so in the release notes.
-- The same goes for the robot's model: replacing a placeholder value by a measured one is
-  fine, but it changes results, so say so too.
+- Correcting the robot's model, such as replacing a placeholder value by a measured one, is
+  not a breaking change. It does change results, so say so in the release notes too.
 - If it stops working and cannot be fixed soon, mark it as broken and say why in its
   ``notes``.
