@@ -37,9 +37,11 @@ Usage::
 
 import hashlib
 import json
+import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import MappingProxyType
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
 import numpy as np
@@ -48,14 +50,18 @@ from pydrake.common.eigen_geometry import AngleAxis
 
 from brom_drake.directories import get_brom_dir
 
-#: Joint types that a profile can lock (every other type has no position to hold)
+#: Joint types that a profile can lock. Planar and floating joints are left as
+#: they are, free, whatever the profile says.
 MOVABLE_JOINT_TYPES = ("revolute", "continuous", "prismatic")
+
+#: What a profile's name may be: it names a folder and files
+PROFILE_NAME_PATTERN = re.compile(r"^[A-Za-z0-9_]+$")
 
 #: The part of the brom directory that profile URDFs are written to
 PROFILE_MODELS_DIRECTORY = Path("models") / "joint_profiles"
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class JointProfile:
     """
     *Description*
@@ -93,11 +99,30 @@ class JointProfile:
     description: str = ""
 
     def __post_init__(self):
-        # Store tuples, so a profile can be hashed and compared
+        if not PROFILE_NAME_PATTERN.match(self.name or ""):
+            raise ValueError(
+                f"A joint profile's name names a folder, so it must be letters, "
+                f'digits and underscores; received "{self.name}".'
+            )
+        for field_name in ("active_joints", "detached_links"):
+            if isinstance(getattr(self, field_name), str):
+                raise TypeError(
+                    f"{field_name} must be a sequence of names, not one string "
+                    f'("{getattr(self, field_name)}").'
+                )
+        # Store tuples and a read-only mapping, so a profile cannot change after
+        # it is made and can be hashed and compared
         object.__setattr__(self, "active_joints", tuple(self.active_joints))
         object.__setattr__(self, "detached_links", tuple(self.detached_links))
         object.__setattr__(
-            self, "nominal_positions", dict(sorted(self.nominal_positions.items()))
+            self,
+            "nominal_positions",
+            MappingProxyType(
+                {
+                    name: float(value)
+                    for name, value in sorted(dict(self.nominal_positions).items())
+                }
+            ),
         )
         if len(set(self.active_joints)) != len(self.active_joints):
             raise ValueError(
@@ -110,6 +135,24 @@ class JointProfile:
                 f'Joint profile "{self.name}" gives a nominal position to active '
                 f"joints {sorted(overlap)}; only locked joints are held at one."
             )
+
+    def __hash__(self) -> int:
+        return hash(
+            (
+                self.name,
+                self.active_joints,
+                tuple(self.nominal_positions.items()),
+                self.detached_links,
+                self.description,
+            )
+        )
+
+    def __eq__(self, other) -> bool:
+        if not isinstance(other, JointProfile):
+            return NotImplemented
+        return (
+            self.as_dict() == other.as_dict() and self.description == other.description
+        )
 
     def as_dict(self) -> dict:
         """The profile as plain data (used to name its folder of URDFs)."""
@@ -142,8 +185,10 @@ class ProfileModels:
         it was attached to, and the pose of the subtree's root in that link.
 
     active_joints: Tuple[str, ...]
-        The body's movable joints, in the order the URDF lists them (the order of
-        their positions in Drake).
+        The body's free joints, in depth-first order from the root link, each
+        link's child joints in the order the URDF lists them. This is the order
+        of their positions in Drake (a test checks it), which can differ from
+        the order in which the URDF lists the joints.
 
     locked_joints: Dict[str, float]
         Each locked joint and the position it is held at.
@@ -201,7 +246,10 @@ def joint_motion(joint: ET.Element, position: float) -> RigidTransform:
         joint.find("axis").get("xyz") if joint.find("axis") is not None else None,
         (1.0, 0.0, 0.0),
     )
-    axis = axis / np.linalg.norm(axis)
+    norm = np.linalg.norm(axis)
+    if not np.isfinite(norm) or norm == 0.0:
+        raise ValueError(f'Joint "{joint.get("name")}" has a zero-length axis.')
+    axis = axis / norm
     if joint.get("type") == "prismatic":
         return RigidTransform(axis * position)
     return RigidTransform(RotationMatrix(AngleAxis(position, axis)))
@@ -231,12 +279,34 @@ def _subtree_links(root_link: str, joints: Sequence[ET.Element]) -> List[str]:
     return links
 
 
+def _depth_first_joints(root_link: str, joints: Sequence[ET.Element]) -> List[str]:
+    """
+    The names of the joints below ``root_link``, depth first, each link's child
+    joints in the order the URDF lists them (the order Drake gives their
+    positions).
+    """
+    children: Dict[str, List[ET.Element]] = {}
+    for joint in joints:
+        children.setdefault(joint.find("parent").get("link"), []).append(joint)
+    order: List[str] = []
+
+    def visit(link: str):
+        for joint in children.get(link, []):
+            order.append(joint.get("name"))
+            visit(joint.find("child").get("link"))
+
+    visit(root_link)
+    return order
+
+
 def _absolute_mesh_paths(element: ET.Element, model_dir: Path):
     """
-    Points every relative mesh path at the source model's folder, as a
-    ``file://`` URI. (``DrakeReadyURDFConverter`` writes the meshes it converts
-    next to the converted URDF only for URIs; for a plain absolute path it would
-    write them into the source model's folder.)
+    Points every relative mesh path at the source model's folder, as
+    ``file://`` and the absolute path. (``DrakeReadyURDFConverter`` writes the
+    meshes it converts next to the converted URDF only for ``file://`` paths;
+    for a plain absolute path it would write them into the source model's
+    folder. The path is not percent-encoded, because the converter reads it as
+    it is.)
     """
     for mesh in element.iter("mesh"):
         filename = mesh.get("filename")
@@ -244,7 +314,15 @@ def _absolute_mesh_paths(element: ET.Element, model_dir: Path):
             continue
         path = Path(filename)
         if not path.is_absolute():
-            mesh.set("filename", (model_dir / path).resolve().as_uri())
+            mesh.set("filename", "file://" + (model_dir / path).resolve().as_posix())
+
+
+def _digest(source: Path, profile: JointProfile) -> str:
+    """A short hash of a source URDF's bytes and a profile."""
+    digest = hashlib.sha256()
+    digest.update(source.read_bytes())
+    digest.update(json.dumps(profile.as_dict(), sort_keys=True).encode())
+    return digest.hexdigest()[:12]
 
 
 def profile_output_directory(
@@ -258,14 +336,11 @@ def profile_output_directory(
     profile, so a changed model or profile gets a new folder.
     """
     source = Path(source_urdf).resolve()
-    digest = hashlib.sha256()
-    digest.update(source.read_bytes())
-    digest.update(json.dumps(profile.as_dict(), sort_keys=True).encode())
     return (
         get_brom_dir()
         / PROFILE_MODELS_DIRECTORY
         / source.stem
-        / f"{profile.name}_{digest.hexdigest()[:12]}"
+        / f"{profile.name}_{_digest(source, profile)}"
     )
 
 
@@ -285,7 +360,11 @@ def write_profile_urdfs(
 
     The written body has the same links as the source (minus the detached
     subtrees), and each link has the same pose as in the source with its joints
-    at the profile's nominal positions.
+    at the profile's nominal positions. Other elements are copied with the joints
+    and links they name: a ``<transmission>`` goes with its joints (and is left
+    out when they are locked), a collision filter group goes with the body unless
+    it names a detached link, and everything else (e.g., ``<gazebo>``) stays with
+    the body.
 
     *Parameters*
 
@@ -332,7 +411,12 @@ def write_profile_urdfs(
                 f"{source.name} does not have."
             )
         attaching = [j for j in joints if j.find("child").get("link") == root_link]
-        if len(attaching) != 1 or attaching[0].get("type") != "fixed":
+        if not attaching:
+            raise ValueError(
+                f'Joint profile "{profile.name}" detaches link "{root_link}", which '
+                f"is the robot's root; only a subtree below the root can be detached."
+            )
+        if attaching[0].get("type") != "fixed":
             raise ValueError(
                 f'Joint profile "{profile.name}" detaches link "{root_link}", but '
                 f"the joint that attaches it is not a fixed joint."
@@ -401,8 +485,15 @@ def write_profile_urdfs(
         output_dir = profile_output_directory(source, profile)
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
+    # DrakeReadyURDFConverter names its output after the file, so the file names
+    # carry the hash too: two variants never share a converted folder.
+    digest = _digest(source, profile)
 
+    free_joints = {
+        joint.get("name") for joint in joints if joint.get("type") != "fixed"
+    }
     detached_urdfs: Dict[str, Path] = {}
+    detached_parts: Dict[str, ET.Element] = {}
     for root_link, links in detached.items():
         part = ET.Element("robot", {"name": root_link})
         for material in robot.findall("material"):
@@ -412,10 +503,7 @@ def write_profile_urdfs(
         for joint in joints:
             if joint.find("child").get("link") in links[1:]:
                 part.append(joint)
-        _absolute_mesh_paths(part, model_dir)
-        path = output_dir / f"{root_link}.urdf"
-        ET.ElementTree(part).write(path, encoding="utf-8", xml_declaration=True)
-        detached_urdfs[root_link] = path
+        detached_parts[root_link] = part
 
     body = ET.Element("robot", {"name": f"{robot.get('name')}_{profile.name}"})
     for material in robot.findall("material"):
@@ -425,16 +513,58 @@ def write_profile_urdfs(
             body.append(link)
     for joint in body_joints:
         body.append(joint)
+
+    # Everything else (transmissions, collision filter groups, simulator
+    # settings) goes with the joints and links it names
+    for element in robot:
+        if element.tag in ("material", "link", "joint") or not isinstance(
+            element.tag, str
+        ):
+            continue
+        if element.tag == "transmission":
+            joint_names = {joint.get("name") for joint in element.findall("joint")}
+            if not joint_names <= free_joints - set(locked):
+                continue  # a transmission of a locked joint has nothing to drive
+            owner = next(
+                (
+                    part
+                    for root_link, part in detached_parts.items()
+                    if joint_names & {j.get("name") for j in part.findall("joint")}
+                ),
+                body,
+            )
+            owner.append(element)
+        elif element.tag.endswith("collision_filter_group"):
+            members = [m.get("link") for m in element.iter() if m.get("link")]
+            if all(member not in detached_links for member in members):
+                body.append(element)
+        else:
+            body.append(element)
+
+    for root_link, part in detached_parts.items():
+        _absolute_mesh_paths(part, model_dir)
+        path = output_dir / f"{root_link}_{digest}.urdf"
+        ET.ElementTree(part).write(path, encoding="utf-8", xml_declaration=True)
+        detached_urdfs[root_link] = path
+
     _absolute_mesh_paths(body, model_dir)
-    body_path = output_dir / f"{source.stem}_{profile.name}.urdf"
+    body_path = output_dir / f"{source.stem}_{profile.name}_{digest}.urdf"
     ET.ElementTree(body).write(body_path, encoding="utf-8", xml_declaration=True)
 
+    child_links = {joint.find("child").get("link") for joint in body_joints}
+    root_link = next(
+        link.get("name")
+        for link in robot.findall("link")
+        if link.get("name") not in child_links | detached_links
+    )
     return ProfileModels(
         body_urdf=body_path,
         detached_urdfs=detached_urdfs,
         attachments=attachments,
         active_joints=tuple(
-            name for name in body_movable if name in profile.active_joints
+            name
+            for name in _depth_first_joints(root_link, body_joints)
+            if name in profile.active_joints
         ),
         locked_joints=locked,
     )

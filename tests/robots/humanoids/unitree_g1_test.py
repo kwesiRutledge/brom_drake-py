@@ -18,6 +18,7 @@ from pydrake.all import MultibodyPlant, Parser
 from brom_drake.file_manipulation.urdf import DrakeReadyURDFConverter
 from brom_drake.robots.humanoids import (
     G1_BASE_LINK,
+    JointProfile,
     G1_BODY_JOINTS,
     G1_DEX1_URDF_PATH,
     G1_PROFILES,
@@ -70,12 +71,22 @@ class UnitreeG1ModelTest(unittest.TestCase):
             self.assertTrue((MODEL_DIR / mesh).is_file(), mesh)
 
     def test_conversion_leaves_the_model_alone1(self):
-        """Converting a profile writes its meshes in the brom directory, not in the bundled model."""
-        before = sorted(p.name for p in (MODEL_DIR / "meshes").iterdir())
+        """Converting a profile and its gripper writes nothing into the bundled model's folder."""
+
+        def snapshot():
+            return {
+                str(path.relative_to(MODEL_DIR)): (
+                    path.stat().st_size,
+                    path.stat().st_mtime_ns,
+                )
+                for path in MODEL_DIR.rglob("*")
+            }
+
+        before = snapshot()
         models = write_profile_urdfs(G1_DEX1_URDF_PATH, G1_RIGHT_ARM)
         load(models.body_urdf)
-        after = sorted(p.name for p in (MODEL_DIR / "meshes").iterdir())
-        self.assertEqual(after, before)
+        load(models.detached_urdfs[g1_gripper_base_link("right")])
+        self.assertEqual(snapshot(), before)
 
     def test_body_joints1(self):
         """G1_BODY_JOINTS lists the 29 body joints in the URDF's order."""
@@ -98,6 +109,18 @@ class UnitreeG1ModelTest(unittest.TestCase):
                 # The pelvis is a free body: 7 positions (quaternion and position)
                 self.assertEqual(plant.num_positions(), n_active + 7)
                 self.assertEqual(set(models.active_joints), set(profile.active_joints))
+                # active_joints is the order of the positions in Drake
+                drake_order = sorted(
+                    (
+                        plant.get_joint(index)
+                        for index in plant.GetJointIndices()
+                        if plant.get_joint(index).num_positions() == 1
+                    ),
+                    key=lambda joint: joint.position_start(),
+                )
+                self.assertEqual(
+                    models.active_joints, tuple(joint.name() for joint in drake_order)
+                )
 
     def test_right_arm_profile1(self):
         """The right-arm profile leaves 7 joints, in shoulder-to-wrist order, and detaches the gripper."""
@@ -113,6 +136,54 @@ class UnitreeG1ModelTest(unittest.TestCase):
         parent, X_WristGripper = models.attachments[gripper_root]
         self.assertEqual(parent, "right_wrist_yaw_link")
         np.testing.assert_allclose(X_WristGripper.translation(), [0.0415, 0.0, 0.0])
+
+    def test_gripper_rewelds_in_place1(self):
+        """The detached right gripper, welded where `attachments` says, is where the full model has it."""
+        nominal = {"left_elbow_joint": 0.5, "waist_yaw_joint": 0.2}
+        profile = JointProfile(
+            name="right_arm_bent",
+            active_joints=G1_RIGHT_ARM.active_joints,
+            nominal_positions=nominal,
+            detached_links=G1_RIGHT_ARM.detached_links,
+        )
+        models = write_profile_urdfs(G1_DEX1_URDF_PATH, profile)
+        root = g1_gripper_base_link("right")
+        parent, X_ParentGripper = models.attachments[root]
+
+        plant = MultibodyPlant(0.0)
+        body = Parser(plant).AddModels(
+            str(DrakeReadyURDFConverter(str(models.body_urdf)).convert_urdf())
+        )[0]
+        gripper = Parser(plant).AddModels(
+            str(
+                DrakeReadyURDFConverter(str(models.detached_urdfs[root])).convert_urdf()
+            )
+        )[0]
+        plant.WeldFrames(plant.world_frame(), plant.GetFrameByName(G1_BASE_LINK, body))
+        plant.WeldFrames(
+            plant.GetFrameByName(parent, body),
+            plant.GetFrameByName(root, gripper),
+            X_ParentGripper,
+        )
+        plant.Finalize()
+        context = plant.CreateDefaultContext()
+        q_arm = np.array([0.3, -0.2, 0.1, 0.8, 0.2, -0.3, 0.4])
+        plant.SetPositions(context, body, q_arm)
+
+        full, _ = load(Path(G1_DEX1_URDF_PATH))
+        full_context = full.CreateDefaultContext()
+        for name, value in {
+            **nominal,
+            **dict(zip(models.active_joints, q_arm)),
+        }.items():
+            full.GetJointByName(name).set_angle(full_context, value)
+
+        for link in ("right_dex1_finger_link_1", "left_wrist_yaw_link"):
+            X_full = full.EvalBodyPoseInWorld(full_context, full.GetBodyByName(link))
+            X_parts = plant.EvalBodyPoseInWorld(context, plant.GetBodyByName(link))
+            np.testing.assert_allclose(
+                X_parts.GetAsMatrix4(), X_full.GetAsMatrix4(), atol=1e-9, err_msg=link
+            )
 
     def test_locked_links_keep_their_poses1(self):
         """With every joint at 0, each link is where the full model puts it."""

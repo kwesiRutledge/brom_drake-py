@@ -8,7 +8,7 @@ the readme in that folder). Every profile here uses that one file:
 - ``G1_RIGHT_ARM``: the right arm's 7 joints; the right gripper is detached so a
   station can drive it as a gripper. For pick and place.
 - ``G1_RIGHT_ARM_WAIST``: the same, plus the 3 waist joints, for a longer reach.
-- ``G1_UPPER_BODY``: both arms and the waist (17 joints), grippers closed, for
+- ``G1_UPPER_BODY``: both arms and the waist (17 joints), grippers held at 0, for
   simple movements such as waving.
 - ``G1_WHOLE_BODY``: all 29 body joints, for whole-body control (the pelvis is
   free unless a station welds it).
