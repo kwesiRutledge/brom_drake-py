@@ -23,6 +23,8 @@ Classes
    :members:
 .. autoclass:: brom_drake.stations.classical.trossen_widowx_ai.TrossenWidowXAIStation
    :members:
+.. autoclass:: brom_drake.stations.classical.uf850.UF850Station
+   :members:
 .. autoclass:: brom_drake.stations.classical.ur10e.UR10eStation
    :members:
 
@@ -31,6 +33,8 @@ Functions
 
 .. autofunction:: brom_drake.stations.classical.arm_choice.make_station
 .. autofunction:: brom_drake.stations.classical.classical_arm_station._file_stamp
+.. autofunction:: brom_drake.stations.classical.classical_arm_station.set_reflected_inertia
+.. autofunction:: brom_drake.stations.classical.uf850.drake_simulates_joint_friction
 
 Variables
 ---------
@@ -41,4 +45,6 @@ Variables
 .. autodata:: brom_drake.stations.classical.kinova_gen3.DEFAULT_GEN3_REFLECTED_INERTIA
 .. autodata:: brom_drake.stations.classical.trossen_widowx_ai.WIDOWX_AI_FINGERTIP_OFFSET
 .. autodata:: brom_drake.stations.classical.trossen_widowx_ai.WIDOWX_AI_URDF_PATH
+.. autodata:: brom_drake.stations.classical.uf850.DEFAULT_UF850_REFLECTED_INERTIA
+.. autodata:: brom_drake.stations.classical.uf850.UF850_URDF_PATH
 

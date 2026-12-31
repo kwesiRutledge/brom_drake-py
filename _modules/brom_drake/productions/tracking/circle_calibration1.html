@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../genindex.html"><link rel="search" title="Search" href="../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.productions.tracking.circle_calibration1 - brom_drake-py 1.3.5 documentation</title>
+        <title>brom_drake.productions.tracking.circle_calibration1 - brom_drake-py 1.3.6 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.3.5 documentation</div></a>
+      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.3.6 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.3.5 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.3.6 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -209,6 +209,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/production_catalog/ChemLab3.html">ChemLab3</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/production_catalog/WarehouseLogistics1.html">WarehouseLogistics1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/production_catalog/CircleCalibration1.html">CircleCalibration1</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../../generated/production_catalog/CornerTracking1.html">CornerTracking1</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../../generated/production_catalog/CornellTech2.html">CornellTech2</a></li>
 </ul>
 </li>
@@ -351,237 +352,255 @@
 <li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/productions/types/pick_and_place/pick_and_place.html">pick_and_place</a><input aria-label="Toggle navigation of pick_and_place" class="toctree-checkbox" id="toctree-checkbox-48" name="toctree-checkbox-48" role="switch" type="checkbox"/><label for="toctree-checkbox-48"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
+<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/productions/types/tracking/tracking.html">tracking</a><input aria-label="Toggle navigation of tracking" class="toctree-checkbox" id="toctree-checkbox-49" name="toctree-checkbox-49" role="switch" type="checkbox"/><label for="toctree-checkbox-49"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
 </ul>
 </li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../../../../generated/robots/robots.html">robots</a><input aria-label="Toggle navigation of robots" class="toctree-checkbox" id="toctree-checkbox-49" name="toctree-checkbox-49" role="switch" type="checkbox"/><label for="toctree-checkbox-49"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l3 has-children"><a class="reference internal" href="../../../../generated/robots/models/models.html">models</a><input aria-label="Toggle navigation of models" class="toctree-checkbox" id="toctree-checkbox-50" name="toctree-checkbox-50" role="switch" type="checkbox"/><label for="toctree-checkbox-50"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/beaker/beaker.html">beaker</a><input aria-label="Toggle navigation of beaker" class="toctree-checkbox" id="toctree-checkbox-51" name="toctree-checkbox-51" role="switch" type="checkbox"/><label for="toctree-checkbox-51"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/bookshelf/bookshelf.html">bookshelf</a><input aria-label="Toggle navigation of bookshelf" class="toctree-checkbox" id="toctree-checkbox-52" name="toctree-checkbox-52" role="switch" type="checkbox"/><label for="toctree-checkbox-52"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../../generated/robots/robots.html">robots</a><input aria-label="Toggle navigation of robots" class="toctree-checkbox" id="toctree-checkbox-50" name="toctree-checkbox-50" role="switch" type="checkbox"/><label for="toctree-checkbox-50"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../../../generated/robots/models/models.html">models</a><input aria-label="Toggle navigation of models" class="toctree-checkbox" id="toctree-checkbox-51" name="toctree-checkbox-51" role="switch" type="checkbox"/><label for="toctree-checkbox-51"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/beaker/beaker.html">beaker</a><input aria-label="Toggle navigation of beaker" class="toctree-checkbox" id="toctree-checkbox-52" name="toctree-checkbox-52" role="switch" type="checkbox"/><label for="toctree-checkbox-52"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/centrifuge/centrifuge.html">centrifuge</a><input aria-label="Toggle navigation of centrifuge" class="toctree-checkbox" id="toctree-checkbox-53" name="toctree-checkbox-53" role="switch" type="checkbox"/><label for="toctree-checkbox-53"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l5 has-children"><a class="reference internal" href="../../../../generated/robots/models/centrifuge/meshes/meshes.html">meshes</a><input aria-label="Toggle navigation of meshes" class="toctree-checkbox" id="toctree-checkbox-54" name="toctree-checkbox-54" role="switch" type="checkbox"/><label for="toctree-checkbox-54"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/bookshelf/bookshelf.html">bookshelf</a><input aria-label="Toggle navigation of bookshelf" class="toctree-checkbox" id="toctree-checkbox-53" name="toctree-checkbox-53" role="switch" type="checkbox"/><label for="toctree-checkbox-53"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
+<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/centrifuge/centrifuge.html">centrifuge</a><input aria-label="Toggle navigation of centrifuge" class="toctree-checkbox" id="toctree-checkbox-54" name="toctree-checkbox-54" role="switch" type="checkbox"/><label for="toctree-checkbox-54"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l5 has-children"><a class="reference internal" href="../../../../generated/robots/models/centrifuge/meshes/meshes.html">meshes</a><input aria-label="Toggle navigation of meshes" class="toctree-checkbox" id="toctree-checkbox-55" name="toctree-checkbox-55" role="switch" type="checkbox"/><label for="toctree-checkbox-55"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/cornell_tech/cornell_tech.html">cornell_tech</a><input aria-label="Toggle navigation of cornell_tech" class="toctree-checkbox" id="toctree-checkbox-55" name="toctree-checkbox-55" role="switch" type="checkbox"/><label for="toctree-checkbox-55"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/cupboard/cupboard.html">cupboard</a><input aria-label="Toggle navigation of cupboard" class="toctree-checkbox" id="toctree-checkbox-56" name="toctree-checkbox-56" role="switch" type="checkbox"/><label for="toctree-checkbox-56"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/cornell_tech/cornell_tech.html">cornell_tech</a><input aria-label="Toggle navigation of cornell_tech" class="toctree-checkbox" id="toctree-checkbox-56" name="toctree-checkbox-56" role="switch" type="checkbox"/><label for="toctree-checkbox-56"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/erlenmeyer_flask/erlenmeyer_flask.html">erlenmeyer_flask</a><input aria-label="Toggle navigation of erlenmeyer_flask" class="toctree-checkbox" id="toctree-checkbox-57" name="toctree-checkbox-57" role="switch" type="checkbox"/><label for="toctree-checkbox-57"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/cupboard/cupboard.html">cupboard</a><input aria-label="Toggle navigation of cupboard" class="toctree-checkbox" id="toctree-checkbox-57" name="toctree-checkbox-57" role="switch" type="checkbox"/><label for="toctree-checkbox-57"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/kinova/kinova.html">kinova</a><input aria-label="Toggle navigation of kinova" class="toctree-checkbox" id="toctree-checkbox-58" name="toctree-checkbox-58" role="switch" type="checkbox"/><label for="toctree-checkbox-58"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l5 has-children"><a class="reference internal" href="../../../../generated/robots/models/kinova/gen3_6dof/gen3_6dof.html">gen3_6dof</a><input aria-label="Toggle navigation of gen3_6dof" class="toctree-checkbox" id="toctree-checkbox-59" name="toctree-checkbox-59" role="switch" type="checkbox"/><label for="toctree-checkbox-59"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/kinova/gen3_6dof/meshes/meshes.html">meshes</a><input aria-label="Toggle navigation of meshes" class="toctree-checkbox" id="toctree-checkbox-60" name="toctree-checkbox-60" role="switch" type="checkbox"/><label for="toctree-checkbox-60"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/erlenmeyer_flask/erlenmeyer_flask.html">erlenmeyer_flask</a><input aria-label="Toggle navigation of erlenmeyer_flask" class="toctree-checkbox" id="toctree-checkbox-58" name="toctree-checkbox-58" role="switch" type="checkbox"/><label for="toctree-checkbox-58"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
+<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/kinova/kinova.html">kinova</a><input aria-label="Toggle navigation of kinova" class="toctree-checkbox" id="toctree-checkbox-59" name="toctree-checkbox-59" role="switch" type="checkbox"/><label for="toctree-checkbox-59"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l5 has-children"><a class="reference internal" href="../../../../generated/robots/models/kinova/gen3_6dof/gen3_6dof.html">gen3_6dof</a><input aria-label="Toggle navigation of gen3_6dof" class="toctree-checkbox" id="toctree-checkbox-60" name="toctree-checkbox-60" role="switch" type="checkbox"/><label for="toctree-checkbox-60"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/kinova/gen3_6dof/meshes/meshes.html">meshes</a><input aria-label="Toggle navigation of meshes" class="toctree-checkbox" id="toctree-checkbox-61" name="toctree-checkbox-61" role="switch" type="checkbox"/><label for="toctree-checkbox-61"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l5 has-children"><a class="reference internal" href="../../../../generated/robots/models/kinova/gen3_7dof/gen3_7dof.html">gen3_7dof</a><input aria-label="Toggle navigation of gen3_7dof" class="toctree-checkbox" id="toctree-checkbox-61" name="toctree-checkbox-61" role="switch" type="checkbox"/><label for="toctree-checkbox-61"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/kinova/gen3_7dof/meshes/meshes.html">meshes</a><input aria-label="Toggle navigation of meshes" class="toctree-checkbox" id="toctree-checkbox-62" name="toctree-checkbox-62" role="switch" type="checkbox"/><label for="toctree-checkbox-62"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
+<li class="toctree-l5 has-children"><a class="reference internal" href="../../../../generated/robots/models/kinova/gen3_7dof/gen3_7dof.html">gen3_7dof</a><input aria-label="Toggle navigation of gen3_7dof" class="toctree-checkbox" id="toctree-checkbox-62" name="toctree-checkbox-62" role="switch" type="checkbox"/><label for="toctree-checkbox-62"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/kinova/gen3_7dof/meshes/meshes.html">meshes</a><input aria-label="Toggle navigation of meshes" class="toctree-checkbox" id="toctree-checkbox-63" name="toctree-checkbox-63" role="switch" type="checkbox"/><label for="toctree-checkbox-63"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
 </ul>
 </li>
-<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/michigan_block_m/michigan_block_m.html">michigan_block_m</a><input aria-label="Toggle navigation of michigan_block_m" class="toctree-checkbox" id="toctree-checkbox-63" name="toctree-checkbox-63" role="switch" type="checkbox"/><label for="toctree-checkbox-63"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/robotiq/robotiq.html">robotiq</a><input aria-label="Toggle navigation of robotiq" class="toctree-checkbox" id="toctree-checkbox-64" name="toctree-checkbox-64" role="switch" type="checkbox"/><label for="toctree-checkbox-64"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l5 has-children"><a class="reference internal" href="../../../../generated/robots/models/robotiq/2f_85_gripper/2f_85_gripper.html">2f_85_gripper</a><input aria-label="Toggle navigation of 2f_85_gripper" class="toctree-checkbox" id="toctree-checkbox-65" name="toctree-checkbox-65" role="switch" type="checkbox"/><label for="toctree-checkbox-65"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/robotiq/2f_85_gripper/meshes/meshes.html">meshes</a><input aria-label="Toggle navigation of meshes" class="toctree-checkbox" id="toctree-checkbox-66" name="toctree-checkbox-66" role="switch" type="checkbox"/><label for="toctree-checkbox-66"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/robotiq/2f_85_gripper/meshes/collision/collision.html">collision</a><input aria-label="Toggle navigation of collision" class="toctree-checkbox" id="toctree-checkbox-67" name="toctree-checkbox-67" role="switch" type="checkbox"/><label for="toctree-checkbox-67"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/michigan_block_m/michigan_block_m.html">michigan_block_m</a><input aria-label="Toggle navigation of michigan_block_m" class="toctree-checkbox" id="toctree-checkbox-64" name="toctree-checkbox-64" role="switch" type="checkbox"/><label for="toctree-checkbox-64"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/robotiq/2f_85_gripper/meshes/visual/visual.html">visual</a><input aria-label="Toggle navigation of visual" class="toctree-checkbox" id="toctree-checkbox-68" name="toctree-checkbox-68" role="switch" type="checkbox"/><label for="toctree-checkbox-68"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/robotiq/robotiq.html">robotiq</a><input aria-label="Toggle navigation of robotiq" class="toctree-checkbox" id="toctree-checkbox-65" name="toctree-checkbox-65" role="switch" type="checkbox"/><label for="toctree-checkbox-65"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l5 has-children"><a class="reference internal" href="../../../../generated/robots/models/robotiq/2f_85_gripper/2f_85_gripper.html">2f_85_gripper</a><input aria-label="Toggle navigation of 2f_85_gripper" class="toctree-checkbox" id="toctree-checkbox-66" name="toctree-checkbox-66" role="switch" type="checkbox"/><label for="toctree-checkbox-66"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/robotiq/2f_85_gripper/meshes/meshes.html">meshes</a><input aria-label="Toggle navigation of meshes" class="toctree-checkbox" id="toctree-checkbox-67" name="toctree-checkbox-67" role="switch" type="checkbox"/><label for="toctree-checkbox-67"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/robotiq/2f_85_gripper/meshes/collision/collision.html">collision</a><input aria-label="Toggle navigation of collision" class="toctree-checkbox" id="toctree-checkbox-68" name="toctree-checkbox-68" role="switch" type="checkbox"/><label for="toctree-checkbox-68"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
+<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/robotiq/2f_85_gripper/meshes/visual/visual.html">visual</a><input aria-label="Toggle navigation of visual" class="toctree-checkbox" id="toctree-checkbox-69" name="toctree-checkbox-69" role="switch" type="checkbox"/><label for="toctree-checkbox-69"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/robotiq/2f_85_gripper/urdf/urdf.html">urdf</a><input aria-label="Toggle navigation of urdf" class="toctree-checkbox" id="toctree-checkbox-69" name="toctree-checkbox-69" role="switch" type="checkbox"/><label for="toctree-checkbox-69"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
+<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/robotiq/2f_85_gripper/urdf/urdf.html">urdf</a><input aria-label="Toggle navigation of urdf" class="toctree-checkbox" id="toctree-checkbox-70" name="toctree-checkbox-70" role="switch" type="checkbox"/><label for="toctree-checkbox-70"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l5 has-children"><a class="reference internal" href="../../../../generated/robots/models/robotiq/2f_85_gripper-no-mimic/2f_85_gripper-no-mimic.html">2f_85_gripper-no-mimic</a><input aria-label="Toggle navigation of 2f_85_gripper-no-mimic" class="toctree-checkbox" id="toctree-checkbox-70" name="toctree-checkbox-70" role="switch" type="checkbox"/><label for="toctree-checkbox-70"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/robotiq/2f_85_gripper-no-mimic/meshes/meshes.html">meshes</a><input aria-label="Toggle navigation of meshes" class="toctree-checkbox" id="toctree-checkbox-71" name="toctree-checkbox-71" role="switch" type="checkbox"/><label for="toctree-checkbox-71"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/robotiq/2f_85_gripper-no-mimic/meshes/collision/collision.html">collision</a><input aria-label="Toggle navigation of collision" class="toctree-checkbox" id="toctree-checkbox-72" name="toctree-checkbox-72" role="switch" type="checkbox"/><label for="toctree-checkbox-72"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/robotiq/2f_85_gripper-no-mimic/meshes/visual/visual.html">visual</a><input aria-label="Toggle navigation of visual" class="toctree-checkbox" id="toctree-checkbox-73" name="toctree-checkbox-73" role="switch" type="checkbox"/><label for="toctree-checkbox-73"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l5 has-children"><a class="reference internal" href="../../../../generated/robots/models/robotiq/2f_85_gripper-no-mimic/2f_85_gripper-no-mimic.html">2f_85_gripper-no-mimic</a><input aria-label="Toggle navigation of 2f_85_gripper-no-mimic" class="toctree-checkbox" id="toctree-checkbox-71" name="toctree-checkbox-71" role="switch" type="checkbox"/><label for="toctree-checkbox-71"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/robotiq/2f_85_gripper-no-mimic/meshes/meshes.html">meshes</a><input aria-label="Toggle navigation of meshes" class="toctree-checkbox" id="toctree-checkbox-72" name="toctree-checkbox-72" role="switch" type="checkbox"/><label for="toctree-checkbox-72"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/robotiq/2f_85_gripper-no-mimic/meshes/collision/collision.html">collision</a><input aria-label="Toggle navigation of collision" class="toctree-checkbox" id="toctree-checkbox-73" name="toctree-checkbox-73" role="switch" type="checkbox"/><label for="toctree-checkbox-73"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
+<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/robotiq/2f_85_gripper-no-mimic/meshes/visual/visual.html">visual</a><input aria-label="Toggle navigation of visual" class="toctree-checkbox" id="toctree-checkbox-74" name="toctree-checkbox-74" role="switch" type="checkbox"/><label for="toctree-checkbox-74"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/robotiq/2f_85_gripper-no-mimic/urdf/urdf.html">urdf</a><input aria-label="Toggle navigation of urdf" class="toctree-checkbox" id="toctree-checkbox-74" name="toctree-checkbox-74" role="switch" type="checkbox"/><label for="toctree-checkbox-74"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
+<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/robotiq/2f_85_gripper-no-mimic/urdf/urdf.html">urdf</a><input aria-label="Toggle navigation of urdf" class="toctree-checkbox" id="toctree-checkbox-75" name="toctree-checkbox-75" role="switch" type="checkbox"/><label for="toctree-checkbox-75"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
 </ul>
 </li>
-<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/test_tube_holder/test_tube_holder.html">test_tube_holder</a><input aria-label="Toggle navigation of test_tube_holder" class="toctree-checkbox" id="toctree-checkbox-75" name="toctree-checkbox-75" role="switch" type="checkbox"/><label for="toctree-checkbox-75"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/trossen/trossen.html">trossen</a><input aria-label="Toggle navigation of trossen" class="toctree-checkbox" id="toctree-checkbox-76" name="toctree-checkbox-76" role="switch" type="checkbox"/><label for="toctree-checkbox-76"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l5 has-children"><a class="reference internal" href="../../../../generated/robots/models/trossen/widowx_ai/widowx_ai.html">widowx_ai</a><input aria-label="Toggle navigation of widowx_ai" class="toctree-checkbox" id="toctree-checkbox-77" name="toctree-checkbox-77" role="switch" type="checkbox"/><label for="toctree-checkbox-77"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/trossen/widowx_ai/meshes/meshes.html">meshes</a><input aria-label="Toggle navigation of meshes" class="toctree-checkbox" id="toctree-checkbox-78" name="toctree-checkbox-78" role="switch" type="checkbox"/><label for="toctree-checkbox-78"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/test_tube_holder/test_tube_holder.html">test_tube_holder</a><input aria-label="Toggle navigation of test_tube_holder" class="toctree-checkbox" id="toctree-checkbox-76" name="toctree-checkbox-76" role="switch" type="checkbox"/><label for="toctree-checkbox-76"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
+<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/trossen/trossen.html">trossen</a><input aria-label="Toggle navigation of trossen" class="toctree-checkbox" id="toctree-checkbox-77" name="toctree-checkbox-77" role="switch" type="checkbox"/><label for="toctree-checkbox-77"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l5 has-children"><a class="reference internal" href="../../../../generated/robots/models/trossen/widowx_ai/widowx_ai.html">widowx_ai</a><input aria-label="Toggle navigation of widowx_ai" class="toctree-checkbox" id="toctree-checkbox-78" name="toctree-checkbox-78" role="switch" type="checkbox"/><label for="toctree-checkbox-78"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/trossen/widowx_ai/meshes/meshes.html">meshes</a><input aria-label="Toggle navigation of meshes" class="toctree-checkbox" id="toctree-checkbox-79" name="toctree-checkbox-79" role="switch" type="checkbox"/><label for="toctree-checkbox-79"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
 </ul>
 </li>
-<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/ur.html">ur</a><input aria-label="Toggle navigation of ur" class="toctree-checkbox" id="toctree-checkbox-79" name="toctree-checkbox-79" role="switch" type="checkbox"/><label for="toctree-checkbox-79"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l5 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/meshes.html">meshes</a><input aria-label="Toggle navigation of meshes" class="toctree-checkbox" id="toctree-checkbox-80" name="toctree-checkbox-80" role="switch" type="checkbox"/><label for="toctree-checkbox-80"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur10/ur10.html">ur10</a><input aria-label="Toggle navigation of ur10" class="toctree-checkbox" id="toctree-checkbox-81" name="toctree-checkbox-81" role="switch" type="checkbox"/><label for="toctree-checkbox-81"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur10/collision/collision.html">collision</a><input aria-label="Toggle navigation of collision" class="toctree-checkbox" id="toctree-checkbox-82" name="toctree-checkbox-82" role="switch" type="checkbox"/><label for="toctree-checkbox-82"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur10/visual/visual.html">visual</a><input aria-label="Toggle navigation of visual" class="toctree-checkbox" id="toctree-checkbox-83" name="toctree-checkbox-83" role="switch" type="checkbox"/><label for="toctree-checkbox-83"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/ufactory/ufactory.html">ufactory</a><input aria-label="Toggle navigation of ufactory" class="toctree-checkbox" id="toctree-checkbox-80" name="toctree-checkbox-80" role="switch" type="checkbox"/><label for="toctree-checkbox-80"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l5 has-children"><a class="reference internal" href="../../../../generated/robots/models/ufactory/uf850/uf850.html">uf850</a><input aria-label="Toggle navigation of uf850" class="toctree-checkbox" id="toctree-checkbox-81" name="toctree-checkbox-81" role="switch" type="checkbox"/><label for="toctree-checkbox-81"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/ufactory/uf850/meshes/meshes.html">meshes</a><input aria-label="Toggle navigation of meshes" class="toctree-checkbox" id="toctree-checkbox-82" name="toctree-checkbox-82" role="switch" type="checkbox"/><label for="toctree-checkbox-82"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ufactory/uf850/meshes/collision/collision.html">collision</a><input aria-label="Toggle navigation of collision" class="toctree-checkbox" id="toctree-checkbox-83" name="toctree-checkbox-83" role="switch" type="checkbox"/><label for="toctree-checkbox-83"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
+<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ufactory/uf850/meshes/visual/visual.html">visual</a><input aria-label="Toggle navigation of visual" class="toctree-checkbox" id="toctree-checkbox-84" name="toctree-checkbox-84" role="switch" type="checkbox"/><label for="toctree-checkbox-84"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur10e/ur10e.html">ur10e</a><input aria-label="Toggle navigation of ur10e" class="toctree-checkbox" id="toctree-checkbox-84" name="toctree-checkbox-84" role="switch" type="checkbox"/><label for="toctree-checkbox-84"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur10e/collision/collision.html">collision</a><input aria-label="Toggle navigation of collision" class="toctree-checkbox" id="toctree-checkbox-85" name="toctree-checkbox-85" role="switch" type="checkbox"/><label for="toctree-checkbox-85"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur10e/visual/visual.html">visual</a><input aria-label="Toggle navigation of visual" class="toctree-checkbox" id="toctree-checkbox-86" name="toctree-checkbox-86" role="switch" type="checkbox"/><label for="toctree-checkbox-86"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
 </ul>
 </li>
-<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur16e/ur16e.html">ur16e</a><input aria-label="Toggle navigation of ur16e" class="toctree-checkbox" id="toctree-checkbox-87" name="toctree-checkbox-87" role="switch" type="checkbox"/><label for="toctree-checkbox-87"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur16e/collision/collision.html">collision</a><input aria-label="Toggle navigation of collision" class="toctree-checkbox" id="toctree-checkbox-88" name="toctree-checkbox-88" role="switch" type="checkbox"/><label for="toctree-checkbox-88"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/ur.html">ur</a><input aria-label="Toggle navigation of ur" class="toctree-checkbox" id="toctree-checkbox-85" name="toctree-checkbox-85" role="switch" type="checkbox"/><label for="toctree-checkbox-85"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l5 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/meshes.html">meshes</a><input aria-label="Toggle navigation of meshes" class="toctree-checkbox" id="toctree-checkbox-86" name="toctree-checkbox-86" role="switch" type="checkbox"/><label for="toctree-checkbox-86"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur10/ur10.html">ur10</a><input aria-label="Toggle navigation of ur10" class="toctree-checkbox" id="toctree-checkbox-87" name="toctree-checkbox-87" role="switch" type="checkbox"/><label for="toctree-checkbox-87"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur10/collision/collision.html">collision</a><input aria-label="Toggle navigation of collision" class="toctree-checkbox" id="toctree-checkbox-88" name="toctree-checkbox-88" role="switch" type="checkbox"/><label for="toctree-checkbox-88"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur16e/visual/visual.html">visual</a><input aria-label="Toggle navigation of visual" class="toctree-checkbox" id="toctree-checkbox-89" name="toctree-checkbox-89" role="switch" type="checkbox"/><label for="toctree-checkbox-89"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur10/visual/visual.html">visual</a><input aria-label="Toggle navigation of visual" class="toctree-checkbox" id="toctree-checkbox-89" name="toctree-checkbox-89" role="switch" type="checkbox"/><label for="toctree-checkbox-89"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
 </ul>
 </li>
-<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur20/ur20.html">ur20</a><input aria-label="Toggle navigation of ur20" class="toctree-checkbox" id="toctree-checkbox-90" name="toctree-checkbox-90" role="switch" type="checkbox"/><label for="toctree-checkbox-90"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur20/collision/collision.html">collision</a><input aria-label="Toggle navigation of collision" class="toctree-checkbox" id="toctree-checkbox-91" name="toctree-checkbox-91" role="switch" type="checkbox"/><label for="toctree-checkbox-91"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur10e/ur10e.html">ur10e</a><input aria-label="Toggle navigation of ur10e" class="toctree-checkbox" id="toctree-checkbox-90" name="toctree-checkbox-90" role="switch" type="checkbox"/><label for="toctree-checkbox-90"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur10e/collision/collision.html">collision</a><input aria-label="Toggle navigation of collision" class="toctree-checkbox" id="toctree-checkbox-91" name="toctree-checkbox-91" role="switch" type="checkbox"/><label for="toctree-checkbox-91"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur20/visual/visual.html">visual</a><input aria-label="Toggle navigation of visual" class="toctree-checkbox" id="toctree-checkbox-92" name="toctree-checkbox-92" role="switch" type="checkbox"/><label for="toctree-checkbox-92"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur10e/visual/visual.html">visual</a><input aria-label="Toggle navigation of visual" class="toctree-checkbox" id="toctree-checkbox-92" name="toctree-checkbox-92" role="switch" type="checkbox"/><label for="toctree-checkbox-92"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
 </ul>
 </li>
-<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur3/ur3.html">ur3</a><input aria-label="Toggle navigation of ur3" class="toctree-checkbox" id="toctree-checkbox-93" name="toctree-checkbox-93" role="switch" type="checkbox"/><label for="toctree-checkbox-93"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur3/collision/collision.html">collision</a><input aria-label="Toggle navigation of collision" class="toctree-checkbox" id="toctree-checkbox-94" name="toctree-checkbox-94" role="switch" type="checkbox"/><label for="toctree-checkbox-94"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur16e/ur16e.html">ur16e</a><input aria-label="Toggle navigation of ur16e" class="toctree-checkbox" id="toctree-checkbox-93" name="toctree-checkbox-93" role="switch" type="checkbox"/><label for="toctree-checkbox-93"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur16e/collision/collision.html">collision</a><input aria-label="Toggle navigation of collision" class="toctree-checkbox" id="toctree-checkbox-94" name="toctree-checkbox-94" role="switch" type="checkbox"/><label for="toctree-checkbox-94"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur3/visual/visual.html">visual</a><input aria-label="Toggle navigation of visual" class="toctree-checkbox" id="toctree-checkbox-95" name="toctree-checkbox-95" role="switch" type="checkbox"/><label for="toctree-checkbox-95"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur16e/visual/visual.html">visual</a><input aria-label="Toggle navigation of visual" class="toctree-checkbox" id="toctree-checkbox-95" name="toctree-checkbox-95" role="switch" type="checkbox"/><label for="toctree-checkbox-95"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
 </ul>
 </li>
-<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur30/ur30.html">ur30</a><input aria-label="Toggle navigation of ur30" class="toctree-checkbox" id="toctree-checkbox-96" name="toctree-checkbox-96" role="switch" type="checkbox"/><label for="toctree-checkbox-96"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur30/collision/collision.html">collision</a><input aria-label="Toggle navigation of collision" class="toctree-checkbox" id="toctree-checkbox-97" name="toctree-checkbox-97" role="switch" type="checkbox"/><label for="toctree-checkbox-97"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur20/ur20.html">ur20</a><input aria-label="Toggle navigation of ur20" class="toctree-checkbox" id="toctree-checkbox-96" name="toctree-checkbox-96" role="switch" type="checkbox"/><label for="toctree-checkbox-96"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur20/collision/collision.html">collision</a><input aria-label="Toggle navigation of collision" class="toctree-checkbox" id="toctree-checkbox-97" name="toctree-checkbox-97" role="switch" type="checkbox"/><label for="toctree-checkbox-97"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur30/visual/visual.html">visual</a><input aria-label="Toggle navigation of visual" class="toctree-checkbox" id="toctree-checkbox-98" name="toctree-checkbox-98" role="switch" type="checkbox"/><label for="toctree-checkbox-98"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur20/visual/visual.html">visual</a><input aria-label="Toggle navigation of visual" class="toctree-checkbox" id="toctree-checkbox-98" name="toctree-checkbox-98" role="switch" type="checkbox"/><label for="toctree-checkbox-98"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
 </ul>
 </li>
-<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur3e/ur3e.html">ur3e</a><input aria-label="Toggle navigation of ur3e" class="toctree-checkbox" id="toctree-checkbox-99" name="toctree-checkbox-99" role="switch" type="checkbox"/><label for="toctree-checkbox-99"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur3e/collision/collision.html">collision</a><input aria-label="Toggle navigation of collision" class="toctree-checkbox" id="toctree-checkbox-100" name="toctree-checkbox-100" role="switch" type="checkbox"/><label for="toctree-checkbox-100"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur3/ur3.html">ur3</a><input aria-label="Toggle navigation of ur3" class="toctree-checkbox" id="toctree-checkbox-99" name="toctree-checkbox-99" role="switch" type="checkbox"/><label for="toctree-checkbox-99"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur3/collision/collision.html">collision</a><input aria-label="Toggle navigation of collision" class="toctree-checkbox" id="toctree-checkbox-100" name="toctree-checkbox-100" role="switch" type="checkbox"/><label for="toctree-checkbox-100"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur3e/visual/visual.html">visual</a><input aria-label="Toggle navigation of visual" class="toctree-checkbox" id="toctree-checkbox-101" name="toctree-checkbox-101" role="switch" type="checkbox"/><label for="toctree-checkbox-101"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur3/visual/visual.html">visual</a><input aria-label="Toggle navigation of visual" class="toctree-checkbox" id="toctree-checkbox-101" name="toctree-checkbox-101" role="switch" type="checkbox"/><label for="toctree-checkbox-101"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
 </ul>
 </li>
-<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur5/ur5.html">ur5</a><input aria-label="Toggle navigation of ur5" class="toctree-checkbox" id="toctree-checkbox-102" name="toctree-checkbox-102" role="switch" type="checkbox"/><label for="toctree-checkbox-102"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur5/collision/collision.html">collision</a><input aria-label="Toggle navigation of collision" class="toctree-checkbox" id="toctree-checkbox-103" name="toctree-checkbox-103" role="switch" type="checkbox"/><label for="toctree-checkbox-103"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur30/ur30.html">ur30</a><input aria-label="Toggle navigation of ur30" class="toctree-checkbox" id="toctree-checkbox-102" name="toctree-checkbox-102" role="switch" type="checkbox"/><label for="toctree-checkbox-102"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur30/collision/collision.html">collision</a><input aria-label="Toggle navigation of collision" class="toctree-checkbox" id="toctree-checkbox-103" name="toctree-checkbox-103" role="switch" type="checkbox"/><label for="toctree-checkbox-103"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur5/visual/visual.html">visual</a><input aria-label="Toggle navigation of visual" class="toctree-checkbox" id="toctree-checkbox-104" name="toctree-checkbox-104" role="switch" type="checkbox"/><label for="toctree-checkbox-104"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur30/visual/visual.html">visual</a><input aria-label="Toggle navigation of visual" class="toctree-checkbox" id="toctree-checkbox-104" name="toctree-checkbox-104" role="switch" type="checkbox"/><label for="toctree-checkbox-104"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
 </ul>
 </li>
-<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur5e/ur5e.html">ur5e</a><input aria-label="Toggle navigation of ur5e" class="toctree-checkbox" id="toctree-checkbox-105" name="toctree-checkbox-105" role="switch" type="checkbox"/><label for="toctree-checkbox-105"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur5e/collision/collision.html">collision</a><input aria-label="Toggle navigation of collision" class="toctree-checkbox" id="toctree-checkbox-106" name="toctree-checkbox-106" role="switch" type="checkbox"/><label for="toctree-checkbox-106"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur3e/ur3e.html">ur3e</a><input aria-label="Toggle navigation of ur3e" class="toctree-checkbox" id="toctree-checkbox-105" name="toctree-checkbox-105" role="switch" type="checkbox"/><label for="toctree-checkbox-105"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur3e/collision/collision.html">collision</a><input aria-label="Toggle navigation of collision" class="toctree-checkbox" id="toctree-checkbox-106" name="toctree-checkbox-106" role="switch" type="checkbox"/><label for="toctree-checkbox-106"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur5e/visual/visual.html">visual</a><input aria-label="Toggle navigation of visual" class="toctree-checkbox" id="toctree-checkbox-107" name="toctree-checkbox-107" role="switch" type="checkbox"/><label for="toctree-checkbox-107"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur3e/visual/visual.html">visual</a><input aria-label="Toggle navigation of visual" class="toctree-checkbox" id="toctree-checkbox-107" name="toctree-checkbox-107" role="switch" type="checkbox"/><label for="toctree-checkbox-107"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
 </ul>
 </li>
+<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur5/ur5.html">ur5</a><input aria-label="Toggle navigation of ur5" class="toctree-checkbox" id="toctree-checkbox-108" name="toctree-checkbox-108" role="switch" type="checkbox"/><label for="toctree-checkbox-108"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur5/collision/collision.html">collision</a><input aria-label="Toggle navigation of collision" class="toctree-checkbox" id="toctree-checkbox-109" name="toctree-checkbox-109" role="switch" type="checkbox"/><label for="toctree-checkbox-109"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
+<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur5/visual/visual.html">visual</a><input aria-label="Toggle navigation of visual" class="toctree-checkbox" id="toctree-checkbox-110" name="toctree-checkbox-110" role="switch" type="checkbox"/><label for="toctree-checkbox-110"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/wrenches/wrenches.html">wrenches</a><input aria-label="Toggle navigation of wrenches" class="toctree-checkbox" id="toctree-checkbox-108" name="toctree-checkbox-108" role="switch" type="checkbox"/><label for="toctree-checkbox-108"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l5 has-children"><a class="reference internal" href="../../../../generated/robots/models/wrenches/wrench1/wrench1.html">wrench1</a><input aria-label="Toggle navigation of wrench1" class="toctree-checkbox" id="toctree-checkbox-109" name="toctree-checkbox-109" role="switch" type="checkbox"/><label for="toctree-checkbox-109"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
+<li class="toctree-l6 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur5e/ur5e.html">ur5e</a><input aria-label="Toggle navigation of ur5e" class="toctree-checkbox" id="toctree-checkbox-111" name="toctree-checkbox-111" role="switch" type="checkbox"/><label for="toctree-checkbox-111"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur5e/collision/collision.html">collision</a><input aria-label="Toggle navigation of collision" class="toctree-checkbox" id="toctree-checkbox-112" name="toctree-checkbox-112" role="switch" type="checkbox"/><label for="toctree-checkbox-112"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
+<li class="toctree-l7 has-children"><a class="reference internal" href="../../../../generated/robots/models/ur/meshes/ur5e/visual/visual.html">visual</a><input aria-label="Toggle navigation of visual" class="toctree-checkbox" id="toctree-checkbox-113" name="toctree-checkbox-113" role="switch" type="checkbox"/><label for="toctree-checkbox-113"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
 </ul>
 </li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../../../../generated/stations/stations.html">stations</a><input aria-label="Toggle navigation of stations" class="toctree-checkbox" id="toctree-checkbox-110" name="toctree-checkbox-110" role="switch" type="checkbox"/><label for="toctree-checkbox-110"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l3 has-children"><a class="reference internal" href="../../../../generated/stations/classical/classical.html">classical</a><input aria-label="Toggle navigation of classical" class="toctree-checkbox" id="toctree-checkbox-111" name="toctree-checkbox-111" role="switch" type="checkbox"/><label for="toctree-checkbox-111"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l3 has-children"><a class="reference internal" href="../../../../generated/stations/kinematic/kinematic.html">kinematic</a><input aria-label="Toggle navigation of kinematic" class="toctree-checkbox" id="toctree-checkbox-112" name="toctree-checkbox-112" role="switch" type="checkbox"/><label for="toctree-checkbox-112"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
+<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/robots/models/wrenches/wrenches.html">wrenches</a><input aria-label="Toggle navigation of wrenches" class="toctree-checkbox" id="toctree-checkbox-114" name="toctree-checkbox-114" role="switch" type="checkbox"/><label for="toctree-checkbox-114"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l5 has-children"><a class="reference internal" href="../../../../generated/robots/models/wrenches/wrench1/wrench1.html">wrench1</a><input aria-label="Toggle navigation of wrench1" class="toctree-checkbox" id="toctree-checkbox-115" name="toctree-checkbox-115" role="switch" type="checkbox"/><label for="toctree-checkbox-115"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../../../../generated/systems/systems.html">systems</a><input aria-label="Toggle navigation of systems" class="toctree-checkbox" id="toctree-checkbox-113" name="toctree-checkbox-113" role="switch" type="checkbox"/><label for="toctree-checkbox-113"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l3 has-children"><a class="reference internal" href="../../../../generated/systems/conversion/conversion.html">conversion</a><input aria-label="Toggle navigation of conversion" class="toctree-checkbox" id="toctree-checkbox-114" name="toctree-checkbox-114" role="switch" type="checkbox"/><label for="toctree-checkbox-114"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/systems/conversion/rigid_transform_to_vector_system/rigid_transform_to_vector_system.html">rigid_transform_to_vector_system</a><input aria-label="Toggle navigation of rigid_transform_to_vector_system" class="toctree-checkbox" id="toctree-checkbox-115" name="toctree-checkbox-115" role="switch" type="checkbox"/><label for="toctree-checkbox-115"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
 </ul>
 </li>
-<li class="toctree-l3 has-children"><a class="reference internal" href="../../../../generated/systems/network_fsm/network_fsm.html">network_fsm</a><input aria-label="Toggle navigation of network_fsm" class="toctree-checkbox" id="toctree-checkbox-116" name="toctree-checkbox-116" role="switch" type="checkbox"/><label for="toctree-checkbox-116"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l3 has-children"><a class="reference internal" href="../../../../generated/systems/switches/switches.html">switches</a><input aria-label="Toggle navigation of switches" class="toctree-checkbox" id="toctree-checkbox-117" name="toctree-checkbox-117" role="switch" type="checkbox"/><label for="toctree-checkbox-117"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../../generated/stations/stations.html">stations</a><input aria-label="Toggle navigation of stations" class="toctree-checkbox" id="toctree-checkbox-116" name="toctree-checkbox-116" role="switch" type="checkbox"/><label for="toctree-checkbox-116"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../../../generated/stations/classical/classical.html">classical</a><input aria-label="Toggle navigation of classical" class="toctree-checkbox" id="toctree-checkbox-117" name="toctree-checkbox-117" role="switch" type="checkbox"/><label for="toctree-checkbox-117"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l3 has-children"><a class="reference internal" href="../../../../generated/systems/video/video.html">video</a><input aria-label="Toggle navigation of video" class="toctree-checkbox" id="toctree-checkbox-118" name="toctree-checkbox-118" role="switch" type="checkbox"/><label for="toctree-checkbox-118"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../../../generated/stations/kinematic/kinematic.html">kinematic</a><input aria-label="Toggle navigation of kinematic" class="toctree-checkbox" id="toctree-checkbox-118" name="toctree-checkbox-118" role="switch" type="checkbox"/><label for="toctree-checkbox-118"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
 </ul>
 </li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../../../../generated/utils/utils.html">utils</a><input aria-label="Toggle navigation of utils" class="toctree-checkbox" id="toctree-checkbox-119" name="toctree-checkbox-119" role="switch" type="checkbox"/><label for="toctree-checkbox-119"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l3 has-children"><a class="reference internal" href="../../../../generated/utils/initial_condition_manager/initial_condition_manager.html">initial_condition_manager</a><input aria-label="Toggle navigation of initial_condition_manager" class="toctree-checkbox" id="toctree-checkbox-120" name="toctree-checkbox-120" role="switch" type="checkbox"/><label for="toctree-checkbox-120"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../../generated/systems/systems.html">systems</a><input aria-label="Toggle navigation of systems" class="toctree-checkbox" id="toctree-checkbox-119" name="toctree-checkbox-119" role="switch" type="checkbox"/><label for="toctree-checkbox-119"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../../../generated/systems/conversion/conversion.html">conversion</a><input aria-label="Toggle navigation of conversion" class="toctree-checkbox" id="toctree-checkbox-120" name="toctree-checkbox-120" role="switch" type="checkbox"/><label for="toctree-checkbox-120"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l4 has-children"><a class="reference internal" href="../../../../generated/systems/conversion/rigid_transform_to_vector_system/rigid_transform_to_vector_system.html">rigid_transform_to_vector_system</a><input aria-label="Toggle navigation of rigid_transform_to_vector_system" class="toctree-checkbox" id="toctree-checkbox-121" name="toctree-checkbox-121" role="switch" type="checkbox"/><label for="toctree-checkbox-121"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l3 has-children"><a class="reference internal" href="../../../../generated/utils/pick_and_place/pick_and_place.html">pick_and_place</a><input aria-label="Toggle navigation of pick_and_place" class="toctree-checkbox" id="toctree-checkbox-121" name="toctree-checkbox-121" role="switch" type="checkbox"/><label for="toctree-checkbox-121"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l3 has-children"><a class="reference internal" href="../../../../generated/utils/puppetmaker/puppetmaker.html">puppetmaker</a><input aria-label="Toggle navigation of puppetmaker" class="toctree-checkbox" id="toctree-checkbox-122" name="toctree-checkbox-122" role="switch" type="checkbox"/><label for="toctree-checkbox-122"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../../../generated/systems/network_fsm/network_fsm.html">network_fsm</a><input aria-label="Toggle navigation of network_fsm" class="toctree-checkbox" id="toctree-checkbox-122" name="toctree-checkbox-122" role="switch" type="checkbox"/><label for="toctree-checkbox-122"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../../../generated/systems/switches/switches.html">switches</a><input aria-label="Toggle navigation of switches" class="toctree-checkbox" id="toctree-checkbox-123" name="toctree-checkbox-123" role="switch" type="checkbox"/><label for="toctree-checkbox-123"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="../../../../generated/watchers/watchers.html">watchers</a><input aria-label="Toggle navigation of watchers" class="toctree-checkbox" id="toctree-checkbox-123" name="toctree-checkbox-123" role="switch" type="checkbox"/><label for="toctree-checkbox-123"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
-<li class="toctree-l3 has-children"><a class="reference internal" href="../../../../generated/watchers/diagram_watcher/diagram_watcher.html">diagram_watcher</a><input aria-label="Toggle navigation of diagram_watcher" class="toctree-checkbox" id="toctree-checkbox-124" name="toctree-checkbox-124" role="switch" type="checkbox"/><label for="toctree-checkbox-124"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../../../generated/systems/video/video.html">video</a><input aria-label="Toggle navigation of video" class="toctree-checkbox" id="toctree-checkbox-124" name="toctree-checkbox-124" role="switch" type="checkbox"/><label for="toctree-checkbox-124"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
-<li class="toctree-l3 has-children"><a class="reference internal" href="../../../../generated/watchers/port_watcher/port_watcher.html">port_watcher</a><input aria-label="Toggle navigation of port_watcher" class="toctree-checkbox" id="toctree-checkbox-125" name="toctree-checkbox-125" role="switch" type="checkbox"/><label for="toctree-checkbox-125"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../../generated/utils/utils.html">utils</a><input aria-label="Toggle navigation of utils" class="toctree-checkbox" id="toctree-checkbox-125" name="toctree-checkbox-125" role="switch" type="checkbox"/><label for="toctree-checkbox-125"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../../../generated/utils/initial_condition_manager/initial_condition_manager.html">initial_condition_manager</a><input aria-label="Toggle navigation of initial_condition_manager" class="toctree-checkbox" id="toctree-checkbox-126" name="toctree-checkbox-126" role="switch" type="checkbox"/><label for="toctree-checkbox-126"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+</ul>
+</li>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../../../generated/utils/pick_and_place/pick_and_place.html">pick_and_place</a><input aria-label="Toggle navigation of pick_and_place" class="toctree-checkbox" id="toctree-checkbox-127" name="toctree-checkbox-127" role="switch" type="checkbox"/><label for="toctree-checkbox-127"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+</ul>
+</li>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../../../generated/utils/puppetmaker/puppetmaker.html">puppetmaker</a><input aria-label="Toggle navigation of puppetmaker" class="toctree-checkbox" id="toctree-checkbox-128" name="toctree-checkbox-128" role="switch" type="checkbox"/><label for="toctree-checkbox-128"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../../../../generated/watchers/watchers.html">watchers</a><input aria-label="Toggle navigation of watchers" class="toctree-checkbox" id="toctree-checkbox-129" name="toctree-checkbox-129" role="switch" type="checkbox"/><label for="toctree-checkbox-129"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../../../generated/watchers/diagram_watcher/diagram_watcher.html">diagram_watcher</a><input aria-label="Toggle navigation of diagram_watcher" class="toctree-checkbox" id="toctree-checkbox-130" name="toctree-checkbox-130" role="switch" type="checkbox"/><label for="toctree-checkbox-130"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
+</ul>
+</li>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../../../generated/watchers/port_watcher/port_watcher.html">port_watcher</a><input aria-label="Toggle navigation of port_watcher" class="toctree-checkbox" id="toctree-checkbox-131" name="toctree-checkbox-131" role="switch" type="checkbox"/><label for="toctree-checkbox-131"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="simple">
 </ul>
 </li>
 </ul>
@@ -625,8 +644,8 @@
 <span class="sd">Description:</span>
 <span class="sd">    CircleCalibration1: an arm's wrist follows a circle, driven by a performer of</span>
 <span class="sd">    the JointTrajectoryTracker role, so that trackers can be compared on the same</span>
-<span class="sd">    motion. Starts with the Trossen WidowX AI; the arm is a setting, so others</span>
-<span class="sd">    (such as the Neura Lara 5) can be added with their own circle defaults.</span>
+<span class="sd">    motion. The arm is a setting: the Trossen WidowX AI (the default) or the</span>
+<span class="sd">    UFACTORY 850. Others can be added with their own circle defaults.</span>
 
 <span class="sd">Usage: ::</span>
 
@@ -640,34 +659,14 @@
 <span class="sd">    print(production.metrics())</span>
 <span class="sd">"""</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Tuple</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Tuple</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pydrake.geometry</span><span class="w"> </span><span class="kn">import</span> <span class="n">Box</span><span class="p">,</span> <span class="n">Sphere</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pydrake.math</span><span class="w"> </span><span class="kn">import</span> <span class="n">RigidTransform</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pydrake.multibody.plant</span><span class="w"> </span><span class="kn">import</span> <span class="n">CoulombFriction</span><span class="p">,</span> <span class="n">MultibodyPlant</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">pydrake.systems.framework</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">BasicVector</span><span class="p">,</span>
-    <span class="n">Context</span><span class="p">,</span>
-    <span class="n">Diagram</span><span class="p">,</span>
-    <span class="n">EventStatus</span><span class="p">,</span>
-    <span class="n">LeafSystem</span><span class="p">,</span>
-<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydrake.trajectories</span><span class="w"> </span><span class="kn">import</span> <span class="n">PiecewisePolynomial</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.control.arms.inverse_dynamics_tracker</span><span class="w"> </span><span class="kn">import</span> <span class="n">InverseDynamicsTracker</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">METRIC_DEFINITIONS</span><span class="p">,</span>
-    <span class="n">ExecutionMonitor</span><span class="p">,</span>
-    <span class="n">robot_geometry_ids</span><span class="p">,</span>
-    <span class="n">robot_model_instances</span><span class="p">,</span>
-    <span class="n">two_level_metrics</span><span class="p">,</span>
-<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">METRIC_DEFINITIONS</span><span class="p">,</span> <span class="n">two_level_metrics</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.ids</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProductionID</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.roles.role</span><span class="w"> </span><span class="kn">import</span> <span class="n">Role</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.roles.tracking.joint_trajectory_tracker</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">kJointTrajectoryTracker</span><span class="p">,</span>
-<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.tracking.circle_reference</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">CircleIKError</span><span class="p">,</span>
     <span class="n">CirclePlane</span><span class="p">,</span>
@@ -675,7 +674,6 @@
     <span class="n">CircleSpec</span><span class="p">,</span>
     <span class="n">solve_circle_ik</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.types.base.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseProduction</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.types.base.scenario</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">ChoiceParam</span><span class="p">,</span>
     <span class="n">FloatParam</span><span class="p">,</span>
@@ -685,10 +683,19 @@
     <span class="n">SuggestedSetting</span><span class="p">,</span>
     <span class="n">time_step_param</span><span class="p">,</span>
 <span class="p">)</span>
+
+<span class="c1"># The first four are here only so that they can still be imported from this module</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.productions.types.tracking.wrist_path_tracking</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">SETTLING_TOLERANCE</span><span class="p">,</span>  <span class="c1"># noqa: F401</span>
+    <span class="n">TABLE_COLOR</span><span class="p">,</span>  <span class="c1"># noqa: F401</span>
+    <span class="n">TABLE_SIZE</span><span class="p">,</span>  <span class="c1"># noqa: F401</span>
+    <span class="n">WristErrorMonitor</span><span class="p">,</span>  <span class="c1"># noqa: F401</span>
+    <span class="n">WristPathTrackingProduction</span><span class="p">,</span>
+    <span class="n">wrist_error_metric_definitions</span><span class="p">,</span>
+<span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.stations.classical.classical_arm_station</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClassicalArmStation</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.systems.video.camera_spec</span><span class="w"> </span><span class="kn">import</span> <span class="n">CameraSpec</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.stations.classical.trossen_widowx_ai</span><span class="w"> </span><span class="kn">import</span> <span class="n">TrossenWidowXAIStation</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.watchers.diagram_watcher</span><span class="w"> </span><span class="kn">import</span> <span class="n">DiagramWatcherOptions</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.stations.classical.uf850</span><span class="w"> </span><span class="kn">import</span> <span class="n">UF850Station</span>
 
 
 <div class="viewcode-block" id="CircleArm">
@@ -721,6 +728,14 @@
 <span class="sd">    time_step: float</span>
 <span class="sd">        The plant time step (s) suggested for this arm. See</span>
 <span class="sd">        :py:meth:`CircleCalibration1.suggested_simulation_settings`.</span>
+<span class="sd">    center_range: tuple, optional</span>
+<span class="sd">        The smallest and largest circle center the scenario accepts for this arm, in</span>
+<span class="sd">        the base frame (m). About the arm's reach; circles inside it can still be</span>
+<span class="sd">        refused. By default (None), only the scenario's own range applies.</span>
+<span class="sd">    camera_position: tuple</span>
+<span class="sd">        Where the "angled" default camera sits, in the base frame (m).</span>
+<span class="sd">    camera_target: tuple, optional</span>
+<span class="sd">        What it looks at (m). By default (None), between the base and the circle.</span>
 <span class="sd">    """</span>
 
     <span class="n">make_station</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">float</span><span class="p">,</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">int</span><span class="p">]],</span> <span class="n">ClassicalArmStation</span><span class="p">]</span>
@@ -730,7 +745,12 @@
     <span class="n">default_radius</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">q_seed</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
     <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"the arm"</span>
-    <span class="n">time_step</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-3</span></div>
+    <span class="n">time_step</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-3</span>
+    <span class="n">center_range</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span>
+        <span class="n">Tuple</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span>
+    <span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">camera_position</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.85</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.75</span><span class="p">,</span> <span class="mf">0.55</span><span class="p">)</span>
+    <span class="n">camera_target</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span></div>
 
 
 
@@ -744,86 +764,50 @@
         <span class="p">),</span>
         <span class="n">wrist_frame_name</span><span class="o">=</span><span class="s2">"link_6"</span><span class="p">,</span>
         <span class="n">tool_axis_in_wrist</span><span class="o">=</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span>
-        <span class="c1"># Checked at radii of 2, 10 and 15 cm (see the tests)</span>
+        <span class="c1"># Checked at radii of 2, 10 and 15 cm (see the tests), as are the UF850's</span>
         <span class="n">default_centers</span><span class="o">=</span><span class="p">{</span>
             <span class="s2">"horizontal"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.30</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.20</span><span class="p">),</span>
             <span class="s2">"vertical"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.35</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.30</span><span class="p">),</span>
         <span class="p">},</span>
         <span class="n">default_radius</span><span class="o">=</span><span class="mf">0.10</span><span class="p">,</span>
         <span class="n">q_seed</span><span class="o">=</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span>
+        <span class="n">center_range</span><span class="o">=</span><span class="p">((</span><span class="mf">0.15</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.10</span><span class="p">),</span> <span class="p">(</span><span class="mf">0.45</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.45</span><span class="p">)),</span>
         <span class="n">name</span><span class="o">=</span><span class="s2">"the Trossen WidowX AI"</span><span class="p">,</span>
         <span class="c1"># From the Phase 4 time-step sweep: the default tracker's error does not</span>
         <span class="c1"># change from 0.1 to 2 ms on this arm.</span>
         <span class="n">time_step</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">,</span>
     <span class="p">),</span>
+    <span class="s2">"ufactory_uf850"</span><span class="p">:</span> <span class="n">CircleArm</span><span class="p">(</span>
+        <span class="n">make_station</span><span class="o">=</span><span class="k">lambda</span> <span class="n">time_step</span><span class="p">,</span> <span class="n">port</span><span class="p">:</span> <span class="n">UF850Station</span><span class="p">(</span>
+            <span class="n">time_step</span><span class="o">=</span><span class="n">time_step</span><span class="p">,</span>
+            <span class="n">meshcat_port_number</span><span class="o">=</span><span class="n">port</span><span class="p">,</span>
+            <span class="n">use_built_in_arm_controller</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">wrist_frame_name</span><span class="o">=</span><span class="s2">"link6"</span><span class="p">,</span>
+        <span class="n">tool_axis_in_wrist</span><span class="o">=</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">),</span>
+        <span class="n">default_centers</span><span class="o">=</span><span class="p">{</span>
+            <span class="s2">"horizontal"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.45</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">),</span>
+            <span class="s2">"vertical"</span><span class="p">:</span> <span class="p">(</span><span class="mf">0.45</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.45</span><span class="p">),</span>
+        <span class="p">},</span>
+        <span class="n">default_radius</span><span class="o">=</span><span class="mf">0.10</span><span class="p">,</span>
+        <span class="n">q_seed</span><span class="o">=</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.3</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.2</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.6</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">),</span>
+        <span class="n">center_range</span><span class="o">=</span><span class="p">((</span><span class="mf">0.15</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.10</span><span class="p">),</span> <span class="p">(</span><span class="mf">0.60</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.60</span><span class="p">)),</span>
+        <span class="n">camera_position</span><span class="o">=</span><span class="p">(</span><span class="mf">1.25</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.15</span><span class="p">,</span> <span class="mf">0.80</span><span class="p">),</span>
+        <span class="n">camera_target</span><span class="o">=</span><span class="p">(</span><span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.35</span><span class="p">),</span>
+        <span class="n">name</span><span class="o">=</span><span class="s2">"the UFACTORY 850"</span><span class="p">,</span>
+        <span class="c1"># The default tracker's wrist error changes by less than 0.1% from 0.25 to</span>
+        <span class="c1"># 2 ms on this arm (whose joints have friction; see UF850Station).</span>
+        <span class="n">time_step</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">,</span>
+    <span class="p">),</span>
 <span class="p">}</span>
-
-<span class="c1">#: The table top the arm stands on: its size (m) and color</span>
-<span class="n">TABLE_SIZE</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.9</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.04</span><span class="p">)</span>
-<span class="n">TABLE_COLOR</span> <span class="o">=</span> <span class="p">[</span><span class="mf">0.78</span><span class="p">,</span> <span class="mf">0.74</span><span class="p">,</span> <span class="mf">0.68</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]</span>
 
 <span class="c1">#: The production's own metrics, in Saphira's SAPHIRA_METRICS format</span>
-<span class="n">CIRCLE_METRIC_DEFINITIONS</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s2">"Circle: Peak Wrist Error"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"better"</span><span class="p">:</span> <span class="s2">"lower"</span><span class="p">,</span> <span class="s2">"unit"</span><span class="p">:</span> <span class="s2">"m"</span><span class="p">},</span>
-    <span class="s2">"Circle: RMS Wrist Error"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"better"</span><span class="p">:</span> <span class="s2">"lower"</span><span class="p">,</span> <span class="s2">"unit"</span><span class="p">:</span> <span class="s2">"m"</span><span class="p">},</span>
-    <span class="s2">"Circle: Settling Time"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"better"</span><span class="p">:</span> <span class="s2">"lower"</span><span class="p">,</span> <span class="s2">"unit"</span><span class="p">:</span> <span class="s2">"s"</span><span class="p">},</span>
-    <span class="s2">"Circle: Steady-State Wrist Error"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"better"</span><span class="p">:</span> <span class="s2">"lower"</span><span class="p">,</span> <span class="s2">"unit"</span><span class="p">:</span> <span class="s2">"m"</span><span class="p">},</span>
-<span class="p">}</span>
-
-<span class="c1">#: Wrist errors at or below this count as settled (m), for "Circle: Settling Time"</span>
-<span class="n">SETTLING_TOLERANCE</span> <span class="o">=</span> <span class="mf">1e-3</span>
-
-
-<div class="viewcode-block" id="WristErrorMonitor">
-<a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.circle_calibration1.WristErrorMonitor">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">WristErrorMonitor</span><span class="p">(</span><span class="n">LeafSystem</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    *Description*</span>
-
-<span class="sd">    Every ``period`` seconds, measures how far the wrist is from where the</span>
-<span class="sd">    reference puts it: the distance between the wrist's position at the measured</span>
-<span class="sd">    joint positions and at the desired ones (forward kinematics on ``plant``).</span>
-<span class="sd">    """</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">plant</span><span class="p">:</span> <span class="n">MultibodyPlant</span><span class="p">,</span> <span class="n">wrist_frame_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">period</span><span class="o">=</span><span class="mf">0.01</span><span class="p">):</span>
-        <span class="n">LeafSystem</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">plant</span> <span class="o">=</span> <span class="n">plant</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">context</span> <span class="o">=</span> <span class="n">plant</span><span class="o">.</span><span class="n">CreateDefaultContext</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">wrist</span> <span class="o">=</span> <span class="n">plant</span><span class="o">.</span><span class="n">GetFrameByName</span><span class="p">(</span><span class="n">wrist_frame_name</span><span class="p">)</span>
-        <span class="n">n</span> <span class="o">=</span> <span class="n">plant</span><span class="o">.</span><span class="n">num_positions</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">measured_port</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">DeclareVectorInputPort</span><span class="p">(</span>
-            <span class="s2">"measured_position"</span><span class="p">,</span> <span class="n">BasicVector</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">desired_port</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">DeclareVectorInputPort</span><span class="p">(</span>
-            <span class="s2">"desired_position"</span><span class="p">,</span> <span class="n">BasicVector</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">times</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">errors</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">DeclareInitializationPublishEvent</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_reset</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">DeclarePeriodicPublishEvent</span><span class="p">(</span><span class="n">period</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_look</span><span class="p">)</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_wrist_position</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">q</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">SetPositions</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">CalcPointsPositions</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">context</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">wrist</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">3</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">world_frame</span><span class="p">()</span>
-        <span class="p">)</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_reset</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">Context</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EventStatus</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">times</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">errors</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
-        <span class="k">return</span> <span class="n">EventStatus</span><span class="o">.</span><span class="n">Succeeded</span><span class="p">()</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_look</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">Context</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EventStatus</span><span class="p">:</span>
-        <span class="n">measured</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_wrist_position</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">measured_port</span><span class="o">.</span><span class="n">Eval</span><span class="p">(</span><span class="n">context</span><span class="p">))</span>
-        <span class="n">desired</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_wrist_position</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">desired_port</span><span class="o">.</span><span class="n">Eval</span><span class="p">(</span><span class="n">context</span><span class="p">))</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">times</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">get_time</span><span class="p">())</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">measured</span> <span class="o">-</span> <span class="n">desired</span><span class="p">)))</span>
-        <span class="k">return</span> <span class="n">EventStatus</span><span class="o">.</span><span class="n">Succeeded</span><span class="p">()</span></div>
-
+<span class="n">CIRCLE_METRIC_DEFINITIONS</span> <span class="o">=</span> <span class="n">wrist_error_metric_definitions</span><span class="p">(</span><span class="s2">"Circle"</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="CircleCalibration1">
 <a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.circle_calibration1.CircleCalibration1">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">CircleCalibration1</span><span class="p">(</span><span class="n">BaseProduction</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CircleCalibration1</span><span class="p">(</span><span class="n">WristPathTrackingProduction</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    *Description*</span>
 
@@ -841,7 +825,10 @@
 <span class="sd">    *Parameters*</span>
 
 <span class="sd">    arm: str, optional</span>
-<span class="sd">        Which arm, by its ID in ``CIRCLE_ARMS``; by default "trossen_widowx_ai".</span>
+<span class="sd">        Which arm, by its ID in ``CIRCLE_ARMS``: "trossen_widowx_ai" (the default)</span>
+<span class="sd">        or "ufactory_uf850". The UF850's joints have friction (on Drake 1.60 or</span>
+<span class="sd">        later), which the default tracker does not compensate for, so its wrist</span>
+<span class="sd">        error is millimeters where the WidowX AI's is micrometers.</span>
 <span class="sd">    circle_center: list of 3 floats, optional</span>
 <span class="sd">        The circle's center in the arm's base frame (m), measured at the wrist.</span>
 <span class="sd">        By default (None), the arm's default for the plane.</span>
@@ -869,14 +856,16 @@
 <span class="sd">    *Raises*</span>
 
 <span class="sd">    ValueError</span>
-<span class="sd">        If the arm cannot follow the circle: inverse kinematics fails, or the arm</span>
-<span class="sd">        would touch the table or itself somewhere along it. Also if both</span>
+<span class="sd">        If the arm cannot follow the circle: inverse kinematics fails, a joint would</span>
+<span class="sd">        pass its position or speed limit, or the arm would touch the table or itself</span>
+<span class="sd">        somewhere along it. Also if both</span>
 <span class="sd">        ``start_configuration`` and ``start_offset`` are given, or if the arm</span>
 <span class="sd">        would touch something at the start or on the straight joint-space line</span>
 <span class="sd">        from the start to the circle.</span>
 <span class="sd">    """</span>
 
-    <span class="n">role_parameters</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"tracker"</span><span class="p">:</span> <span class="n">kJointTrajectoryTracker</span><span class="p">}</span>
+    <span class="n">path_noun</span> <span class="o">=</span> <span class="s2">"circle"</span>
+    <span class="n">path_advice</span> <span class="o">=</span> <span class="s2">"Move the center or shrink the radius."</span>
 
 <div class="viewcode-block" id="CircleCalibration1.Scenario">
 <a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.circle_calibration1.CircleCalibration1.Scenario">[docs]</a>
@@ -885,10 +874,12 @@
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        *Description*</span>
 
-<span class="sd">        The circle a caller may change. The ranges are the Trossen WidowX AI's:</span>
-<span class="sd">        its defaults were checked by inverse kinematics at the smallest, default</span>
-<span class="sd">        and largest radius (within its joint position, speed and torque limits,</span>
-<span class="sd">        clear of the table).</span>
+<span class="sd">        The circle a caller may change. Each arm's default circles were checked</span>
+<span class="sd">        by inverse kinematics at the smallest, default and largest radius (within</span>
+<span class="sd">        its joint position, speed and torque limits, clear of the table).</span>
+<span class="sd">        :py:meth:`check_fields_together` checks ``circle_center`` against the</span>
+<span class="sd">        chosen arm's own range. Inside it, the production refuses the circles that</span>
+<span class="sd">        the arm cannot follow.</span>
 <span class="sd">        """</span>
 
         <span class="n">arm</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span>
@@ -898,12 +889,14 @@
             <span class="n">subject</span><span class="o">=</span><span class="s2">"robot"</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="n">circle_center</span><span class="p">:</span> <span class="nb">list</span> <span class="o">=</span> <span class="n">param</span><span class="p">(</span>
-            <span class="n">VectorParam</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="p">(</span><span class="mf">0.15</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.10</span><span class="p">),</span> <span class="p">(</span><span class="mf">0.45</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.45</span><span class="p">),</span> <span class="s2">"m"</span><span class="p">),</span>
+            <span class="c1"># Wide enough for every arm in CIRCLE_ARMS (see check_fields_together)</span>
+            <span class="n">VectorParam</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="p">(</span><span class="mf">0.15</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.10</span><span class="p">),</span> <span class="p">(</span><span class="mf">0.60</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.60</span><span class="p">),</span> <span class="s2">"m"</span><span class="p">),</span>
             <span class="n">description</span><span class="o">=</span><span class="p">(</span>
                 <span class="s2">"The circle's center in the arm's base frame, measured at the "</span>
-                <span class="s2">"wrist. None uses the arm's default for the plane (for the "</span>
-                <span class="s2">"WidowX AI: 0.30, 0, 0.20 m for horizontal circles and "</span>
-                <span class="s2">"0.35, 0, 0.30 m for vertical ones)."</span>
+                <span class="s2">"wrist. None uses the arm's default for the plane: for the "</span>
+                <span class="s2">"WidowX AI, 0.30, 0, 0.20 m (horizontal) or 0.35, 0, 0.30 m "</span>
+                <span class="s2">"(vertical); for the UF850, 0.45, 0, 0.25 m or 0.45, 0, 0.45 m. "</span>
+                <span class="s2">"x and z may exceed 0.45 m for the UF850 only."</span>
             <span class="p">),</span>
             <span class="n">subject</span><span class="o">=</span><span class="s2">"robot"</span><span class="p">,</span>
         <span class="p">)</span>
@@ -911,7 +904,7 @@
             <span class="n">FloatParam</span><span class="p">(</span><span class="mf">0.02</span><span class="p">,</span> <span class="mf">0.15</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">),</span>
             <span class="n">description</span><span class="o">=</span><span class="p">(</span>
                 <span class="s2">"The circle's radius. None uses the arm's default (0.10 m for "</span>
-                <span class="s2">"the WidowX AI)."</span>
+                <span class="s2">"both arms)."</span>
             <span class="p">),</span>
             <span class="n">subject</span><span class="o">=</span><span class="s2">"robot"</span><span class="p">,</span>
         <span class="p">)</span>
@@ -954,7 +947,28 @@
             <span class="p">),</span>
             <span class="n">subject</span><span class="o">=</span><span class="s2">"robot"</span><span class="p">,</span>
         <span class="p">)</span>
-        <span class="n">time_step</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">time_step_param</span><span class="p">()</span></div>
+        <span class="n">time_step</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">time_step_param</span><span class="p">()</span>
+
+<div class="viewcode-block" id="CircleCalibration1.Scenario.check_fields_together">
+<a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.circle_calibration1.CircleCalibration1.Scenario.check_fields_together">[docs]</a>
+        <span class="nd">@classmethod</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">check_fields_together</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">problems</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">            </span><span class="sd">"""</span>
+<span class="sd">            *Description*</span>
+
+<span class="sd">            Checks that the circle's center is in the chosen arm's range</span>
+<span class="sd">            (``CircleArm.center_range``).</span>
+<span class="sd">            """</span>
+            <span class="n">center</span><span class="p">,</span> <span class="n">arm</span> <span class="o">=</span> <span class="n">values</span><span class="p">[</span><span class="s2">"circle_center"</span><span class="p">],</span> <span class="n">CIRCLE_ARMS</span><span class="p">[</span><span class="n">values</span><span class="p">[</span><span class="s2">"arm"</span><span class="p">]]</span>
+            <span class="k">if</span> <span class="n">center</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">arm</span><span class="o">.</span><span class="n">center_range</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">return</span>
+            <span class="n">low</span><span class="p">,</span> <span class="n">high</span> <span class="o">=</span> <span class="n">arm</span><span class="o">.</span><span class="n">center_range</span>
+            <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">less</span><span class="p">(</span><span class="n">center</span><span class="p">,</span> <span class="n">low</span><span class="p">))</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">greater</span><span class="p">(</span><span class="n">center</span><span class="p">,</span> <span class="n">high</span><span class="p">)):</span>
+                <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"circle_center: </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">center</span><span class="p">)</span><span class="si">}</span><span class="s2"> m is outside the range for "</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">arm</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">low</span><span class="p">)</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">high</span><span class="p">)</span><span class="si">}</span><span class="s2"> m."</span>
+                <span class="p">)</span></div>
+</div>
 
 
 <div class="viewcode-block" id="CircleCalibration1.suggested_simulation_settings">
@@ -1008,324 +1022,116 @@
             <span class="n">laps</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">laps</span><span class="p">),</span>
         <span class="p">)</span>
 
-        <span class="c1"># The station, with the table top under the arm and the circle drawn in</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">station</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">arm_info</span><span class="o">.</span><span class="n">make_station</span><span class="p">(</span><span class="n">time_step</span><span class="p">,</span> <span class="n">meshcat_port_number</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">scene_graph</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">station</span><span class="o">.</span><span class="n">plant</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">station</span><span class="o">.</span><span class="n">scene_graph</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">arm</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">station</span><span class="o">.</span><span class="n">arm</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">add_table_and_circle_marks</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">station</span><span class="o">.</span><span class="n">Finalize</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">AddSystem</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">station</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">set_up</span><span class="p">(</span>
+            <span class="n">arm_id</span><span class="o">=</span><span class="n">arm</span><span class="p">,</span>
+            <span class="n">arm_info</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">arm_info</span><span class="p">,</span>
+            <span class="n">station</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">arm_info</span><span class="o">.</span><span class="n">make_station</span><span class="p">(</span><span class="n">time_step</span><span class="p">,</span> <span class="n">meshcat_port_number</span><span class="p">),</span>
+            <span class="n">start_configuration</span><span class="o">=</span><span class="n">start_configuration</span><span class="p">,</span>
+            <span class="n">start_offset</span><span class="o">=</span><span class="n">start_offset</span><span class="p">,</span>
+        <span class="p">)</span>
 
-        <span class="c1"># The joint trajectory around the circle</span>
-        <span class="n">controller_plant</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">station</span><span class="o">.</span><span class="n">controller_plant</span>
+<div class="viewcode-block" id="CircleCalibration1.path_marks">
+<a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.circle_calibration1.CircleCalibration1.path_marks">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">path_marks</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""36 points around the circle, in the arm's base frame (m)."""</span>
+        <span class="n">angles</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,</span> <span class="mi">36</span><span class="p">,</span> <span class="n">endpoint</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">circle</span><span class="o">.</span><span class="n">point</span><span class="p">(</span><span class="n">angle</span><span class="p">)</span> <span class="k">for</span> <span class="n">angle</span> <span class="ow">in</span> <span class="n">angles</span><span class="p">])</span></div>
+
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">path_center</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The circle's center, in the arm's base frame (m)."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">circle</span><span class="o">.</span><span class="n">center</span>
+
+<div class="viewcode-block" id="CircleCalibration1.make_reference">
+<a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.circle_calibration1.CircleCalibration1.make_reference">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">make_reference</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">CircleReference</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        *Description*</span>
+
+<span class="sd">        The joint trajectory around the circle, by inverse kinematics.</span>
+<span class="sd">        """</span>
+        <span class="n">plant</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">station</span><span class="o">.</span><span class="n">controller_plant</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">joints_over_angle</span> <span class="o">=</span> <span class="n">solve_circle_ik</span><span class="p">(</span>
+            <span class="n">joints_over_angle</span> <span class="o">=</span> <span class="n">solve_circle_ik</span><span class="p">(</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">circle</span><span class="p">,</span>
-                <span class="n">controller_plant</span><span class="p">,</span>
-                <span class="n">controller_plant</span><span class="o">.</span><span class="n">GetFrameByName</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">arm_info</span><span class="o">.</span><span class="n">wrist_frame_name</span><span class="p">),</span>
+                <span class="n">plant</span><span class="p">,</span>
+                <span class="n">plant</span><span class="o">.</span><span class="n">GetFrameByName</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">arm_info</span><span class="o">.</span><span class="n">wrist_frame_name</span><span class="p">),</span>
                 <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">arm_info</span><span class="o">.</span><span class="n">tool_axis_in_wrist</span><span class="p">),</span>
                 <span class="n">q_seed</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">arm_info</span><span class="o">.</span><span class="n">q_seed</span><span class="p">),</span>
             <span class="p">)</span>
         <span class="k">except</span> <span class="n">CircleIKError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"The </span><span class="si">{</span><span class="n">arm</span><span class="si">}</span><span class="s2"> cannot follow this circle: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">reference</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">AddSystem</span><span class="p">(</span>
-            <span class="n">CircleReference</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">circle</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">joints_over_angle</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"The </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">arm_id</span><span class="si">}</span><span class="s2"> cannot follow this circle: </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+        <span class="k">return</span> <span class="n">CircleReference</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">circle</span><span class="p">,</span> <span class="n">joints_over_angle</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="CircleCalibration1.describe_place">
+<a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.circle_calibration1.CircleCalibration1.describe_place">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">describe_place</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">parameter</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The place on the circle with this angle (rad), in words."""</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">parameter</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">360</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> degrees around it"</span></div>
+
+
+<div class="viewcode-block" id="CircleCalibration1.speed_advice">
+<a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.circle_calibration1.CircleCalibration1.speed_advice">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">speed_advice</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ratio</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The shortest lap time that keeps every joint within its speed limit."""</span>
+        <span class="n">limits</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">station</span><span class="o">.</span><span class="n">controller_plant</span><span class="o">.</span><span class="n">GetVelocityUpperLimits</span><span class="p">()</span>
+        <span class="n">rate</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">reference</span><span class="o">.</span><span class="n">dq_of_angle</span>  <span class="c1"># rad per rad around the circle</span>
+        <span class="n">fastest</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">rate</span><span class="o">.</span><span class="n">value</span><span class="p">(</span><span class="n">angle</span><span class="p">)</span><span class="o">.</span><span class="n">ravel</span><span class="p">())</span> <span class="o">/</span> <span class="n">limits</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">angle</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,</span> <span class="mi">721</span><span class="p">)</span>
         <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">reference</span><span class="o">.</span><span class="n">set_name</span><span class="p">(</span><span class="s2">"circle_reference"</span><span class="p">)</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">check_circle_is_clear</span><span class="p">()</span>
-
-        <span class="c1"># The arm starts at rest: on the circle's first point, or away from it</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">circle_start</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">joints_over_angle</span><span class="o">.</span><span class="n">value</span><span class="p">(</span><span class="mf">0.0</span><span class="p">)</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">start_configuration</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">choose_start</span><span class="p">(</span><span class="n">start_configuration</span><span class="p">,</span> <span class="n">start_offset</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">check_approach_is_clear</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">initial_condition_manager</span><span class="o">.</span><span class="n">add_initial_configuration</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">arm</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">start_configuration</span>
-        <span class="p">)</span>
-
-        <span class="bp">self</span><span class="o">.</span><span class="n">execution_monitor</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">ExecutionMonitor</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">wrist_error_monitor</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">WristErrorMonitor</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-
-<div class="viewcode-block" id="CircleCalibration1.choose_start">
-<a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.circle_calibration1.CircleCalibration1.choose_start">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">choose_start</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span> <span class="n">start_configuration</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">],</span> <span class="n">start_offset</span><span class="p">:</span> <span class="nb">float</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        *Description*</span>
-
-<span class="sd">        The arm's joint positions at the start (see the class's parameters).</span>
-<span class="sd">        """</span>
-        <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">circle_start</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">start_configuration</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">if</span> <span class="n">start_offset</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Give start_configuration or start_offset, not both."</span><span class="p">)</span>
-            <span class="n">start</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">start_configuration</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">start</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="n">n</span><span class="p">,):</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">"start_configuration needs </span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> joint positions for the "</span>
-                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">arm_id</span><span class="si">}</span><span class="s2">; received </span><span class="si">{</span><span class="n">start</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">start</span><span class="o">.</span><span class="n">ndim</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">."</span>
-                <span class="p">)</span>
-            <span class="k">return</span> <span class="n">start</span>
-        <span class="n">plant</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">station</span><span class="o">.</span><span class="n">controller_plant</span>
-        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">circle_start</span> <span class="o">+</span> <span class="nb">float</span><span class="p">(</span><span class="n">start_offset</span><span class="p">),</span>
-            <span class="n">plant</span><span class="o">.</span><span class="n">GetPositionLowerLimits</span><span class="p">(),</span>
-            <span class="n">plant</span><span class="o">.</span><span class="n">GetPositionUpperLimits</span><span class="p">(),</span>
-        <span class="p">)</span></div>
+        <span class="c1"># Rounded up, with a little to spare for the angles in between</span>
+        <span class="n">shortest</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">fastest</span> <span class="o">*</span> <span class="mf">1.001</span> <span class="o">*</span> <span class="mi">10</span><span class="p">)</span> <span class="o">/</span> <span class="mi">10</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"Use a circle_period of at least </span><span class="si">{</span><span class="n">shortest</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> s, or move the center."</span></div>
 
 
-<div class="viewcode-block" id="CircleCalibration1.first_contact">
-<a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.circle_calibration1.CircleCalibration1.first_contact">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">first_contact</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">Context</span><span class="p">,</span> <span class="n">q</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        *Description*</span>
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">joints_over_angle</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">PiecewisePolynomial</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The joint positions over the angle around the circle, from 0 to 2*pi."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">reference</span><span class="o">.</span><span class="n">joints_over_path</span>
 
-<span class="sd">        With the arm at q, the names of two bodies (one of them the robot's)</span>
-<span class="sd">        that overlap, or None if the robot touches nothing.</span>
-<span class="sd">        """</span>
-        <span class="n">plant</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">plant</span>
-        <span class="n">plant</span><span class="o">.</span><span class="n">SetPositions</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">arm</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span>
-        <span class="n">query</span> <span class="o">=</span> <span class="n">plant</span><span class="o">.</span><span class="n">get_geometry_query_input_port</span><span class="p">()</span><span class="o">.</span><span class="n">Eval</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">pair</span> <span class="ow">in</span> <span class="n">query</span><span class="o">.</span><span class="n">ComputeSignedDistancePairwiseClosestPoints</span><span class="p">(</span><span class="mf">0.0</span><span class="p">):</span>
-            <span class="k">if</span> <span class="n">pair</span><span class="o">.</span><span class="n">distance</span> <span class="o">&lt;</span> <span class="mf">0.0</span> <span class="ow">and</span> <span class="p">(</span>
-                <span class="n">pair</span><span class="o">.</span><span class="n">id_A</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_robot_ids</span> <span class="ow">or</span> <span class="n">pair</span><span class="o">.</span><span class="n">id_B</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_robot_ids</span>
-            <span class="p">):</span>
-                <span class="k">return</span> <span class="p">[</span>
-                    <span class="n">plant</span><span class="o">.</span><span class="n">GetBodyFromFrameId</span><span class="p">(</span><span class="n">query</span><span class="o">.</span><span class="n">inspector</span><span class="p">()</span><span class="o">.</span><span class="n">GetFrameId</span><span class="p">(</span><span class="n">g</span><span class="p">))</span><span class="o">.</span><span class="n">name</span><span class="p">()</span>
-                    <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="p">(</span><span class="n">pair</span><span class="o">.</span><span class="n">id_A</span><span class="p">,</span> <span class="n">pair</span><span class="o">.</span><span class="n">id_B</span><span class="p">)</span>
-                <span class="p">]</span>
-        <span class="k">return</span> <span class="kc">None</span></div>
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">circle_start</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""The joint positions at the circle's first point."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">path_start</span>
 
-
-<div class="viewcode-block" id="CircleCalibration1.check_approach_is_clear">
-<a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.circle_calibration1.CircleCalibration1.check_approach_is_clear">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">check_approach_is_clear</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">samples</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">50</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        *Description*</span>
-
-<span class="sd">        Checks the start, and the straight joint-space line from it to the</span>
-<span class="sd">        circle's first point, for contact. The tracker will not follow that line</span>
-<span class="sd">        exactly, so this narrows the risk of a collision on the way in rather</span>
-<span class="sd">        than ruling it out; the execution metrics report any that happens.</span>
-
-<span class="sd">        *Raises*</span>
-
-<span class="sd">        ValueError</span>
-<span class="sd">            If the arm would touch something, naming the two bodies.</span>
-<span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">start_configuration</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">circle_start</span><span class="p">):</span>
-            <span class="k">return</span>
-        <span class="n">context</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">GetMyMutableContextFromRoot</span><span class="p">(</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">station</span><span class="o">.</span><span class="n">CreateDefaultContext</span><span class="p">()</span>
-        <span class="p">)</span>
-        <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">samples</span><span class="p">):</span>
-            <span class="n">q</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">s</span><span class="p">)</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">start_configuration</span> <span class="o">+</span> <span class="n">s</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">circle_start</span>
-            <span class="n">names</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">first_contact</span><span class="p">(</span><span class="n">context</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">names</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="n">where</span> <span class="o">=</span> <span class="s2">"at the start"</span> <span class="k">if</span> <span class="n">s</span> <span class="o">==</span> <span class="mi">0</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="mi">100</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">s</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">% of the way in"</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">"The </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">arm_id</span><span class="si">}</span><span class="s2"> cannot start there: </span><span class="si">{</span><span class="n">names</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2"> and "</span>
-                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">names</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2"> would touch </span><span class="si">{</span><span class="n">where</span><span class="si">}</span><span class="s2"> to the circle. Choose "</span>
-                    <span class="s2">"another start_configuration or a smaller start_offset."</span>
-                <span class="p">)</span></div>
+    <span class="c1"># In brom_drake 1.3.5 these two steps had the names below. They are still called by</span>
+    <span class="c1"># those names, so that a subclass that overrides one keeps its override.</span>
+<div class="viewcode-block" id="CircleCalibration1.check_path_is_clear">
+<a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.circle_calibration1.CircleCalibration1.check_path_is_clear">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">check_path_is_clear</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""See :py:meth:`WristPathTrackingProduction.check_path_is_clear`."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">check_circle_is_clear</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="CircleCalibration1.check_circle_is_clear">
 <a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.circle_calibration1.CircleCalibration1.check_circle_is_clear">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">check_circle_is_clear</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">samples</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">145</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        *Description*</span>
-
-<span class="sd">        Checks that, all the way around the circle, the arm (with its gripper)</span>
-<span class="sd">        stays clear of the table and of itself. Drake measures meshes by their</span>
-<span class="sd">        convex hulls, so "clear" is a little conservative.</span>
-
-<span class="sd">        *Raises*</span>
-
-<span class="sd">        ValueError</span>
-<span class="sd">            If the arm would touch something, naming the two bodies.</span>
-<span class="sd">        """</span>
-        <span class="n">plant</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">plant</span>
-        <span class="n">context</span> <span class="o">=</span> <span class="n">plant</span><span class="o">.</span><span class="n">GetMyMutableContextFromRoot</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">station</span><span class="o">.</span><span class="n">CreateDefaultContext</span><span class="p">())</span>
-        <span class="k">for</span> <span class="n">angle</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">2.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,</span> <span class="n">samples</span><span class="p">):</span>
-            <span class="n">names</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">first_contact</span><span class="p">(</span>
-                <span class="n">context</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">joints_over_angle</span><span class="o">.</span><span class="n">value</span><span class="p">(</span><span class="n">angle</span><span class="p">)</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span>
-            <span class="p">)</span>
-            <span class="k">if</span> <span class="n">names</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                    <span class="sa">f</span><span class="s2">"The </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">arm_id</span><span class="si">}</span><span class="s2"> cannot follow this circle: </span><span class="si">{</span><span class="n">names</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2"> "</span>
-                    <span class="sa">f</span><span class="s2">"and </span><span class="si">{</span><span class="n">names</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2"> would touch, </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">angle</span><span class="p">)</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> "</span>
-                    <span class="s2">"degrees around it. Move the center or shrink the radius."</span>
-                <span class="p">)</span></div>
+<span class="w">        </span><span class="sd">"""See :py:meth:`WristPathTrackingProduction.check_path_is_clear`."""</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">check_path_is_clear</span><span class="p">(</span><span class="n">samples</span><span class="p">)</span></div>
 
 
-    <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">_robot_ids</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""The collision geometries of the arm and what is welded onto it."""</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"_robot_ids_cache"</span><span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_robot_ids_cache</span> <span class="o">=</span> <span class="n">robot_geometry_ids</span><span class="p">(</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="p">,</span> <span class="n">robot_model_instances</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">arm</span><span class="p">)</span>
-            <span class="p">)</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_robot_ids_cache</span>
+<div class="viewcode-block" id="CircleCalibration1.add_table_and_path_marks">
+<a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.circle_calibration1.CircleCalibration1.add_table_and_path_marks">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_table_and_path_marks</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""See :py:meth:`WristPathTrackingProduction.add_table_and_path_marks`."""</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">add_table_and_circle_marks</span><span class="p">()</span></div>
+
 
 <div class="viewcode-block" id="CircleCalibration1.add_table_and_circle_marks">
 <a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.circle_calibration1.CircleCalibration1.add_table_and_circle_marks">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">add_table_and_circle_marks</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        *Description*</span>
-
-<span class="sd">        Adds the table top the arm stands on (with collision geometry, so the</span>
-<span class="sd">        clearance metrics include it) and small dots along the circle (visual</span>
-<span class="sd">        only), before the station is finalized.</span>
-<span class="sd">        """</span>
-        <span class="n">world</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">world_body</span><span class="p">()</span>
-        <span class="n">X_WorldBase</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">station</span><span class="o">.</span><span class="n">X_WorldBase</span>
-        <span class="n">X_BaseTable</span> <span class="o">=</span> <span class="n">RigidTransform</span><span class="p">([</span><span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="o">-</span><span class="n">TABLE_SIZE</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">/</span> <span class="mi">2</span><span class="p">])</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">RegisterCollisionGeometry</span><span class="p">(</span>
-            <span class="n">world</span><span class="p">,</span>
-            <span class="n">X_WorldBase</span> <span class="o">@</span> <span class="n">X_BaseTable</span><span class="p">,</span>
-            <span class="n">Box</span><span class="p">(</span><span class="o">*</span><span class="n">TABLE_SIZE</span><span class="p">),</span>
-            <span class="s2">"circle_table"</span><span class="p">,</span>
-            <span class="n">CoulombFriction</span><span class="p">(</span><span class="mf">0.8</span><span class="p">,</span> <span class="mf">0.6</span><span class="p">),</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">RegisterVisualGeometry</span><span class="p">(</span>
-            <span class="n">world</span><span class="p">,</span>
-            <span class="n">X_WorldBase</span> <span class="o">@</span> <span class="n">X_BaseTable</span><span class="p">,</span>
-            <span class="n">Box</span><span class="p">(</span><span class="o">*</span><span class="n">TABLE_SIZE</span><span class="p">),</span>
-            <span class="s2">"circle_table"</span><span class="p">,</span>
-            <span class="n">TABLE_COLOR</span><span class="p">,</span>
-        <span class="p">)</span>
-        <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">angle</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">,</span> <span class="mi">36</span><span class="p">,</span> <span class="n">endpoint</span><span class="o">=</span><span class="kc">False</span><span class="p">)):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="o">.</span><span class="n">RegisterVisualGeometry</span><span class="p">(</span>
-                <span class="n">world</span><span class="p">,</span>
-                <span class="n">X_WorldBase</span> <span class="o">@</span> <span class="n">RigidTransform</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">circle</span><span class="o">.</span><span class="n">point</span><span class="p">(</span><span class="n">angle</span><span class="p">)),</span>
-                <span class="n">Sphere</span><span class="p">(</span><span class="mf">0.004</span><span class="p">),</span>
-                <span class="sa">f</span><span class="s2">"circle_mark_</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="p">[</span><span class="mf">0.11</span><span class="p">,</span> <span class="mf">0.17</span><span class="p">,</span> <span class="mf">0.85</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">],</span>
-            <span class="p">)</span></div>
+<span class="w">        </span><span class="sd">"""See :py:meth:`WristPathTrackingProduction.add_table_and_path_marks`."""</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">add_table_and_path_marks</span><span class="p">()</span></div>
 
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">id</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ProductionID</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">ProductionID</span><span class="o">.</span><span class="n">kCircleCalibration1</span>
-
-    <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">suggested_roles</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Role</span><span class="p">]:</span>
-        <span class="k">return</span> <span class="p">[</span><span class="n">kJointTrajectoryTracker</span><span class="p">]</span>
-
-<div class="viewcode-block" id="CircleCalibration1.default_cameras">
-<a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.circle_calibration1.CircleCalibration1.default_cameras">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">default_cameras</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">CameraSpec</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        *Description*</span>
-
-<span class="sd">        An angled view of the arm and the circle, and a view from above.</span>
-<span class="sd">        """</span>
-        <span class="n">X</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">station</span><span class="o">.</span><span class="n">X_WorldBase</span>
-        <span class="n">center</span> <span class="o">=</span> <span class="n">X</span> <span class="o">@</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">circle</span><span class="o">.</span><span class="n">center</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
-        <span class="k">return</span> <span class="p">[</span>
-            <span class="n">CameraSpec</span><span class="o">.</span><span class="n">looking_at</span><span class="p">(</span>
-                <span class="s2">"angled"</span><span class="p">,</span>
-                <span class="n">position</span><span class="o">=</span><span class="n">X</span> <span class="o">@</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.85</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.75</span><span class="p">,</span> <span class="mf">0.55</span><span class="p">]),</span>
-                <span class="n">target</span><span class="o">=</span><span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">center</span> <span class="o">+</span> <span class="n">X</span> <span class="o">@</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.15</span><span class="p">])),</span>
-                <span class="n">width</span><span class="o">=</span><span class="mi">1280</span><span class="p">,</span>
-                <span class="n">height</span><span class="o">=</span><span class="mi">720</span><span class="p">,</span>
-            <span class="p">),</span>
-            <span class="n">CameraSpec</span><span class="o">.</span><span class="n">looking_at</span><span class="p">(</span>
-                <span class="s2">"top"</span><span class="p">,</span>
-                <span class="n">position</span><span class="o">=</span><span class="n">center</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.01</span><span class="p">,</span> <span class="mf">0.9</span><span class="p">]),</span>
-                <span class="n">target</span><span class="o">=</span><span class="n">center</span><span class="p">,</span>
-                <span class="n">width</span><span class="o">=</span><span class="mi">720</span><span class="p">,</span>
-                <span class="n">height</span><span class="o">=</span><span class="mi">720</span><span class="p">,</span>
-            <span class="p">),</span>
-        <span class="p">]</span></div>
-
-
-    <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">simulation_duration</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""How long to simulate: the whole circle, plus half a second to settle (s)."""</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">circle</span><span class="o">.</span><span class="n">duration</span> <span class="o">+</span> <span class="mf">0.5</span>
-
-<div class="viewcode-block" id="CircleCalibration1.add_supporting_cast">
-<a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.circle_calibration1.CircleCalibration1.add_supporting_cast">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">add_supporting_cast</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        *Description*</span>
-
-<span class="sd">        Adds the monitors behind :py:meth:`metrics`.</span>
-<span class="sd">        """</span>
-        <span class="n">station</span><span class="p">,</span> <span class="n">builder</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">station</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">builder</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">execution_monitor</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">AddSystem</span><span class="p">(</span>
-            <span class="n">ExecutionMonitor</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">plant</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">arm</span><span class="p">)</span>
-        <span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">wrist_error_monitor</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">AddSystem</span><span class="p">(</span>
-            <span class="n">WristErrorMonitor</span><span class="p">(</span><span class="n">station</span><span class="o">.</span><span class="n">controller_plant</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">arm_info</span><span class="o">.</span><span class="n">wrist_frame_name</span><span class="p">)</span>
-        <span class="p">)</span>
-        <span class="k">for</span> <span class="n">monitor</span> <span class="ow">in</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">execution_monitor</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">wrist_error_monitor</span><span class="p">]:</span>
-            <span class="n">builder</span><span class="o">.</span><span class="n">Connect</span><span class="p">(</span>
-                <span class="n">station</span><span class="o">.</span><span class="n">GetOutputPort</span><span class="p">(</span><span class="s2">"measured_arm_position"</span><span class="p">),</span>
-                <span class="n">monitor</span><span class="o">.</span><span class="n">GetInputPort</span><span class="p">(</span><span class="s2">"measured_position"</span><span class="p">),</span>
-            <span class="p">)</span>
-            <span class="n">builder</span><span class="o">.</span><span class="n">Connect</span><span class="p">(</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">reference</span><span class="o">.</span><span class="n">GetOutputPort</span><span class="p">(</span><span class="s2">"desired_joint_positions"</span><span class="p">),</span>
-                <span class="n">monitor</span><span class="o">.</span><span class="n">GetInputPort</span><span class="p">(</span><span class="s2">"desired_position"</span><span class="p">),</span>
-            <span class="p">)</span>
-        <span class="n">builder</span><span class="o">.</span><span class="n">Connect</span><span class="p">(</span>
-            <span class="n">station</span><span class="o">.</span><span class="n">GetOutputPort</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">station</span><span class="o">.</span><span class="n">arm_port_prefix</span><span class="si">}</span><span class="s2">_arm_torque_commanded"</span><span class="p">),</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">execution_monitor</span><span class="o">.</span><span class="n">GetInputPort</span><span class="p">(</span><span class="s2">"applied_torque"</span><span class="p">),</span>
-        <span class="p">)</span>
-        <span class="n">builder</span><span class="o">.</span><span class="n">Connect</span><span class="p">(</span>
-            <span class="n">station</span><span class="o">.</span><span class="n">GetOutputPort</span><span class="p">(</span><span class="s2">"query_object"</span><span class="p">),</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">execution_monitor</span><span class="o">.</span><span class="n">GetInputPort</span><span class="p">(</span><span class="s2">"query_object"</span><span class="p">),</span>
-        <span class="p">)</span></div>
-
-
-<div class="viewcode-block" id="CircleCalibration1.build_production">
-<a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.circle_calibration1.CircleCalibration1.build_production">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">build_production</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Diagram</span><span class="p">,</span> <span class="n">Context</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        *Description*</span>
-
-<span class="sd">        Builds the production, then hands the built diagram to any performer that</span>
-<span class="sd">        writes into the simulated plant (such as ``IdealTracker``).</span>
-<span class="sd">        """</span>
-        <span class="n">diagram</span><span class="p">,</span> <span class="n">context</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">build_production</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">performer</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">performers</span><span class="p">:</span>
-            <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">performer</span><span class="p">,</span> <span class="s2">"bind_plant_context"</span><span class="p">):</span>
-                <span class="n">performer</span><span class="o">.</span><span class="n">bind_plant_context</span><span class="p">(</span><span class="n">diagram</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">diagram</span><span class="p">,</span> <span class="n">context</span></div>
-
-
-<div class="viewcode-block" id="CircleCalibration1.easy_cast_and_build">
-<a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.circle_calibration1.CircleCalibration1.easy_cast_and_build">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">easy_cast_and_build</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span>
-        <span class="n">tracker</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-        <span class="n">with_watcher</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-        <span class="n">watcher_options</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">DiagramWatcherOptions</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Diagram</span><span class="p">,</span> <span class="n">Context</span><span class="p">]:</span>
-<span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        *Description*</span>
-
-<span class="sd">        Fills the tracker role and builds the production.</span>
-
-<span class="sd">        *Parameters*</span>
-
-<span class="sd">        tracker: Performer, optional</span>
-<span class="sd">            A performer of ``kJointTrajectoryTracker``. By default, the</span>
-<span class="sd">            ``InverseDynamicsTracker`` on the station's controller plant.</span>
-<span class="sd">        with_watcher: bool, optional</span>
-<span class="sd">            Whether to add a DiagramWatcher, by default False.</span>
-<span class="sd">        """</span>
-        <span class="k">if</span> <span class="n">tracker</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">tracker</span> <span class="o">=</span> <span class="n">InverseDynamicsTracker</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">station</span><span class="o">.</span><span class="n">controller_plant</span><span class="p">)</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">add_cast_and_build</span><span class="p">(</span>
-            <span class="p">[(</span><span class="n">kJointTrajectoryTracker</span><span class="p">,</span> <span class="n">tracker</span><span class="p">)],</span>
-            <span class="n">with_watcher</span><span class="o">=</span><span class="n">with_watcher</span><span class="p">,</span>
-            <span class="n">watcher_options</span><span class="o">=</span><span class="n">watcher_options</span><span class="p">,</span>
-        <span class="p">)</span></div>
-
 
 <div class="viewcode-block" id="CircleCalibration1.metrics">
 <a class="viewcode-back" href="../../../../generated/productions/tracking/tracking.html#brom_drake.productions.tracking.circle_calibration1.CircleCalibration1.metrics">[docs]</a>
@@ -1342,27 +1148,13 @@
 <span class="sd">          the peak is mostly the offset itself.</span>
 <span class="sd">        - Settling Time: when the wrist error last exceeded SETTLING_TOLERANCE</span>
 <span class="sd">          (1 mm), in seconds from the start; 0 if it never did. If it never</span>
-<span class="sd">          settles, this is the time of the last sample.</span>
+<span class="sd">          settles, this is the time of the last sample, which depends only on the</span>
+<span class="sd">          length of the run: so it is for the default tracker on the UF850 (on</span>
+<span class="sd">          Drake 1.60 or later), whose joint friction leaves more than 1 mm of error.</span>
 <span class="sd">        - Steady-State Wrist Error: the peak wrist error over the last quarter</span>
 <span class="sd">          of the circle's motion (m), long after any start offset is closed.</span>
 <span class="sd">        """</span>
-        <span class="n">metrics</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="n">monitor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">wrist_error_monitor</span>
-        <span class="k">if</span> <span class="n">monitor</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">monitor</span><span class="o">.</span><span class="n">errors</span><span class="p">:</span>
-            <span class="n">times</span><span class="p">,</span> <span class="n">errors</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">monitor</span><span class="o">.</span><span class="n">times</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">monitor</span><span class="o">.</span><span class="n">errors</span><span class="p">)</span>
-            <span class="n">metrics</span><span class="p">[</span><span class="s2">"Circle: Peak Wrist Error"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">errors</span><span class="p">))</span>
-            <span class="n">metrics</span><span class="p">[</span><span class="s2">"Circle: RMS Wrist Error"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">errors</span><span class="o">**</span><span class="mi">2</span><span class="p">)))</span>
-            <span class="n">unsettled</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nonzero</span><span class="p">(</span><span class="n">errors</span> <span class="o">&gt;</span> <span class="n">SETTLING_TOLERANCE</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-            <span class="n">metrics</span><span class="p">[</span><span class="s2">"Circle: Settling Time"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="nb">float</span><span class="p">(</span><span class="n">times</span><span class="p">[</span><span class="n">unsettled</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]])</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">unsettled</span><span class="p">)</span> <span class="k">else</span> <span class="mf">0.0</span>
-            <span class="p">)</span>
-            <span class="n">last_quarter</span> <span class="o">=</span> <span class="p">(</span><span class="n">times</span> <span class="o">&gt;=</span> <span class="mf">0.75</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">circle</span><span class="o">.</span><span class="n">duration</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span>
-                <span class="n">times</span> <span class="o">&lt;=</span> <span class="bp">self</span><span class="o">.</span><span class="n">circle</span><span class="o">.</span><span class="n">duration</span>
-            <span class="p">)</span>
-            <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">last_quarter</span><span class="p">):</span>
-                <span class="n">metrics</span><span class="p">[</span><span class="s2">"Circle: Steady-State Wrist Error"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span>
-                    <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">errors</span><span class="p">[</span><span class="n">last_quarter</span><span class="p">])</span>
-                <span class="p">)</span>
+        <span class="n">metrics</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">wrist_error_metrics</span><span class="p">(</span><span class="s2">"Circle"</span><span class="p">)</span>
         <span class="n">metrics</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">two_level_metrics</span><span class="p">(</span><span class="n">monitor</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">execution_monitor</span><span class="p">))</span>
         <span class="k">return</span> <span class="n">metrics</span></div>
 </div>
@@ -1406,7 +1198,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../_static/documentation_options.js?v=4720776d"></script>
+</div><script src="../../../../_static/documentation_options.js?v=70d8fd07"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -120,6 +120,11 @@ All productions
      - Trajectory tracking
      - JointTrajectoryTracker
      - —
+   * - :doc:`CornerTracking1`
+     - experimental
+     - Trajectory tracking
+     - JointTrajectoryTracker
+     - —
    * - :doc:`CornellTech2`
      - experimental
      - Dynamic motion planning
@@ -165,6 +170,7 @@ Trajectory tracking
 ^^^^^^^^^^^^^^^^^^^
 
 - :doc:`CircleCalibration1`: Move an arm's wrist around a circle (from inverse kinematics), driven by a joint trajectory tracker through the torque input.
+- :doc:`CornerTracking1`: Move an arm's wrist around a rounded rectangle at process speed, then hold it still, with joint friction and an unknown payload.
 
 By arm
 ------
@@ -172,7 +178,7 @@ By arm
 - ``ur10e``: :doc:`ChemLab1`, :doc:`ShelfPlanning1`, :doc:`ChemLab2`, :doc:`ChemLab3`, :doc:`WarehouseLogistics1`
 - ``kinova_gen3_7dof``: :doc:`CornellTech1`, :doc:`WarehouseLogistics1`, :doc:`CornellTech2`
 - ``kinova_gen3_6dof``: :doc:`CornellTech1`, :doc:`WarehouseLogistics1`, :doc:`CornellTech2`
-- No arm (a gripper alone, or a model you provide): :doc:`ShowMeThisModel`, :doc:`ShowMeThisStaticGrasp`, :doc:`AttemptGraspWithStaticWrist`, :doc:`AttemptGraspWithPuppeteerWrist`, :doc:`GraspSelection1`, :doc:`CircleCalibration1`
+- None of these (see the Hardware on each page): :doc:`ShowMeThisModel`, :doc:`ShowMeThisStaticGrasp`, :doc:`AttemptGraspWithStaticWrist`, :doc:`AttemptGraspWithPuppeteerWrist`, :doc:`GraspSelection1`, :doc:`CircleCalibration1`, :doc:`CornerTracking1`
 
 .. toctree::
    :hidden:
@@ -189,4 +195,5 @@ By arm
    ChemLab3
    WarehouseLogistics1
    CircleCalibration1
+   CornerTracking1
    CornellTech2

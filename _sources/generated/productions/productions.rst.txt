@@ -49,6 +49,7 @@ Variables
 .. autodata:: brom_drake.productions.all.CIRCLE_ARMS
 .. autodata:: brom_drake.productions.all.CIRCLE_CALIBRATION1_METRICS
 .. autodata:: brom_drake.productions.all.CORNELL_TECH2_METRICS
+.. autodata:: brom_drake.productions.all.CORNER_TRACKING1_METRICS
 .. autodata:: brom_drake.productions.all.PERFORMER_GROUP_PREFIX
 .. autodata:: brom_drake.productions.catalog._EXAMPLES
 .. autodata:: brom_drake.productions.catalog._info

@@ -1,0 +1,34 @@
+tracking
+========
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+
+Classes
+-------
+
+.. autoclass:: brom_drake.productions.types.tracking.path_reference.PathReference
+   :members:
+.. autoclass:: brom_drake.productions.types.tracking.wrist_path_tracking.PathArm
+   :members:
+.. autoclass:: brom_drake.productions.types.tracking.wrist_path_tracking.WristErrorMonitor
+   :members:
+.. autoclass:: brom_drake.productions.types.tracking.wrist_path_tracking.WristPathTrackingProduction
+   :members:
+
+Functions
+---------
+
+.. autofunction:: brom_drake.productions.types.tracking.wrist_path_tracking.wrist_error_metric_definitions
+
+Variables
+---------
+
+.. autodata:: brom_drake.productions.types.tracking.wrist_path_tracking.SETTLING_TOLERANCE
+.. autodata:: brom_drake.productions.types.tracking.wrist_path_tracking.TABLE_COLOR
+.. autodata:: brom_drake.productions.types.tracking.wrist_path_tracking.TABLE_SIZE
+

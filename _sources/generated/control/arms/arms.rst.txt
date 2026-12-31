@@ -23,18 +23,39 @@ Classes
    :members:
 .. autoclass:: brom_drake.control.arms.inverse_dynamics_tracker.InverseDynamicsTracker
    :members:
+.. autoclass:: brom_drake.control.arms.inverse_servo_shaper.InverseServoShaper
+   :members:
 .. autoclass:: brom_drake.control.arms.joint_arm_controller.JointArmController
    :members:
+.. autoclass:: brom_drake.control.arms.joint_servo.JointServo
+   :members:
 .. autoclass:: brom_drake.control.arms.joint_target.JointTarget
+   :members:
+.. autoclass:: brom_drake.control.arms.joint_trajectory_table.JointTrajectoryTable
+   :members:
+.. autoclass:: brom_drake.control.arms.position_command_tracker._CommandSource
+   :members:
+.. autoclass:: brom_drake.control.arms.position_command_tracker.PositionCommandTracker
    :members:
 
 Functions
 ---------
 
 .. autofunction:: brom_drake.control.arms.inverse_dynamics_tracker.create_performer
+.. autofunction:: brom_drake.control.arms.inverse_servo_shaper.create_performer
+.. autofunction:: brom_drake.control.arms.joint_trajectory_table._plural
+.. autofunction:: brom_drake.control.arms.position_command_tracker.create_performer
 
 Variables
 ---------
 
 .. autodata:: brom_drake.control.arms.inverse_dynamics_tracker.DEFAULT_KP
+.. autodata:: brom_drake.control.arms.inverse_servo_shaper.DEFAULT_FRICTION_SPEED
+.. autodata:: brom_drake.control.arms.joint_servo.DEFAULT_HOLD_TIME
+.. autodata:: brom_drake.control.arms.joint_servo.DEFAULT_LAG
+.. autodata:: brom_drake.control.arms.joint_servo.FULL_TORQUE_ERROR
+.. autodata:: brom_drake.control.arms.joint_trajectory_table._KINDS
+.. autodata:: brom_drake.control.arms.position_command_tracker.DEFAULT_HOLD_TIME
+.. autodata:: brom_drake.control.arms.position_command_tracker.SUSPICIOUS_DISTANCE
+.. autodata:: brom_drake.control.arms.position_command_tracker.SUSPICIOUS_END
 

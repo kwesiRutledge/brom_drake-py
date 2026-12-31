@@ -3,7 +3,7 @@ CircleCalibration1
 
 .. note::
 
-   This production is **experimental**. Reports the peak and RMS wrist error and the execution metrics (metrics()). The arm is a setting (CIRCLE_ARMS) so other arms, such as the Neura Lara 5, can be added with their own circle defaults.
+   This production is **experimental**. Reports the peak and RMS wrist error and the execution metrics (metrics()). The arm is a setting (CIRCLE_ARMS), so others can be added with their own circle defaults. The UF850's joints have friction (on Drake 1.60 or later), so its tracking errors are larger.
 
 Move an arm's wrist around a circle (from inverse kinematics), driven by a joint trajectory tracker through the torque input.
 
@@ -11,7 +11,7 @@ Move an arm's wrist around a circle (from inverse kinematics), driven by a joint
 :Task: Trajectory tracking
 :Status: experimental
 :Arms: —
-:Hardware: Trossen WidowX AI (built-in gripper locked closed) on a table top.
+:Hardware: Trossen WidowX AI (built-in gripper locked closed) or UFACTORY 850 (bare flange), via arm, on a table top.
 :You provide: A performer of the JointTrajectoryTracker role (easy_cast_and_build), or nothing for the default InverseDynamicsTracker.
 :Roles to fill: JointTrajectoryTracker
 :API reference: :py:class:`brom_drake.productions.tracking.circle_calibration1.CircleCalibration1`
@@ -57,14 +57,14 @@ These are the initial conditions a caller may change (see :doc:`/features/produc
      - Type and range
      - Description
    * - ``arm``
-     - one of: trossen_widowx_ai
+     - one of: trossen_widowx_ai, ufactory_uf850
      - Which arm follows the circle.
    * - ``circle_center``
-     - vector of 3 values in [(0.15, -0.25, 0.1), (0.45, 0.25, 0.45)] m
-     - The circle's center in the arm's base frame, measured at the wrist. None uses the arm's default for the plane (for the WidowX AI: 0.30, 0, 0.20 m for horizontal circles and 0.35, 0, 0.30 m for vertical ones).
+     - vector of 3 values in [(0.15, -0.25, 0.1), (0.6, 0.25, 0.6)] m
+     - The circle's center in the arm's base frame, measured at the wrist. None uses the arm's default for the plane: for the WidowX AI, 0.30, 0, 0.20 m (horizontal) or 0.35, 0, 0.30 m (vertical); for the UF850, 0.45, 0, 0.25 m or 0.45, 0, 0.45 m. x and z may exceed 0.45 m for the UF850 only.
    * - ``circle_radius``
      - float in [0.02, 0.15] m
-     - The circle's radius. None uses the arm's default (0.10 m for the WidowX AI).
+     - The circle's radius. None uses the arm's default (0.10 m for both arms).
    * - ``circle_plane``
      - one of: horizontal, vertical
      - horizontal: parallel to the table, tool pointing down. vertical: facing the arm, tool pointing forward.

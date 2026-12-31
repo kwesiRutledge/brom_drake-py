@@ -18,6 +18,7 @@ Submodules
    robotiq/robotiq
    test_tube_holder/test_tube_holder
    trossen/trossen
+   ufactory/ufactory
    ur/ur
    wrenches/wrenches
 

@@ -11,6 +11,7 @@ Submodules
    debug/debug
    motion_planning/motion_planning
    pick_and_place/pick_and_place
+   tracking/tracking
 
 Classes
 -------
