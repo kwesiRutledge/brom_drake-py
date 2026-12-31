@@ -215,7 +215,7 @@ class CircleCalibration1(WristPathTrackingProduction):
         The name of ``path_plane`` in brom_drake 1.3.5, which still works. If both
         are given, ``path_plane`` counts.
 
-    .. versionchanged:: 1.3.6
+    .. versionchanged:: 1.3.7
        ``circle_plane`` is now ``path_plane``, as in every production of this type.
 
     *Raises*

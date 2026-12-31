@@ -777,7 +777,7 @@ class Scenario:
         it under the new one. Only the new names are in :meth:`schema`. A
         subclass keeps its parents' renames (see :meth:`old_field_names`).
 
-        .. versionadded:: 1.3.6
+        .. versionadded:: 1.3.7
 
     *Checks that compare fields*
 
@@ -852,7 +852,7 @@ class Scenario:
         name: ``renamed_fields`` of this class and its parents. A name that a
         subclass declares as a field again is that field, not an old name.
 
-        .. versionadded:: 1.3.6
+        .. versionadded:: 1.3.7
         """
         fields = {f.name for f in dataclasses.fields(cls)}
         return {
