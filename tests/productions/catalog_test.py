@@ -5,6 +5,7 @@ import json
 import unittest
 from importlib import resources as impresources
 from pathlib import Path
+from unittest import mock
 
 import brom_drake.all
 from brom_drake.productions.catalog import (
@@ -101,6 +102,50 @@ class ProductionCatalogCompletenessTest(unittest.TestCase):
                 self.assertTrue(info.user_provides.strip())
                 if info.status != ProductionStatus.kStable:
                     self.assertTrue(info.notes.strip(), "non-stable entries need notes")
+
+    #: What the productions that were stable before there was a process for it still lack.
+    #: Remove what you fill in. Do not add to it: a production graduates when it lacks
+    #: nothing (see docs/source/features/productions/graduating_productions.rst).
+    LACKING = {
+        "ShowMeThisModel": {"starter", "metrics", "notes"},
+        "ShowMeThisStaticGrasp": {"starter", "metrics", "notes"},
+        "AttemptGraspWithStaticWrist": {"starter", "metrics", "docs page", "notes"},
+        "AttemptGraspWithPuppeteerWrist": {"starter", "metrics", "docs page", "notes"},
+        "ChemLab1": {"metrics", "notes"},
+        "ShelfPlanning1": {"metrics", "notes"},
+        "ChemLab2": {"metrics", "docs page", "image", "notes"},
+        "CornellTech1": {"metrics", "docs page", "image", "notes"},
+    }
+
+    def test_stable_entries_are_complete1(self):
+        """
+        Description
+        -----------
+        The parts of graduating that a test can check: a starter that reports
+        metrics, a docs page, an image and notes on the production's limits.
+        """
+        for info in list_productions(status="stable"):
+            starter = (
+                None
+                if info.starter is None
+                else importlib.import_module(info.starter_module)
+            )
+            has = {
+                "starter": info.starter is not None,
+                "metrics": bool(getattr(starter, "SAPHIRA_METRICS", None))
+                and callable(getattr(starter, "saphira_metrics", None)),
+                "docs page": info.docs_page is not None,
+                "image": info.image is not None,
+                "notes": bool(info.notes.strip()),
+            }
+            lacking = {part for part, present in has.items() if not present}
+            with self.subTest(name=info.name):
+                self.assertEqual(lacking, self.LACKING.get(info.name, set()))
+        stable = {info.name for info in list_productions(status="stable")}
+        # (Add a production here when it graduates)
+        self.assertEqual(
+            stable, set(self.LACKING) | {"CircleCalibration1", "CornerTracking1"}
+        )
 
     def test_to_dict_is_json1(self):
         for info in all_productions():
@@ -216,6 +261,36 @@ class ProductionCatalogFilterTest(unittest.TestCase):
         self.assertEqual(
             list_productions(arm="ur10e"), list_productions(arm=ArmChoice.kUR10e)
         )
+
+    def test_arms_that_are_not_in_arm_choice1(self):
+        """
+        Description
+        -----------
+        The tracking productions' arms come from their scenarios. They can be
+        searched for, and are in the entry's data.
+        """
+        for arm, expected in [
+            ("ufactory_uf850", {"CircleCalibration1", "CornerTracking1"}),
+            ("trossen_widowx_ai", {"CircleCalibration1"}),
+        ]:
+            self.assertEqual({i.name for i in list_productions(arm=arm)}, expected)
+        info = get_production_info("CornerTracking1")
+        self.assertEqual(info.to_dict()["arms"], ["ufactory_uf850"])
+        self.assertTrue(info.supports_arm("ufactory_uf850"))
+        self.assertFalse(info.supports_arm("trossen_widowx_ai"))
+        self.assertIn("Arms:          ufactory_uf850", describe_production(info.name))
+        with self.assertRaisesRegex(ValueError, "not a known arm.*ur10e.*uf850"):
+            list_productions(arm="r2d2")
+
+    def test_arm_names_of_other_entries1(self):
+        """An entry that is not registered knows its own arms, and may have none."""
+        info = get_production_info("CornerTracking1")
+        schema = {"fields": [{"name": "arm", "choices": {"my_arm": "my_arm"}}]}
+        with mock.patch.object(ProductionInfo, "scenario_schema", return_value=schema):
+            self.assertTrue(info.supports_arm("my_arm"))
+        schema = {"fields": [{"name": "arm"}]}
+        with mock.patch.object(ProductionInfo, "scenario_schema", return_value=schema):
+            self.assertEqual(info.arm_names, [])
 
     def test_filter_by_role1(self):
         by_role = list_productions(role=kKinematicMotionPlanner)

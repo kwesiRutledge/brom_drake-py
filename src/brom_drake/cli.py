@@ -26,8 +26,11 @@ def _enum_values(enum_cls) -> List[str]:
 def _build_parser() -> argparse.ArgumentParser:
     # Imported here, not at module level, so that importing brom_drake.cli
     # (e.g., to read its docstring) does not load Drake.
-    from brom_drake.productions.catalog import ProductionStatus, ProductionTask
-    from brom_drake.stations.classical.arm_choice import ArmChoice
+    from brom_drake.productions.catalog import (
+        ProductionStatus,
+        ProductionTask,
+        arm_names,
+    )
 
     parser = argparse.ArgumentParser(
         prog="brom",
@@ -53,7 +56,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="What the production tests.",
     )
     list_parser.add_argument(
-        "--arm", choices=_enum_values(ArmChoice), help="An arm the production can use."
+        "--arm", choices=arm_names(), help="An arm the production can use."
     )
     list_parser.add_argument(
         "--role",
@@ -128,7 +131,7 @@ def _list(args) -> int:
         [
             info.name,
             info.task.value,
-            ", ".join(arm.value for arm in info.arms) or "-",
+            ", ".join(info.arm_names) or "-",
             ", ".join(info.role_names) or "-",
             info.status.value,
         ]

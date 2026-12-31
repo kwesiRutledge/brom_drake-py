@@ -24,10 +24,10 @@ from brom_drake.productions.catalog import (
     ProductionStatus,
     ProductionTask,
     all_productions,
+    arm_names,
     describe_scenario_field,
     list_productions,
 )
-from brom_drake.stations.classical.arm_choice import ArmChoice
 
 #: The repository root (docs/..).
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -93,7 +93,7 @@ def _cell(text: str) -> str:
 
 
 def _arms(info: ProductionInfo) -> str:
-    return ", ".join(arm.value for arm in info.arms) or "\u2014"
+    return ", ".join(info.arm_names) or "\u2014"
 
 
 def _roles(info: ProductionInfo) -> str:
@@ -117,6 +117,7 @@ def _copy_image(info: ProductionInfo, images_dir: Path) -> Optional[str]:
 def _usage_snippet(info: ProductionInfo) -> List[str]:
     """A short code block showing how the production is cast and built."""
     lines = [".. code-block:: python", ""]
+    run = ["simulator.AdvanceTo(10.0)"]
     body = [f"from {info.import_path} import {info.name}", ""]
     if (
         "OfflineMotionPlanner" in info.role_names
@@ -129,6 +130,20 @@ def _usage_snippet(info: ProductionInfo) -> List[str]:
             f"production = {info.name}(meshcat_port_number=None)",
             "diagram, diagram_context = production.easy_cast_and_build(my_planner)",
         ]
+    elif info.role_parameters:
+        arguments = ", ".join(f"{name}=..." for name in info.role_parameters)
+        body += [
+            f"production = {info.name}(meshcat_port_number=None)",
+            f"# Pass your own performers ({arguments}), or none for the defaults",
+            "diagram, diagram_context = production.easy_cast_and_build()",
+        ]
+        if hasattr(info.production_class, "simulation_duration"):
+            run = [
+                "simulator.Initialize()",
+                "simulator.AdvanceTo(production.simulation_duration)",
+            ]
+    elif info.starter is not None:
+        return ["Start from its starter script, below, which runs as written.", ""]
     else:
         body += [
             f"production = {info.name}(...)  # see the arguments below",
@@ -138,7 +153,7 @@ def _usage_snippet(info: ProductionInfo) -> List[str]:
         "",
         "from pydrake.all import Simulator",
         "simulator = Simulator(diagram, diagram_context)",
-        "simulator.AdvanceTo(10.0)",
+        *run,
     ]
     lines += ["   " + line if line else "" for line in body]
     return lines + [""]
@@ -323,11 +338,11 @@ def _catalog_index(infos: List[ProductionInfo]) -> str:
         lines.append("")
 
     lines += [_heading("By arm", "-")]
-    for arm in ArmChoice:
+    for arm in arm_names():
         matching = list_productions(arm=arm)
         names = ", ".join(f":doc:`{i.name}`" for i in matching) or "(none yet)"
-        lines += [f"- ``{arm.value}``: {names}"]
-    no_arm = [i for i in infos if not i.arms]
+        lines += [f"- ``{arm}``: {names}"]
+    no_arm = [i for i in infos if not i.arm_names]
     if no_arm:
         names = ", ".join(f":doc:`{i.name}`" for i in no_arm)
         lines += [f"- None of these (see the Hardware on each page): {names}"]
