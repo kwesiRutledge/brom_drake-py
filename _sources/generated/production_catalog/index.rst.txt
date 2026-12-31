@@ -169,8 +169,8 @@ Pick and place
 Trajectory tracking
 ^^^^^^^^^^^^^^^^^^^
 
-- :doc:`CircleCalibration1`: Move an arm's wrist around a circle (from inverse kinematics), driven by a joint trajectory tracker through the torque input.
-- :doc:`CornerTracking1`: Move an arm's wrist around a rounded rectangle at process speed, then hold it still, with joint friction and, if you add one, a payload that the tracker is not told about.
+- :doc:`CircleCalibration1`: Follow a circle, for as many laps as you like. Measures how far the arm's wrist strays from it.
+- :doc:`CornerTracking1`: Follow a path with tight corners at process speed, then hold still. Measures path error, corner overshoot and leftover motion.
 
 By arm
 ------

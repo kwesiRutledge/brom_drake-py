@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../../genindex.html"><link rel="search" title="Search" href="../../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.productions.starters.corner_tracking1 - brom_drake-py 1.3.7 documentation</title>
+        <title>brom_drake.productions.starters.corner_tracking1 - brom_drake-py 1.3.7.post1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.3.7 documentation</div></a>
+      <a href="../../../../index.html"><div class="brand">brom_drake-py 1.3.7.post1 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.3.7 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.3.7.post1 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -647,10 +647,16 @@
 <span class="sd">rounded rectangle at process speed, then holds still, driven by a joint trajectory</span>
 <span class="sd">tracker).</span>
 
-<span class="sd">It builds CornerTracking1 without Meshcat, follows the path with brom_drake's default</span>
-<span class="sd">tracker (InverseDynamicsTracker) and prints the metrics. To test your own tracker,</span>
-<span class="sd">replace ``make_tracker`` below: it must return a performer of the</span>
-<span class="sd">JointTrajectoryTracker role (see brom_drake.all.kJointTrajectoryTracker).</span>
+<span class="sd">It builds CornerTracking1 without Meshcat, sends the path to the arm's simulated servo as</span>
+<span class="sd">joint positions (PositionCommandTracker) and prints the metrics. The servo trails its</span>
+<span class="sd">commands, as a real arm's does, which is the error to improve on. To test your own code,</span>
+<span class="sd">replace ``make_tracker`` below. Either:</span>
+
+<span class="sd">- play your own position commands, with</span>
+<span class="sd">  ``PositionCommandTracker(plant, commands=JointTrajectoryTable.load(path))``; or</span>
+<span class="sd">- return your own tracker: a performer of the JointTrajectoryTracker role (see</span>
+<span class="sd">  brom_drake.all.kJointTrajectoryTracker).</span>
+
 <span class="sd">Make the task harder with CornerTracking1's arguments (speed_scale, corner_radius,</span>
 <span class="sd">payload_mass, friction_scale).</span>
 <span class="sd">"""</span>
@@ -660,7 +666,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.all</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">CORNER_TRACKING1_METRICS</span><span class="p">,</span>
     <span class="n">CornerTracking1</span><span class="p">,</span>
-    <span class="n">InverseDynamicsTracker</span><span class="p">,</span>
+    <span class="n">PositionCommandTracker</span><span class="p">,</span>
 <span class="p">)</span>
 
 <span class="c1"># Saphira reports and compares these on every pull request (see its custom metrics</span>
@@ -680,10 +686,9 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">make_tracker</span><span class="p">(</span><span class="n">production</span><span class="p">:</span> <span class="n">CornerTracking1</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Replace this with your own tracker. It gets the station's controller plant (the</span>
-<span class="sd">    arm's nominal model, without the payload); the default tracker lets the first run</span>
-<span class="sd">    pass.</span>
+<span class="sd">    arm's nominal model, without the payload); this one lets the first run pass.</span>
 <span class="sd">    """</span>
-    <span class="k">return</span> <span class="n">InverseDynamicsTracker</span><span class="p">(</span><span class="n">production</span><span class="o">.</span><span class="n">station</span><span class="o">.</span><span class="n">controller_plant</span><span class="p">)</span></div>
+    <span class="k">return</span> <span class="n">PositionCommandTracker</span><span class="p">(</span><span class="n">production</span><span class="o">.</span><span class="n">station</span><span class="o">.</span><span class="n">controller_plant</span><span class="p">)</span></div>
 
 
 
@@ -740,7 +745,7 @@
       
     </aside>
   </div>
-</div><script src="../../../../_static/documentation_options.js?v=d4a0791e"></script>
+</div><script src="../../../../_static/documentation_options.js?v=036fc0cd"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/scripts/furo.js?v=46bd48cc"></script>

@@ -6,17 +6,17 @@ CircleCalibration1
    :width: 70%
    :align: center
 
-Move an arm's wrist around a circle (from inverse kinematics), driven by a joint trajectory tracker through the torque input.
+Follow a circle, for as many laps as you like. Measures how far the arm's wrist strays from it.
 
 :ID: ``CircleCalibration1``
 :Task: Trajectory tracking
 :Status: stable
 :Arms: trossen_widowx_ai, ufactory_uf850
 :Hardware: Trossen WidowX AI (built-in gripper locked closed) or UFACTORY 850 (bare flange), via arm, on a table top.
-:You provide: A performer of the JointTrajectoryTracker role (easy_cast_and_build), or nothing for the default InverseDynamicsTracker.
+:You provide: A tracking controller, which drives the arm's joints.
 :Roles to fill: JointTrajectoryTracker
 :API reference: :py:class:`brom_drake.productions.tracking.circle_calibration1.CircleCalibration1`
-:Notes: Reports the peak and RMS wrist error and the execution metrics (metrics()). The UF850's joints have friction (on Drake 1.60 or later), so its errors are larger, and Settling Time is then the length of the run unless the tracker makes up for it. Its friction and motor inertia are not measured values. PositionCommandTracker needs the UF850: its default servo is unstable on the WidowX AI.
+:Notes: Reports the peak and RMS wrist error and the execution metrics (metrics()). Pass your tracker to easy_cast_and_build (a performer of the JointTrajectoryTracker role; InverseDynamicsTracker if you pass none). The UF850's joints have friction (on Drake 1.60 or later), so its errors are larger, and Settling Time is then the length of the run unless the tracker makes up for it. Its friction and motor inertia are not measured values. PositionCommandTracker needs the UF850: its default servo is unstable on the WidowX AI.
 
 How to use it
 -------------

@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="../../genindex.html"><link rel="search" title="Search" href="../../search.html"><link rel="next" title="CornellTech2" href="CornellTech2.html"><link rel="prev" title="CircleCalibration1" href="CircleCalibration1.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>CornerTracking1 - brom_drake-py 1.3.7 documentation</title>
+        <title>CornerTracking1 - brom_drake-py 1.3.7.post1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../index.html"><div class="brand">brom_drake-py 1.3.7 documentation</div></a>
+      <a href="../../index.html"><div class="brand">brom_drake-py 1.3.7.post1 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -183,7 +183,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.3.7 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.3.7.post1 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -652,7 +652,7 @@
 <h1>CornerTracking1<a class="headerlink" href="#cornertracking1" title="Link to this heading">¶</a></h1>
 <a class="reference internal image-reference" href="../../_images/corner_tracking1.gif"><img alt="CornerTracking1" class="align-center" src="../../_images/corner_tracking1.gif" style="width: 70%;" />
 </a>
-<p>Move an arm’s wrist around a rounded rectangle at process speed, then hold it still, with joint friction and, if you add one, a payload that the tracker is not told about.</p>
+<p>Follow a path with tight corners at process speed, then hold still. Measures path error, corner overshoot and leftover motion.</p>
 <dl class="field-list simple">
 <dt class="field-odd">ID<span class="colon">:</span></dt>
 <dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">CornerTracking1</span></code></p>
@@ -670,7 +670,7 @@
 <dd class="field-odd"><p>UFACTORY 850 (bare flange) on a table top, torque input.</p>
 </dd>
 <dt class="field-even">You provide<span class="colon">:</span></dt>
-<dd class="field-even"><p>A performer of the JointTrajectoryTracker role (easy_cast_and_build), or nothing for the default InverseDynamicsTracker.</p>
+<dd class="field-even"><p>A tracking controller, or position commands for the arm to follow.</p>
 </dd>
 <dt class="field-odd">Roles to fill<span class="colon">:</span></dt>
 <dd class="field-odd"><p>JointTrajectoryTracker</p>
@@ -679,7 +679,7 @@
 <dd class="field-even"><p><a class="reference internal" href="../productions/tracking/tracking.html#brom_drake.productions.tracking.corner_tracking1.CornerTracking1" title="brom_drake.productions.tracking.corner_tracking1.CornerTracking1"><code class="xref py py-class docutils literal notranslate"><span class="pre">brom_drake.productions.tracking.corner_tracking1.CornerTracking1</span></code></a></p>
 </dd>
 <dt class="field-odd">Notes<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Reports the contour and tracking errors, the overshoot in the corners, the residual motion after the stop, and the execution metrics (metrics()). Joint friction needs Drake 1.60 or later. The arm’s friction and motor inertia are not measured values, so compare trackers with it rather than reading its errors as a real UF850’s. The servo settings matter only to a tracker with a servo, whose default gains are refused at a time step of 4 ms.</p>
+<dd class="field-odd"><p>Reports the contour and tracking errors, the overshoot in the corners, the residual motion after the stop, and the execution metrics (metrics()). Pass your tracker to easy_cast_and_build (a performer of the JointTrajectoryTracker role; InverseDynamicsTracker if you pass none). payload_mass adds a payload that the tracker is not told about. Joint friction needs Drake 1.60 or later. The arm’s friction and motor inertia are not measured values, so compare trackers with it rather than reading its errors as a real UF850’s. The servo settings matter only to a tracker with a servo, whose default gains are refused at a time step of 4 ms.</p>
 </dd>
 </dl>
 <section id="how-to-use-it">
@@ -797,10 +797,16 @@
 <span class="sd">rounded rectangle at process speed, then holds still, driven by a joint trajectory</span>
 <span class="sd">tracker).</span>
 
-<span class="sd">It builds CornerTracking1 without Meshcat, follows the path with brom_drake's default</span>
-<span class="sd">tracker (InverseDynamicsTracker) and prints the metrics. To test your own tracker,</span>
-<span class="sd">replace ``make_tracker`` below: it must return a performer of the</span>
-<span class="sd">JointTrajectoryTracker role (see brom_drake.all.kJointTrajectoryTracker).</span>
+<span class="sd">It builds CornerTracking1 without Meshcat, sends the path to the arm's simulated servo as</span>
+<span class="sd">joint positions (PositionCommandTracker) and prints the metrics. The servo trails its</span>
+<span class="sd">commands, as a real arm's does, which is the error to improve on. To test your own code,</span>
+<span class="sd">replace ``make_tracker`` below. Either:</span>
+
+<span class="sd">- play your own position commands, with</span>
+<span class="sd">  ``PositionCommandTracker(plant, commands=JointTrajectoryTable.load(path))``; or</span>
+<span class="sd">- return your own tracker: a performer of the JointTrajectoryTracker role (see</span>
+<span class="sd">  brom_drake.all.kJointTrajectoryTracker).</span>
+
 <span class="sd">Make the task harder with CornerTracking1's arguments (speed_scale, corner_radius,</span>
 <span class="sd">payload_mass, friction_scale).</span>
 <span class="sd">"""</span>
@@ -810,7 +816,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">brom_drake.all</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">CORNER_TRACKING1_METRICS</span><span class="p">,</span>
     <span class="n">CornerTracking1</span><span class="p">,</span>
-    <span class="n">InverseDynamicsTracker</span><span class="p">,</span>
+    <span class="n">PositionCommandTracker</span><span class="p">,</span>
 <span class="p">)</span>
 
 <span class="c1"># Saphira reports and compares these on every pull request (see its custom metrics</span>
@@ -825,10 +831,9 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">make_tracker</span><span class="p">(</span><span class="n">production</span><span class="p">:</span> <span class="n">CornerTracking1</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Replace this with your own tracker. It gets the station's controller plant (the</span>
-<span class="sd">    arm's nominal model, without the payload); the default tracker lets the first run</span>
-<span class="sd">    pass.</span>
+<span class="sd">    arm's nominal model, without the payload); this one lets the first run pass.</span>
 <span class="sd">    """</span>
-    <span class="k">return</span> <span class="n">InverseDynamicsTracker</span><span class="p">(</span><span class="n">production</span><span class="o">.</span><span class="n">station</span><span class="o">.</span><span class="n">controller_plant</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">PositionCommandTracker</span><span class="p">(</span><span class="n">production</span><span class="o">.</span><span class="n">station</span><span class="o">.</span><span class="n">controller_plant</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
@@ -926,7 +931,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=d4a0791e"></script>
+</div><script src="../../_static/documentation_options.js?v=036fc0cd"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

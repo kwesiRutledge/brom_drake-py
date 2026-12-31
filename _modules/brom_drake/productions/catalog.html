@@ -5,7 +5,7 @@
     <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html">
 
     <!-- Generated with Sphinx 9.2.0 and Furo 2025.12.19 -->
-        <title>brom_drake.productions.catalog - brom_drake-py 1.3.7 documentation</title>
+        <title>brom_drake.productions.catalog - brom_drake-py 1.3.7.post1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
@@ -161,7 +161,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../../../index.html"><div class="brand">brom_drake-py 1.3.7 documentation</div></a>
+      <a href="../../../index.html"><div class="brand">brom_drake-py 1.3.7.post1 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -182,7 +182,7 @@
       
       <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../index.html">
   
-  <span class="sidebar-brand-text">brom_drake-py 1.3.7 documentation</span>
+  <span class="sidebar-brand-text">brom_drake-py 1.3.7.post1 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -1293,13 +1293,10 @@
         <span class="n">task</span><span class="o">=</span><span class="n">ProductionTask</span><span class="o">.</span><span class="n">kTrajectoryTracking</span><span class="p">,</span>
         <span class="n">status</span><span class="o">=</span><span class="n">ProductionStatus</span><span class="o">.</span><span class="n">kStable</span><span class="p">,</span>
         <span class="n">summary</span><span class="o">=</span><span class="p">(</span>
-            <span class="s2">"Move an arm's wrist around a circle (from inverse kinematics), "</span>
-            <span class="s2">"driven by a joint trajectory tracker through the torque input."</span>
+            <span class="s2">"Follow a circle, for as many laps as you like. Measures how far the "</span>
+            <span class="s2">"arm's wrist strays from it."</span>
         <span class="p">),</span>
-        <span class="n">user_provides</span><span class="o">=</span><span class="p">(</span>
-            <span class="s2">"A performer of the JointTrajectoryTracker role (easy_cast_and_build), "</span>
-            <span class="s2">"or nothing for the default InverseDynamicsTracker."</span>
-        <span class="p">),</span>
+        <span class="n">user_provides</span><span class="o">=</span><span class="s2">"A tracking controller, which drives the arm's joints."</span><span class="p">,</span>
         <span class="n">hardware</span><span class="o">=</span><span class="p">(</span>
             <span class="s2">"Trossen WidowX AI (built-in gripper locked closed) or UFACTORY 850 "</span>
             <span class="s2">"(bare flange), via arm, on a table top."</span>
@@ -1309,7 +1306,9 @@
         <span class="n">image</span><span class="o">=</span><span class="s2">"promo/productions/tracking/circle_calibration1.gif"</span><span class="p">,</span>
         <span class="n">notes</span><span class="o">=</span><span class="p">(</span>
             <span class="s2">"Reports the peak and RMS wrist error and the execution metrics "</span>
-            <span class="s2">"(metrics()). The UF850's joints have friction (on Drake 1.60 or later), "</span>
+            <span class="s2">"(metrics()). Pass your tracker to easy_cast_and_build (a performer of the "</span>
+            <span class="s2">"JointTrajectoryTracker role; InverseDynamicsTracker if you pass none). The "</span>
+            <span class="s2">"UF850's joints have friction (on Drake 1.60 or later), "</span>
             <span class="s2">"so its errors are larger, and Settling Time is then the length of the "</span>
             <span class="s2">"run unless the tracker makes up for it. Its friction and motor inertia "</span>
             <span class="s2">"are not measured values. PositionCommandTracker needs the UF850: its "</span>
@@ -1321,13 +1320,11 @@
         <span class="n">task</span><span class="o">=</span><span class="n">ProductionTask</span><span class="o">.</span><span class="n">kTrajectoryTracking</span><span class="p">,</span>
         <span class="n">status</span><span class="o">=</span><span class="n">ProductionStatus</span><span class="o">.</span><span class="n">kStable</span><span class="p">,</span>
         <span class="n">summary</span><span class="o">=</span><span class="p">(</span>
-            <span class="s2">"Move an arm's wrist around a rounded rectangle at process speed, then "</span>
-            <span class="s2">"hold it still, with joint friction and, if you add one, a payload that "</span>
-            <span class="s2">"the tracker is not told about."</span>
+            <span class="s2">"Follow a path with tight corners at process speed, then hold still. "</span>
+            <span class="s2">"Measures path error, corner overshoot and leftover motion."</span>
         <span class="p">),</span>
         <span class="n">user_provides</span><span class="o">=</span><span class="p">(</span>
-            <span class="s2">"A performer of the JointTrajectoryTracker role (easy_cast_and_build), "</span>
-            <span class="s2">"or nothing for the default InverseDynamicsTracker."</span>
+            <span class="s2">"A tracking controller, or position commands for the arm to follow."</span>
         <span class="p">),</span>
         <span class="n">hardware</span><span class="o">=</span><span class="s2">"UFACTORY 850 (bare flange) on a table top, torque input."</span><span class="p">,</span>
         <span class="n">starter</span><span class="o">=</span><span class="s2">"corner_tracking1.py"</span><span class="p">,</span>
@@ -1336,7 +1333,10 @@
         <span class="n">notes</span><span class="o">=</span><span class="p">(</span>
             <span class="s2">"Reports the contour and tracking errors, the overshoot in the corners, "</span>
             <span class="s2">"the residual motion after the stop, and the execution metrics "</span>
-            <span class="s2">"(metrics()). Joint friction needs Drake 1.60 or later. The arm's "</span>
+            <span class="s2">"(metrics()). Pass your tracker to easy_cast_and_build (a performer of the "</span>
+            <span class="s2">"JointTrajectoryTracker role; InverseDynamicsTracker if you pass none). "</span>
+            <span class="s2">"payload_mass adds a payload that the tracker is not told about. Joint "</span>
+            <span class="s2">"friction needs Drake 1.60 or later. The arm's "</span>
             <span class="s2">"friction and motor inertia are not measured values, so compare trackers "</span>
             <span class="s2">"with it rather than reading its errors as a real UF850's. The servo "</span>
             <span class="s2">"settings matter only to a tracker with a servo, whose default gains are "</span>
@@ -1675,7 +1675,7 @@
       
     </aside>
   </div>
-</div><script src="../../../_static/documentation_options.js?v=d4a0791e"></script>
+</div><script src="../../../_static/documentation_options.js?v=036fc0cd"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>
