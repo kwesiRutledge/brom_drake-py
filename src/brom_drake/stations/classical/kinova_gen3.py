@@ -3,8 +3,6 @@ from importlib import resources as impresources
 from pydrake.all import RigidTransform
 from typing import Optional, Sequence, Union
 
-import numpy as np
-
 # Local imports
 from brom_drake import robots
 from brom_drake.robots.gripper_type import GripperType
@@ -97,9 +95,13 @@ class KinovaGen3Station(ClassicalArmStation):
         for every joint or one per joint, set on the arm's actuators in both the
         simulated plant and the controller's plant. By default 0.1 kg m^2 per joint
         (``DEFAULT_GEN3_REFLECTED_INERTIA``, the armature of MuJoCo Menagerie's Gen3
-        model). Use 0 for none, as before brom_drake 1.3.5.
+        model). Use 0 (or None) for none, as before brom_drake 1.3.5.
 
         .. versionadded:: 1.3.5
+
+        .. versionchanged:: 1.3.6
+            Also takes effect with Drake 1.59 and older, where it was silently
+            left out.
 
     *Diagram*
 
@@ -141,16 +143,8 @@ class KinovaGen3Station(ClassicalArmStation):
             float, Sequence[float]
         ] = DEFAULT_GEN3_REFLECTED_INERTIA,
     ):
-        # The variant and the motors must be known before the parent constructor calls AddArm()
+        # The variant must be known before the parent constructor calls AddArm()
         self.variant = variant
-        values = np.asarray(reflected_inertia, dtype=float).reshape(-1)
-        if values.size not in (1, variant.num_dofs) or np.any(values < 0):
-            raise ValueError(
-                f"reflected_inertia must be one non-negative value or {variant.num_dofs} "
-                f"(one per joint); received {reflected_inertia}."
-            )
-        self.reflected_inertia = np.broadcast_to(values, (variant.num_dofs,)).copy()
-
         super().__init__(
             time_step=time_step,
             meshcat_port_number=meshcat_port_number,
@@ -158,25 +152,8 @@ class KinovaGen3Station(ClassicalArmStation):
             model_gripper_in_controller=model_gripper_in_controller,
             X_WorldBase=X_WorldBase,
             use_built_in_arm_controller=use_built_in_arm_controller,
+            reflected_inertia=reflected_inertia,
         )
-
-    def add_arm_to_plant_with_ee_frame(self, arm_urdf_path, plant, *args, **kwargs):
-        """
-        Adds the arm as ``ClassicalArmStation`` does, then gives each of its actuators
-        the station's reflected inertia (rotor inertia, with a gear ratio of 1).
-        """
-        arm, end_effector_frame = super().add_arm_to_plant_with_ee_frame(
-            arm_urdf_path, plant, *args, **kwargs
-        )
-        actuators = [
-            plant.get_joint_actuator(index)
-            for index in plant.GetJointActuatorIndices(arm)
-        ]
-        actuators.sort(key=lambda actuator: actuator.joint().velocity_start())
-        for actuator, inertia in zip(actuators, self.reflected_inertia):
-            actuator.set_default_gear_ratio(1.0)
-            actuator.set_default_rotor_inertia(float(inertia))
-        return arm, end_effector_frame
 
     def arm_urdf_path(self) -> str:
         """

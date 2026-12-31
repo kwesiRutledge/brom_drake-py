@@ -18,6 +18,7 @@ from pydrake.all import ConstantVectorSource, DiagramBuilder, Simulator
 from brom_drake.control import InverseDynamicsTracker
 from brom_drake.stations.classical import UF850Station
 from brom_drake.stations.classical.uf850 import (
+    DEFAULT_UF850_REFLECTED_INERTIA,
     UF850_URDF_PATH,
     drake_simulates_joint_friction,
 )
@@ -58,10 +59,14 @@ def simulate(builder, station, q0, duration=2.0, frictionless=False):
     return plant.GetPositions(context, station.arm)
 
 
-def torque_station_with(builder, torques=None):
+def torque_station_with(builder, torques=None, **station_kwargs):
     """A torque-input station, driven by the default tracker unless ``torques``."""
     station = builder.AddSystem(
-        UF850Station(meshcat_port_number=None, use_built_in_arm_controller=False)
+        UF850Station(
+            meshcat_port_number=None,
+            use_built_in_arm_controller=False,
+            **station_kwargs,
+        )
     )
     station.Finalize()
     if torques is not None:
@@ -241,7 +246,8 @@ class UF850StationTest(unittest.TestCase):
             atol=1e-5,
         )
         np.testing.assert_allclose(
-            np.diag(plant.CalcMassMatrix(context)),
+            # The links' share, without the motors'
+            np.diag(plant.CalcMassMatrix(context)) - DEFAULT_UF850_REFLECTED_INERTIA,
             [1.494896, 2.090166, 0.739364, 9.42260e-3, 3.77611e-3, 2.32578e-4],
             rtol=1e-5,
         )
@@ -290,7 +296,7 @@ class UF850StationTest(unittest.TestCase):
         """Test the default behavior: friction leaves an error on every joint."""
         error = np.abs(self.built_in_controller_error(frictionless=False))
         self.assertGreater(np.min(error), 1e-3)
-        self.assertLess(np.max(error), 0.051)
+        self.assertLess(np.max(error), 0.04)
 
     def test_default_tracker_holds_pose(self):
         """Test that, without friction, the default tracker holds and returns."""
@@ -310,11 +316,24 @@ class UF850StationTest(unittest.TestCase):
         builder = DiagramBuilder()
         station = torque_station_with(builder)
         error = simulate(builder, station, Q_HOLD + 0.05) - Q_HOLD
-        self.assertLess(np.max(np.abs(error)), 0.051)
-        self.assertGreater(error[0], 5e-3)  # partway back
-        # The wrist is too light (no motor inertia) for its gain to move it at all.
-        # Expect this line to change when the station gets motor inertia.
-        self.assertGreater(error[5], 0.049)
+        self.assertGreater(np.min(error), 1e-3)
+        self.assertLess(np.max(error), 0.04)
+
+    @unittest.skipUnless(
+        drake_simulates_joint_friction(), "needs a Drake with joint friction (1.60+)"
+    )
+    def test_motor_inertia_lets_the_wrist_move(self):
+        """Test that joint6 comes back with the motors' inertia, and not without it."""
+        offset = np.array([0, 0, 0, 0, 0, 0.5])
+        for inertia, low, high in [
+            (0.0, 0.49, 0.51),
+            (DEFAULT_UF850_REFLECTED_INERTIA, 0.0, 0.02),
+        ]:
+            builder = DiagramBuilder()
+            station = torque_station_with(builder, reflected_inertia=inertia)
+            error = simulate(builder, station, Q_HOLD + offset, duration=4.0) - Q_HOLD
+            self.assertGreaterEqual(abs(error[5]), low)
+            self.assertLessEqual(abs(error[5]), high)
 
     def test_arm_falls_without_torque(self):
         """Test that gravity acts: it beats the friction and the arm falls."""

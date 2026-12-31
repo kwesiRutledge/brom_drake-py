@@ -12,10 +12,10 @@ from brom_drake.stations.classical.kinova_gen3 import (
 
 
 def reflected_inertias(plant, arm):
-    actuators = [
-        plant.get_joint_actuator(i) for i in plant.GetJointActuatorIndices(arm)
-    ]
-    actuators.sort(key=lambda a: a.joint().velocity_start())
+    # Works before the plant is finalized, on every supported Drake
+    actuators = [plant.get_joint_actuator(i) for i in plant.GetJointActuatorIndices()]
+    actuators = [a for a in actuators if a.model_instance() == arm]
+    actuators.sort(key=lambda a: int(a.joint().index()))
     return np.array([a.default_reflected_inertia() for a in actuators])
 
 

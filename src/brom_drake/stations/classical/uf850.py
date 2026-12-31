@@ -1,5 +1,5 @@
 from importlib import resources as impresources
-from typing import Optional
+from typing import Optional, Sequence, Union
 import warnings
 
 from pydrake.all import (
@@ -16,6 +16,12 @@ from brom_drake.stations.classical.classical_arm_station import ClassicalArmStat
 
 #: The path to the UFACTORY 850's URDF (in brom_drake's robot models)
 UF850_URDF_PATH = str(impresources.files(robots) / "models/ufactory/uf850/uf850.urdf")
+
+#: The reflected inertia of each UF850 joint's motor and gearbox (kg m^2). A
+#: PLACEHOLDER: UFACTORY's URDF has none, and we have no published value, so this is the
+#: Kinova Gen3's (``DEFAULT_GEN3_REFLECTED_INERTIA``). The UF850's larger shoulder
+#: motors probably have more, and its wrist motors less.
+DEFAULT_UF850_REFLECTED_INERTIA = 0.1
 
 
 def drake_simulates_joint_friction() -> bool:
@@ -48,9 +54,13 @@ class UF850Station(ClassicalArmStation):
     - The station's controller and ``InverseDynamicsTracker`` compensate for damping
       (their model has it too) but not for friction, so friction leaves a tracking
       error that the gains alone must shrink.
-    - The model has no motor inertia, which leaves the wrist so light that those gains
-      (scaled by the mass matrix) barely overcome its friction: with the arm bent,
-      joints 4, 5 and 6 can stop about 0.25, 0.85 and 4.7 rad from the target.
+    - A joint stops about friction / (gain x mass matrix diagonal) from its target. The
+      URDF has no motor inertia, so the wrist would be too light for the gains to move:
+      with the arm bent, joints 4, 5 and 6 could stop 0.25, 0.85 and 4.7 rad off. The
+      station therefore adds motor inertia (see ``reflected_inertia``), after which
+      each joint moved on its own stops within about 0.03 rad. For the wrist joints
+      that error is roughly inversely proportional to this placeholder inertia, so
+      compare trackers with it, but do not read much into its size.
     - ``measured_ee_wrench`` subtracts only gravity, so it reports the torques that
       friction and damping cost as a wrench on the end effector: tens of newtons,
       from friction even when the arm is still and touches nothing.
@@ -82,6 +92,13 @@ class UF850Station(ClassicalArmStation):
         the arm takes torques on ``applied_arm_torque``, for a performer of
         ``kJointTrajectoryTracker`` (see ``ClassicalArmStation``).
 
+    reflected_inertia: float or list of floats, optional
+        The reflected inertia of each joint's motor and gearbox (kg m^2), one value
+        for every joint or one per joint, in both the simulated plant and the
+        controller plant. By default 0.1 kg m^2 per joint
+        (``DEFAULT_UF850_REFLECTED_INERTIA``), a placeholder until a value for this arm
+        is known. Use 0 (or None) for none, as in UFACTORY's URDF.
+
     *Diagram*
 
     With the built-in controller, the station takes ``desired_joint_positions``
@@ -103,6 +120,9 @@ class UF850Station(ClassicalArmStation):
         meshcat_port_number: int = 7001,
         X_WorldBase: Optional[RigidTransform] = None,
         use_built_in_arm_controller: bool = True,
+        reflected_inertia: Union[
+            float, Sequence[float]
+        ] = DEFAULT_UF850_REFLECTED_INERTIA,
     ):
         if not drake_simulates_joint_friction():
             warnings.warn(
@@ -117,6 +137,7 @@ class UF850Station(ClassicalArmStation):
             model_gripper_in_controller=False,
             X_WorldBase=X_WorldBase,
             use_built_in_arm_controller=use_built_in_arm_controller,
+            reflected_inertia=reflected_inertia,
         )
 
     def arm_urdf_path(self) -> str:
