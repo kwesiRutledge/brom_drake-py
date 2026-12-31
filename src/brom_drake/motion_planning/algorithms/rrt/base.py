@@ -120,7 +120,7 @@ class BaseRRTPlanner(MotionPlanner):
         q_start: np.ndarray,
         q_goal: np.ndarray,
         collision_check_fcn: Callable[[np.ndarray], bool] = None,
-    ) -> Tuple[nx.DiGraph, bool]:
+    ) -> Tuple[nx.DiGraph, int]:
         """
         Description:
             This function executes the RRT planning algorithm.
