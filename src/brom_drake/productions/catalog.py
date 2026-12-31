@@ -619,13 +619,10 @@ for _info in (
         task=ProductionTask.kTrajectoryTracking,
         status=ProductionStatus.kStable,
         summary=(
-            "Move an arm's wrist around a circle (from inverse kinematics), "
-            "driven by a joint trajectory tracker through the torque input."
+            "Follow a circle, for as many laps as you like. Measures how far the "
+            "arm's wrist strays from it."
         ),
-        user_provides=(
-            "A performer of the JointTrajectoryTracker role (easy_cast_and_build), "
-            "or nothing for the default InverseDynamicsTracker."
-        ),
+        user_provides="A tracking controller, which drives the arm's joints.",
         hardware=(
             "Trossen WidowX AI (built-in gripper locked closed) or UFACTORY 850 "
             "(bare flange), via arm, on a table top."
@@ -635,7 +632,9 @@ for _info in (
         image="promo/productions/tracking/circle_calibration1.gif",
         notes=(
             "Reports the peak and RMS wrist error and the execution metrics "
-            "(metrics()). The UF850's joints have friction (on Drake 1.60 or later), "
+            "(metrics()). Pass your tracker to easy_cast_and_build (a performer of the "
+            "JointTrajectoryTracker role; InverseDynamicsTracker if you pass none). The "
+            "UF850's joints have friction (on Drake 1.60 or later), "
             "so its errors are larger, and Settling Time is then the length of the "
             "run unless the tracker makes up for it. Its friction and motor inertia "
             "are not measured values. PositionCommandTracker needs the UF850: its "
@@ -647,13 +646,11 @@ for _info in (
         task=ProductionTask.kTrajectoryTracking,
         status=ProductionStatus.kStable,
         summary=(
-            "Move an arm's wrist around a rounded rectangle at process speed, then "
-            "hold it still, with joint friction and, if you add one, a payload that "
-            "the tracker is not told about."
+            "Follow a path with tight corners at process speed, then hold still. "
+            "Measures path error, corner overshoot and leftover motion."
         ),
         user_provides=(
-            "A performer of the JointTrajectoryTracker role (easy_cast_and_build), "
-            "or nothing for the default InverseDynamicsTracker."
+            "A tracking controller, or position commands for the arm to follow."
         ),
         hardware="UFACTORY 850 (bare flange) on a table top, torque input.",
         starter="corner_tracking1.py",
@@ -662,7 +659,10 @@ for _info in (
         notes=(
             "Reports the contour and tracking errors, the overshoot in the corners, "
             "the residual motion after the stop, and the execution metrics "
-            "(metrics()). Joint friction needs Drake 1.60 or later. The arm's "
+            "(metrics()). Pass your tracker to easy_cast_and_build (a performer of the "
+            "JointTrajectoryTracker role; InverseDynamicsTracker if you pass none). "
+            "payload_mass adds a payload that the tracker is not told about. Joint "
+            "friction needs Drake 1.60 or later. The arm's "
             "friction and motor inertia are not measured values, so compare trackers "
             "with it rather than reading its errors as a real UF850's. The servo "
             "settings matter only to a tracker with a servo, whose default gains are "

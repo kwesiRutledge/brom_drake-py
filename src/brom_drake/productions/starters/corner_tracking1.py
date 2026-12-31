@@ -3,10 +3,16 @@ A starter script for the CornerTracking1 production (a UFACTORY 850's wrist foll
 rounded rectangle at process speed, then holds still, driven by a joint trajectory
 tracker).
 
-It builds CornerTracking1 without Meshcat, follows the path with brom_drake's default
-tracker (InverseDynamicsTracker) and prints the metrics. To test your own tracker,
-replace ``make_tracker`` below: it must return a performer of the
-JointTrajectoryTracker role (see brom_drake.all.kJointTrajectoryTracker).
+It builds CornerTracking1 without Meshcat, sends the path to the arm's simulated servo as
+joint positions (PositionCommandTracker) and prints the metrics. The servo trails its
+commands, as a real arm's does, which is the error to improve on. To test your own code,
+replace ``make_tracker`` below. Either:
+
+- play your own position commands, with
+  ``PositionCommandTracker(plant, commands=JointTrajectoryTable.load(path))``; or
+- return your own tracker: a performer of the JointTrajectoryTracker role (see
+  brom_drake.all.kJointTrajectoryTracker).
+
 Make the task harder with CornerTracking1's arguments (speed_scale, corner_radius,
 payload_mass, friction_scale).
 """
@@ -16,7 +22,7 @@ from pydrake.all import Simulator
 from brom_drake.all import (
     CORNER_TRACKING1_METRICS,
     CornerTracking1,
-    InverseDynamicsTracker,
+    PositionCommandTracker,
 )
 
 # Saphira reports and compares these on every pull request (see its custom metrics
@@ -31,10 +37,9 @@ def saphira_metrics(production: CornerTracking1) -> dict:
 def make_tracker(production: CornerTracking1):
     """
     Replace this with your own tracker. It gets the station's controller plant (the
-    arm's nominal model, without the payload); the default tracker lets the first run
-    pass.
+    arm's nominal model, without the payload); this one lets the first run pass.
     """
-    return InverseDynamicsTracker(production.station.controller_plant)
+    return PositionCommandTracker(production.station.controller_plant)
 
 
 def main():
