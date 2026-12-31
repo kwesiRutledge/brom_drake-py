@@ -60,6 +60,7 @@ from brom_drake.productions.pick_and_place.warehouse_logistics1 import (
 )
 from brom_drake.productions.roles.role import Role
 from brom_drake.productions.tracking.circle_calibration1 import CircleCalibration1
+from brom_drake.productions.tracking.corner_tracking1 import CornerTracking1
 from brom_drake.productions.types.base.base import BaseProduction
 from brom_drake.productions.types.base.scenario import Scenario as BaseScenario
 from brom_drake.stations.classical.arm_choice import ArmChoice
@@ -604,6 +605,28 @@ for _info in (
             "(metrics()). The arm is a setting (CIRCLE_ARMS), so others can be "
             "added with their own circle defaults. The UF850's joints have "
             "friction (on Drake 1.60 or later), so its tracking errors are larger."
+        ),
+    ),
+    ProductionInfo(
+        production_class=CornerTracking1,
+        task=ProductionTask.kTrajectoryTracking,
+        summary=(
+            "Move an arm's wrist around a rounded rectangle at process speed, then "
+            "hold it still, with joint friction and an unknown payload."
+        ),
+        user_provides=(
+            "A performer of the JointTrajectoryTracker role (easy_cast_and_build), "
+            "or nothing for the default InverseDynamicsTracker."
+        ),
+        hardware="UFACTORY 850 (bare flange) on a table top, torque input.",
+        status=ProductionStatus.kExperimental,
+        starter="corner_tracking1.py",
+        notes=(
+            "Reports the contour and tracking errors, the overshoot in the corners, "
+            "the residual motion after the stop, and the execution metrics "
+            "(metrics()). Joint friction needs Drake 1.60 or later. The arm's "
+            "friction and motor inertia are not measured values, so compare trackers "
+            "with it rather than reading its errors as a real UF850's."
         ),
     ),
     ProductionInfo(
