@@ -102,6 +102,41 @@ class ProductionCatalogCompletenessTest(unittest.TestCase):
                 if info.status != ProductionStatus.kStable:
                     self.assertTrue(info.notes.strip(), "non-stable entries need notes")
 
+    #: What the productions that were stable before there was a process for it still lack.
+    #: Remove what you fill in. Do not add to it: a production graduates when it lacks
+    #: nothing (see docs/source/features/productions/graduating_productions.rst).
+    LACKING = {
+        "ShowMeThisModel": {"starter", "metrics", "notes"},
+        "ShowMeThisStaticGrasp": {"starter", "metrics", "notes"},
+        "AttemptGraspWithStaticWrist": {"starter", "metrics", "docs page", "notes"},
+        "AttemptGraspWithPuppeteerWrist": {"starter", "metrics", "docs page", "notes"},
+        "ChemLab1": {"metrics", "notes"},
+        "ShelfPlanning1": {"metrics", "notes"},
+        "ChemLab2": {"metrics", "docs page", "image", "notes"},
+        "CornellTech1": {"metrics", "docs page", "image", "notes"},
+    }
+
+    def test_stable_entries_are_complete1(self):
+        """
+        Description
+        -----------
+        The parts of graduating that a test can check: a starter that reports
+        metrics, a docs page, an image and notes on the production's limits.
+        """
+        for info in list_productions(status="stable"):
+            has = {
+                "starter": info.starter is not None,
+                "metrics": "SAPHIRA_METRICS" in (info.starter_text() or ""),
+                "docs page": info.docs_page is not None,
+                "image": info.image is not None,
+                "notes": bool(info.notes.strip()),
+            }
+            lacking = {part for part, present in has.items() if not present}
+            with self.subTest(name=info.name):
+                self.assertEqual(lacking, self.LACKING.get(info.name, set()))
+        stable = {info.name for info in list_productions(status="stable")}
+        self.assertLessEqual(set(self.LACKING), stable)
+
     def test_to_dict_is_json1(self):
         for info in all_productions():
             with self.subTest(name=info.name):

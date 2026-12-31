@@ -30,6 +30,7 @@ Longer walkthroughs of a few productions:
 
    debug/show_me_this_model
    kinematic_motion_planning
+   trajectory_tracking
    debug/show_me_this_static_grasp
 
 Writing Productions
@@ -40,6 +41,7 @@ Writing Productions
 
    scenarios
    performers_from_other_packages
+   graduating_productions
 
 What is a Production?
 ---------------------

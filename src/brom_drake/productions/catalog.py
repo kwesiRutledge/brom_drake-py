@@ -114,10 +114,11 @@ class ProductionStatus(Enum):
     """
     *Description*
 
-    How far along a production is.
+    How far along a production is. The docs page "Graduating a Production" says what a
+    production needs to become stable.
     """
 
-    #: Works end to end and is covered by tests.
+    #: Works end to end, is covered by tests, and keeps its arguments working.
     kStable = "stable"
 
     #: Builds and runs, but its task is incomplete or its API may change.
@@ -598,8 +599,9 @@ for _info in (
             "Trossen WidowX AI (built-in gripper locked closed) or UFACTORY 850 "
             "(bare flange), via arm, on a table top."
         ),
-        status=ProductionStatus.kExperimental,
         starter="circle_calibration1.py",
+        docs_page="features/productions/trajectory_tracking",
+        image="promo/productions/tracking/circle_calibration1.gif",
         notes=(
             "Reports the peak and RMS wrist error and the execution metrics "
             "(metrics()). The arm is a setting (CIRCLE_ARMS), so others can be "
@@ -619,8 +621,9 @@ for _info in (
             "or nothing for the default InverseDynamicsTracker."
         ),
         hardware="UFACTORY 850 (bare flange) on a table top, torque input.",
-        status=ProductionStatus.kExperimental,
         starter="corner_tracking1.py",
+        docs_page="features/productions/trajectory_tracking",
+        image="promo/productions/tracking/corner_tracking1.gif",
         notes=(
             "Reports the contour and tracking errors, the overshoot in the corners, "
             "the residual motion after the stop, and the execution metrics "

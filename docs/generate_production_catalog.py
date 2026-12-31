@@ -93,7 +93,12 @@ def _cell(text: str) -> str:
 
 
 def _arms(info: ProductionInfo) -> str:
-    return ", ".join(arm.value for arm in info.arms) or "\u2014"
+    arms = [arm.value for arm in info.arms]
+    if not arms and info.scenario_class is not None:
+        # The arms that are not in ArmChoice, from the production's own choices
+        fields = {field["name"]: field for field in info.scenario_schema()["fields"]}
+        arms = fields.get("arm", {}).get("choices", [])
+    return ", ".join(arms) or "\u2014"
 
 
 def _roles(info: ProductionInfo) -> str:
@@ -117,6 +122,7 @@ def _copy_image(info: ProductionInfo, images_dir: Path) -> Optional[str]:
 def _usage_snippet(info: ProductionInfo) -> List[str]:
     """A short code block showing how the production is cast and built."""
     lines = [".. code-block:: python", ""]
+    run = ["simulator.AdvanceTo(10.0)"]
     body = [f"from {info.import_path} import {info.name}", ""]
     if (
         "OfflineMotionPlanner" in info.role_names
@@ -129,6 +135,18 @@ def _usage_snippet(info: ProductionInfo) -> List[str]:
             f"production = {info.name}(meshcat_port_number=None)",
             "diagram, diagram_context = production.easy_cast_and_build(my_planner)",
         ]
+    elif info.role_parameters:
+        arguments = ", ".join(f"{name}=..." for name in info.role_parameters)
+        body += [
+            f"production = {info.name}(meshcat_port_number=None)",
+            f"# Pass your own performers ({arguments}), or none for the defaults",
+            "diagram, diagram_context = production.easy_cast_and_build()",
+        ]
+        if hasattr(info.production_class, "simulation_duration"):
+            run = [
+                "simulator.Initialize()",
+                "simulator.AdvanceTo(production.simulation_duration)",
+            ]
     else:
         body += [
             f"production = {info.name}(...)  # see the arguments below",
@@ -138,7 +156,7 @@ def _usage_snippet(info: ProductionInfo) -> List[str]:
         "",
         "from pydrake.all import Simulator",
         "simulator = Simulator(diagram, diagram_context)",
-        "simulator.AdvanceTo(10.0)",
+        *run,
     ]
     lines += ["   " + line if line else "" for line in body]
     return lines + [""]
