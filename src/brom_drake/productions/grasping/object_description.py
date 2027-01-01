@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import List
+from typing import List, Tuple
 
 import numpy as np
 from pydrake.all import (
@@ -12,6 +12,7 @@ from pydrake.all import (
     Parser,
     RigidTransform,
     Role,
+    RotationMatrix,
     Shape,
     Sphere,
 )
@@ -142,6 +143,54 @@ class ObjectGeometry:
             lowest_z_of_shape(shape.shape, X_WorldObject @ shape.X_ObjectShape)
             for shape in self.collision_shapes
         )
+
+    def world_bounding_box(
+        self, X_WorldObject: RigidTransform
+    ) -> Tuple[np.ndarray, np.ndarray]:
+        """
+        *Description*
+
+        The world-axis-aligned bounding box of the object's collision
+        geometry when the object is at ``X_WorldObject``. Like
+        :py:meth:`lowest_point_height`, it is exact for the primitive shapes
+        and uses the convex hull of meshes.
+
+        *Returns*
+
+        lower, upper: Tuple[np.ndarray, np.ndarray]
+            The box's lower and upper corners (x, y, z) in the world frame.
+        """
+        lower, upper = np.full(3, np.inf), np.full(3, -np.inf)
+        for c in self.collision_shapes:
+            X_WorldShape = X_WorldObject @ c.X_ObjectShape
+            for i in range(3):
+                lower[i] = min(
+                    lower[i],
+                    lowest_z_of_shape(
+                        c.shape, RigidTransform(_AXIS_TO_Z[i]) @ X_WorldShape
+                    ),
+                )
+                upper[i] = max(
+                    upper[i],
+                    -lowest_z_of_shape(
+                        c.shape, RigidTransform(_AXIS_TO_MINUS_Z[i]) @ X_WorldShape
+                    ),
+                )
+        return lower, upper
+
+
+#: Rotations that turn each world axis into world z (so the lowest z gives the
+#: lower bound along it) and into -z (for the upper bound)
+_AXIS_TO_Z = (
+    RotationMatrix.MakeYRotation(-np.pi / 2),
+    RotationMatrix.MakeXRotation(np.pi / 2),
+    RotationMatrix(),
+)
+_AXIS_TO_MINUS_Z = (
+    RotationMatrix.MakeYRotation(np.pi / 2),
+    RotationMatrix.MakeXRotation(-np.pi / 2),
+    RotationMatrix.MakeXRotation(np.pi),
+)
 
 
 def lowest_z_of_shape(shape: Shape, X_WorldShape: RigidTransform) -> float:

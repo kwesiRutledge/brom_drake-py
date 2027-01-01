@@ -36,8 +36,7 @@ built yet.
 from dataclasses import dataclass
 from functools import lru_cache
 from importlib import resources as impresources
-from types import MappingProxyType
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 from pydrake.all import (
@@ -50,14 +49,11 @@ from pydrake.all import (
 
 # Internal Imports
 from brom_drake import robots
-from brom_drake.productions.grasping.object_description import (
-    ObjectGeometry,
-    lowest_z_of_shape,
-)
 from brom_drake.productions.ids import ProductionID
 from brom_drake.productions.pick_and_place.humanoid_tabletop1 import (
     HUMANOID_TABLETOP1_METRICS,
     HumanoidTabletop1,
+    _object_geometry,
 )
 from brom_drake.productions.types.base.scenario import (
     ChoiceParam,
@@ -97,58 +93,17 @@ HUMANOID_TOTE_SORT1_METRICS: Dict[str, Dict[str, str]] = dict(
 )
 
 
-@lru_cache(maxsize=None)
-def _object_geometry(path: str) -> ObjectGeometry:
-    """An object model's geometry, read once."""
-    return ObjectGeometry.from_model_file(resolve_model_path(path))
-
-
-#: Rotations that turn each world axis into world z (for the lower bound along
-#: it) and into -z (for the upper bound)
-_AXIS_TO_Z = (
-    RotationMatrix.MakeYRotation(-np.pi / 2),
-    RotationMatrix.MakeXRotation(np.pi / 2),
-    RotationMatrix(),
-)
-_AXIS_TO_MINUS_Z = (
-    RotationMatrix.MakeYRotation(np.pi / 2),
-    RotationMatrix.MakeXRotation(-np.pi / 2),
-    RotationMatrix.MakeXRotation(np.pi),
-)
-
-
-def world_bounding_box(
-    geometry: ObjectGeometry, X_WorldObject: RigidTransform
-) -> Tuple[np.ndarray, np.ndarray]:
+def part_reach(geometry) -> float:
     """
     *Description*
 
-    The world-axis-aligned bounding box of an object's collision geometry at
-    ``X_WorldObject``, exact for the primitive shapes (as
-    ``ObjectGeometry.lowest_point_height`` is).
-
-    *Returns*
-
-    lower, upper: np.ndarray
-        The box's lower and upper corners (x, y, z) in the world frame.
+    How far (m) an upright part reaches from its origin in x and y, at any
+    yaw: the largest horizontal distance of its collision geometry's
+    bounding box corners from the origin.
     """
-    lower, upper = np.full(3, np.inf), np.full(3, -np.inf)
-    for c in geometry.collision_shapes:
-        X_WorldShape = X_WorldObject @ c.X_ObjectShape
-        for i in range(3):
-            lower[i] = min(
-                lower[i],
-                lowest_z_of_shape(
-                    c.shape, RigidTransform(_AXIS_TO_Z[i]) @ X_WorldShape
-                ),
-            )
-            upper[i] = max(
-                upper[i],
-                -lowest_z_of_shape(
-                    c.shape, RigidTransform(_AXIS_TO_MINUS_Z[i]) @ X_WorldShape
-                ),
-            )
-    return lower, upper
+    lo, hi = geometry.world_bounding_box(RigidTransform())
+    corners = np.array([[x, y] for x in (lo[0], hi[0]) for y in (lo[1], hi[1])])
+    return float(np.max(np.linalg.norm(corners, axis=1)))
 
 
 def tote_boxes(
@@ -209,13 +164,21 @@ class HumanoidToteSort1(HumanoidTabletop1):
 
     placement_region_size
         The default placement region's size (x, y, z), centered in the place
-        tote and resting on its floor. It is smaller than the tote's inside,
-        so a part placed in it keeps clear of the walls.
+        tote and resting on its floor. The region holds where the part's
+        origin may end up, so it is smaller than the tote's inside by at
+        least a part's reach from its origin (at any yaw), and a part placed
+        in it stays clear of the walls.
 
     The totes sit where the right hand reaches straight down (about 0.2 to
     0.3 m in front of the pelvis and up to 0.3 m to its right), which is why
-    they are small. Both totes, and the parts' starts and placement, must
-    stay within that patch.
+    they are small. The ``Scenario``'s ranges keep the part's start and the
+    placement region where the starter's grasp reaches them.
+
+    ``pick_xy``, ``shelf_levels`` and ``placement_region_center_xy`` are
+    worked out from the totes' attributes when this class is defined, and
+    the ``Scenario`` checks against this class's totes. A subclass that
+    moves a tote, or changes ``table_height`` or ``tote_wall``, must set
+    those three attributes again and re-declare the ``Scenario``.
     """
 
     table_center_xy: Tuple[float, float] = (0.40, -0.05)
@@ -234,10 +197,7 @@ class HumanoidToteSort1(HumanoidTabletop1):
     # The placement region rests on the place tote's floor
     shelf_levels: Tuple[float, ...] = (table_height + tote_wall,)
     placement_region_center_xy: Tuple[float, float] = place_tote_center_xy
-    placement_region_size: Tuple[float, float, float] = (0.10, 0.10, 0.12)
-
-    #: The parts stand upright in their models' frames, so none is turned
-    object_orientations: Mapping[str, RotationMatrix] = MappingProxyType({})
+    placement_region_size: Tuple[float, float, float] = (0.09, 0.09, 0.12)
 
     #: The other parts waiting in the pick tote (scenery, drawn as boxes): the
     #: choice ID of each (a block), and its center (x, y) relative to the pick
@@ -255,9 +215,12 @@ class HumanoidToteSort1(HumanoidTabletop1):
 
         The initial conditions of HumanoidToteSort1 that a caller may change.
         Each field is a keyword argument of the constructor, with the same
-        default. :py:meth:`check_fields_together` also checks that the part
-        starts inside the pick tote, on its floor, and that the placement
-        region rests on the place tote's floor, inside it.
+        default. The ranges of ``X_WorldObject`` and ``placement_center``
+        keep them where the right hand reaches them with the starter's
+        top-down grasp. :py:meth:`check_fields_together` also checks that the
+        part starts inside the pick tote's walls, on its floor, and that the
+        placement region rests on the place tote's floor with room for the
+        part (at any yaw) between the region and the walls.
         """
 
         arm: str = param(
@@ -296,26 +259,34 @@ class HumanoidToteSort1(HumanoidTabletop1):
             subject="object",
         )
         X_WorldObject: dict = param(
-            # The pick tote's inside; check_fields_together keeps the part
-            # inside the walls and on the floor
-            PoseParam(xyz_min=(0.16, -0.27, 0.69), xyz_max=(0.32, -0.13, 0.80)),
+            # Where the starter's grasp reaches into the pick tote (x beyond
+            # 0.27 m is out of reach near its +y and -y walls);
+            # check_fields_together keeps the part inside the walls and on
+            # the floor
+            PoseParam(xyz_min=(0.18, -0.25, 0.69), xyz_max=(0.27, -0.15, 0.80)),
             description=(
                 "Pose of the part at the start, inside the pick tote and "
-                "resting on its floor (None: upright in the tote's middle)."
+                "resting on its floor, where the right hand reaches it: x 0.18 "
+                "to 0.27 m, y -0.25 to -0.15 m (None: upright in the tote's "
+                "middle)."
             ),
             subject="object",
         )
         placement_center: list = param(
-            VectorParam(3, (0.19, -0.08, 0.70), (0.35, 0.08, 1.0), "m"),
+            # Where the starter's placement reaches into the place tote (the
+            # open fingers meet the +y wall beyond y = 0.02 m)
+            VectorParam(3, (0.24, -0.03, 0.70), (0.30, 0.02, 1.0), "m"),
             description=(
                 "Center of the placement region, a box that rests on the "
-                "place tote's floor, inside the tote (None: the tote's middle)."
+                "place tote's floor, where the right hand reaches it: x 0.24 "
+                "to 0.30 m, y -0.03 to 0.02 m, with room for the part between "
+                "the region and the walls (None: the tote's middle)."
             ),
         )
         placement_size: list = param(
             VectorParam(3, (0.05, 0.05, 0.05), (0.16, 0.16, 0.3), "m"),
             description=(
-                "Size of the placement region (None: 0.10 x 0.10 m, tall "
+                "Size of the placement region (None: 0.09 x 0.09 m, tall "
                 "enough for the part)."
             ),
         )
@@ -354,7 +325,7 @@ class HumanoidToteSort1(HumanoidTabletop1):
                 pose = values["X_WorldObject"]
                 X = RigidTransform(RollPitchYaw(pose["rpy"]), pose["xyz"])
                 path = TOTE_PART_URLS[values["path_to_object"] or DEFAULT_TOTE_PART]
-                lo, hi = world_bounding_box(_object_geometry(path), X)
+                lo, hi = _object_geometry(path).world_bounding_box(X)
                 inner_lo, inner_hi = scene.tote_inside(
                     scene.pick_tote_center_xy, scene.pick_tote_size
                 )
@@ -374,7 +345,10 @@ class HumanoidToteSort1(HumanoidTabletop1):
                         f"m) is more than 0.02 m above the pick tote's floor."
                     )
 
-            # The placement region: on the place tote's floor, inside its walls
+            # The placement region: on the place tote's floor, with room for
+            # the part (at any yaw) between the region and the walls
+            path = TOTE_PART_URLS[values["path_to_object"] or DEFAULT_TOTE_PART]
+            reach = part_reach(_object_geometry(path))
             center, size = scene.placement_box_for(
                 scene, values["placement_center"], values["placement_size"]
             )
@@ -388,11 +362,12 @@ class HumanoidToteSort1(HumanoidTabletop1):
             inner_lo, inner_hi = scene.tote_inside(
                 scene.place_tote_center_xy, scene.place_tote_size
             )
-            if np.any(center[:2] - size[:2] / 2.0 < inner_lo - 1e-9) or np.any(
-                center[:2] + size[:2] / 2.0 > inner_hi + 1e-9
+            if np.any(center[:2] - size[:2] / 2.0 - reach < inner_lo - 1e-9) or np.any(
+                center[:2] + size[:2] / 2.0 + reach > inner_hi + 1e-9
             ):
                 problems.append(
-                    "placement_center: the placement region does not fit inside "
+                    "placement_center: the placement region, with room for the "
+                    f"part ({reach:.3f} m from its origin), does not fit inside "
                     "the place tote's walls."
                 )
 
@@ -561,10 +536,11 @@ class HumanoidToteSort1(HumanoidTabletop1):
         any that would overlap the part's start.
         """
         floor = self.tote_floor_height
-        lo, hi = world_bounding_box(self.object_geometry, self.X_WorldObject)
+        lo, hi = self.object_geometry.world_bounding_box(self.X_WorldObject)
+        self.drawn_other_parts: List[str] = []
         for ii, (choice, offset_xy) in enumerate(self.other_parts):
-            p_lo, p_hi = world_bounding_box(
-                _object_geometry(TOTE_PART_URLS[choice]), RigidTransform()
+            p_lo, p_hi = _object_geometry(TOTE_PART_URLS[choice]).world_bounding_box(
+                RigidTransform()
             )
             half = (p_hi - p_lo) / 2.0
             xy = np.array(self.pick_tote_center_xy) + offset_xy
@@ -580,6 +556,7 @@ class HumanoidToteSort1(HumanoidTabletop1):
                 [(tuple(2 * half), RigidTransform())],
                 _part_color(TOTE_PART_URLS[choice]),
             )
+            self.drawn_other_parts.append(choice)
 
     def add_placement_region_marker(
         self, plant: Optional[MultibodyPlant] = None
@@ -587,8 +564,10 @@ class HumanoidToteSort1(HumanoidTabletop1):
         """
         *Description*
 
-        Marks the place tote with a yellow label on its front wall (visual
-        only), in place of the base class's translucent box.
+        Marks the place tote with a yellow label on its +x wall, the one that
+        faces away from the G1 (visual only), in place of the base class's
+        translucent box. The label marks the tote, wherever the placement
+        region is inside it.
         """
         x_front = self.place_tote_center_xy[0] + self.place_tote_size[0] / 2.0
         return self.add_fixture(
@@ -610,8 +589,9 @@ class HumanoidToteSort1(HumanoidTabletop1):
         """
         *Description*
 
-        The cameras used by ``add_cameras()`` when no cameras are given, each
-        tilted a degree or two about its view axis, like a handheld camera:
+        The cameras used by ``add_cameras()`` when no cameras are given, at
+        1280 x 720 (16:9), three of them tilted a degree or two about their
+        view axis, like a handheld camera:
 
         - ``hero``: from the G1's front right, the robot, cart and rack.
         - ``closeup``: the two totes.
@@ -641,15 +621,15 @@ class HumanoidToteSort1(HumanoidTabletop1):
     def id(self) -> ProductionID:
         return ProductionID.kHumanoidToteSort1
 
-    def _record_metadata(self):
-        HumanoidTabletop1._record_metadata(self)
-        self._metadata.pop("table", None)
-        self._metadata["cart"] = {
+    def _edit_metadata(self, metadata: Dict[str, Any]) -> None:
+        super()._edit_metadata(metadata)
+        metadata.pop("table", None)
+        metadata["cart"] = {
             "center_xy": list(self.table_center_xy),
             "footprint": list(self.table_footprint),
             "height": self.table_height,
         }
-        self._metadata["totes"] = {
+        metadata["totes"] = {
             "pick": {
                 "center_xy": list(self.pick_tote_center_xy),
                 "size": list(self.pick_tote_size),
@@ -661,9 +641,8 @@ class HumanoidToteSort1(HumanoidTabletop1):
             "height": self.tote_height,
             "wall": self.tote_wall,
         }
-        self._metadata["warehouse_dressing"] = self.warehouse_dressing
-        if self.metadata_path is not None:
-            self.save_metadata()
+        metadata["warehouse_dressing"] = self.warehouse_dressing
+        metadata["other_parts"] = list(getattr(self, "drawn_other_parts", []))
 
 
 def _handheld(
@@ -673,9 +652,17 @@ def _handheld(
     fov_deg: float,
     roll_deg: float,
 ) -> CameraSpec:
-    """A camera looking at ``target``, turned ``roll_deg`` about its view axis."""
+    """
+    A 1280 x 720 camera looking at ``target``, turned ``roll_deg`` about its
+    view axis.
+    """
     spec = CameraSpec.looking_at(
-        name, position=position, target=target, fov_y=np.deg2rad(fov_deg)
+        name,
+        position=position,
+        target=target,
+        fov_y=np.deg2rad(fov_deg),
+        width=1280,
+        height=720,
     )
     spec.X_PC = spec.X_PC @ RigidTransform(
         RotationMatrix.MakeZRotation(np.deg2rad(roll_deg))

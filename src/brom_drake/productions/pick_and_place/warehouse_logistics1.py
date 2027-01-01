@@ -2010,7 +2010,16 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             plant=self.plant,
             model_instance=self.robot_model_index,
         )
+        self._edit_metadata(self._metadata)
         return BaseProduction._record_metadata(self)
+
+    def _edit_metadata(self, metadata: Dict[str, Any]) -> None:
+        """
+        *Description*
+
+        A hook for subclasses: change the scene's metadata (in place) before
+        the file is written. This version changes nothing.
+        """
 
 
 @dataclass

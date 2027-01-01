@@ -27,10 +27,15 @@ from brom_drake.productions.grasping.object_description import (
     ObjectGeometry,
 )
 from brom_drake.productions.ids import ProductionID
+from brom_drake.productions.pick_and_place.humanoid_tabletop1 import (
+    SOUP_CAN_URL,
+    TABLETOP_OBJECT_ORIENTATIONS,
+    _object_geometry,
+)
 from brom_drake.productions.pick_and_place.humanoid_tote_sort1 import (
     HUMANOID_TOTE_SORT1_METRICS,
     TOTE_PART_URLS,
-    world_bounding_box,
+    part_reach,
 )
 from brom_drake.productions.starters import humanoid_tote_sort1 as starter
 from brom_drake.productions.types.base.scenario import ScenarioError
@@ -159,15 +164,74 @@ class HumanoidToteSort1SceneTest(unittest.TestCase):
         for name in scenery[:-1]:
             self.assertFalse(_has_model(copy, name))
 
+    def test_tote_walls(self):
+        """Each tote is a floor and four walls, tote_height tall, with
+        collision, spanning its outer size."""
+        production = self.production
+        plant, scene_graph = production.plant, production.scene_graph
+        inspector = scene_graph.model_inspector()
+        context = plant.CreateDefaultContext()
+        for name, center_xy, size in [
+            ("pick_tote", production.pick_tote_center_xy, production.pick_tote_size),
+            ("place_tote", production.place_tote_center_xy, production.place_tote_size),
+        ]:
+            with self.subTest(tote=name):
+                body = plant.GetBodyByName(f"{name}_body")
+                X = plant.EvalBodyPoseInWorld(context, body)
+                ids = inspector.GetGeometries(
+                    plant.GetBodyFrameIdOrThrow(body.index()), Role.kProximity
+                )
+                self.assertEqual(len(ids), 5)
+                corners, tall = [], 0
+                for g in ids:
+                    shape = inspector.GetShape(g)
+                    half = np.array([shape.width(), shape.depth(), shape.height()]) / 2
+                    c = X.translation() + inspector.GetPoseInFrame(g).translation()
+                    corners += [c - half, c + half]
+                    tall += abs(shape.height() - production.tote_height) < 1e-9
+                self.assertEqual(tall, 4)
+                corners = np.array(corners)
+                lower = np.array(center_xy) - np.array(size) / 2
+                upper = np.array(center_xy) + np.array(size) / 2
+                np.testing.assert_allclose(
+                    corners.min(axis=0), [*lower, production.table_height], atol=1e-9
+                )
+                np.testing.assert_allclose(
+                    corners.max(axis=0),
+                    [*upper, production.table_height + production.tote_height],
+                    atol=1e-9,
+                )
+
+    def test_bin_label(self):
+        """The marker is a thin yellow label on the place tote's +x wall, not
+        the base class's translucent box."""
+        production = self.production
+        plant = production.plant
+        inspector = production.scene_graph.model_inspector()
+        body = plant.GetBodyByName("placement_region_body")
+        (gid,) = inspector.GetGeometries(
+            plant.GetBodyFrameIdOrThrow(body.index()), Role.kIllustration
+        )
+        shape = inspector.GetShape(gid)
+        self.assertLess(shape.width(), 0.005)
+        X = plant.EvalBodyPoseInWorld(plant.CreateDefaultContext(), body)
+        x_wall = production.place_tote_center_xy[0] + production.place_tote_size[0] / 2
+        self.assertAlmostEqual(X.translation()[0] - shape.width() / 2, x_wall, places=6)
+        self.assertLess(
+            X.translation()[2], production.table_height + production.tote_height
+        )
+        rgba = inspector.GetIllustrationProperties(gid).GetProperty("phong", "diffuse")
+        self.assertEqual(rgba.a(), 1.0)
+        self.assertGreater(rgba.r(), 0.9)
+        self.assertLess(rgba.b(), 0.3)
+
     def test_other_parts_clear_of_the_fingers(self):
         """The other parts sit to either side of the part along x (the fingers
         close along y), inside the pick tote and clear of the part."""
         production = self.production
         plant = production.plant
         context = plant.CreateDefaultContext()
-        lo, hi = world_bounding_box(
-            production.object_geometry, production.X_WorldObject
-        )
+        lo, hi = production.object_geometry.world_bounding_box(production.X_WorldObject)
         inner_lo, inner_hi = HumanoidToteSort1.tote_inside(
             production.pick_tote_center_xy, production.pick_tote_size
         )
@@ -190,8 +254,10 @@ class HumanoidToteSort1SceneTest(unittest.TestCase):
             self.assertAlmostEqual(p[2] - half[2], production.tote_floor_height)
 
     def test_default_cameras(self):
-        """Four cameras, three of them tilted about their view axis."""
+        """Four 1280 x 720 cameras, three of them tilted about their view axis."""
         cameras = self.production.default_cameras()
+        for camera in cameras:
+            self.assertEqual((camera.width, camera.height), (1280, 720))
         self.assertEqual(
             [c.name for c in cameras], ["hero", "closeup", "wide", "front"]
         )
@@ -231,13 +297,41 @@ class HumanoidToteSort1ConstructionTest(unittest.TestCase):
         self.assertFalse(_has_model(production.plant, "other_part0"))
         self.assertTrue(_has_model(production.plant, "other_part1"))
 
+    def test_orientations(self):
+        """The parts start as modelled (upright); the soup can, if used,
+        still stands upright as in HumanoidTabletop1."""
+        self.assertIs(
+            HumanoidToteSort1.object_orientations, TABLETOP_OBJECT_ORIENTATIONS
+        )
+        self.assertIsNotNone(HumanoidToteSort1.object_orientations.get(SOUP_CAN_URL))
+        for url in TOTE_PART_URLS.values():
+            self.assertIsNone(HumanoidToteSort1.object_orientations.get(url))
+
+    def test_part_reach(self):
+        """How far each part reaches from its origin at any yaw, and the
+        default region leaves that much room inside the place tote."""
+        self.assertAlmostEqual(
+            part_reach(_object_geometry(TOTE_PART_URLS["orange_block"])),
+            np.hypot(0.0225, 0.0225),
+        )
+        self.assertAlmostEqual(
+            part_reach(_object_geometry(TOTE_PART_URLS["green_cylinder"])),
+            np.hypot(0.022, 0.022),
+        )
+        inner_lo, inner_hi = HumanoidToteSort1.tote_inside(
+            HumanoidToteSort1.place_tote_center_xy, HumanoidToteSort1.place_tote_size
+        )
+        room = (inner_hi - inner_lo - HumanoidToteSort1.placement_region_size[:2]) / 2
+        for url in TOTE_PART_URLS.values():
+            self.assertTrue(np.all(room >= part_reach(_object_geometry(url))))
+
     def test_world_bounding_box(self):
         """Exact boxes for a turned box and a tipped cylinder."""
         box = ObjectGeometry(
             [ObjectCollisionShape("b", Box(0.2, 0.1, 0.4), RigidTransform())]
         )
         X = RigidTransform(RollPitchYaw(0, 0, np.pi / 2), [1.0, 2.0, 3.0])
-        lo, hi = world_bounding_box(box, X)
+        lo, hi = box.world_bounding_box(X)
         np.testing.assert_allclose(lo, [0.95, 1.9, 2.8], atol=1e-12)
         np.testing.assert_allclose(hi, [1.05, 2.1, 3.2], atol=1e-12)
 
@@ -250,7 +344,7 @@ class HumanoidToteSort1ConstructionTest(unittest.TestCase):
         )
         # Lying along x
         X = RigidTransform(RollPitchYaw(0, np.pi / 2, 0), [0.0, 0.0, 0.0])
-        lo, hi = world_bounding_box(cylinder, X)
+        lo, hi = cylinder.world_bounding_box(X)
         np.testing.assert_allclose(lo, [-0.05, -0.05, -0.05], atol=1e-12)
         np.testing.assert_allclose(hi, [0.25, 0.05, 0.05], atol=1e-12)
 
@@ -261,69 +355,49 @@ class HumanoidToteSort1ConstructionTest(unittest.TestCase):
         self.assertIn("warehouse_dressing", HumanoidToteSort1.accepted_arguments())
 
     def test_scenario_checks(self):
-        """The defaults pass; parts outside the pick tote or off its floor,
-        and regions outside the place tote or off its floor, do not."""
+        """The defaults pass; parts outside the pick tote, off its floor or
+        out of reach, and regions off the place tote's floor or without room
+        for the part, do not."""
         Scenario = HumanoidToteSort1.Scenario
         floor = HumanoidToteSort1.table_height + HumanoidToteSort1.tote_wall
+
+        def part_at(x, y, z, rpy=(0, 0, 0)):
+            return {"X_WorldObject": {"xyz": [x, y, z], "rpy": list(rpy)}}
+
         Scenario.validate({})
         Scenario.validate(
             {
                 "path_to_object": "green_cylinder",
-                "X_WorldObject": {
-                    "xyz": [0.26, -0.18, floor + 0.0325],
-                    "rpy": [0, 0, 0],
-                },
+                **part_at(0.26, -0.18, floor + 0.0325),
                 "placement_center": [0.28, 0.01, floor + 0.06],
-                "placement_size": [0.12, 0.12, 0.12],
+                "placement_size": [0.06, 0.06, 0.12],
             }
         )
+        # On its side, the orange block is 7 cm long along y, which fits
+        Scenario.validate(part_at(0.24, -0.20, floor + 0.0225, (1.5708, 0, 0)))
         for values, message in [
-            (
-                # The orange block (4.5 cm) 7 cm off center: into the wall
-                {
-                    "X_WorldObject": {
-                        "xyz": [0.31, -0.20, floor + 0.035],
-                        "rpy": [0, 0, 0],
-                    }
-                },
-                "does not fit inside the pick tote",
-            ),
-            (
-                {
-                    "X_WorldObject": {
-                        "xyz": [0.24, -0.20, floor + 0.02],
-                        "rpy": [0, 0, 0],
-                    }
-                },
-                "below the pick tote's floor",
-            ),
-            (
-                {
-                    "X_WorldObject": {
-                        "xyz": [0.24, -0.20, floor + 0.07],
-                        "rpy": [0, 0, 0],
-                    }
-                },
-                "above the pick tote's floor",
-            ),
-            (
-                # On its side, the orange block is 7 cm long along y
-                {
-                    "X_WorldObject": {
-                        "xyz": [0.24, -0.20, floor + 0.0225],
-                        "rpy": [1.5708, 0, 0],
-                    }
-                },
-                None,
-            ),
+            # Beyond the right hand's reach into the tote
+            (part_at(0.29, -0.20, floor + 0.035), "X_WorldObject"),
+            # The orange block (4.5 cm) 5.5 cm off center along y: into the wall
+            (part_at(0.24, -0.2475 - 0.0075, floor + 0.035), "X_WorldObject"),
+            (part_at(0.24, -0.24, floor + 0.035, (0, 0, 0.0)), None),
+            (part_at(0.20, -0.2475 - 0.002, floor + 0.035), "pick tote"),
+            (part_at(0.24, -0.20, floor + 0.02), "below the pick tote's floor"),
+            (part_at(0.24, -0.20, floor + 0.07), "above the pick tote's floor"),
             (
                 {"placement_center": [0.27, 0.0, floor + 0.2]},
                 "not on the place tote's floor",
             ),
             (
-                {"placement_center": [0.33, 0.0, floor + 0.06]},
-                "does not fit inside the place tote",
+                # Inside the walls as a box, but a part turned in its corner
+                # would reach past them
+                {
+                    "placement_center": [0.27, 0.0, floor + 0.06],
+                    "placement_size": [0.16, 0.16, 0.12],
+                },
+                "with room for the part",
             ),
+            ({"placement_center": [0.27, 0.05, floor + 0.06]}, "placement_center"),
             ({"placement_yaw_range": [1.0, -1.0]}, "greater than the maximum"),
             ({"path_to_object": "soup_can"}, "path_to_object"),
         ]:
@@ -343,6 +417,50 @@ class HumanoidToteSort1ConstructionTest(unittest.TestCase):
                 )
                 production = HumanoidToteSort1(
                     meshcat_port_number=None, warehouse_dressing=False, **kwargs
+                )
+                planning, carry = starter.make_planner(production)
+                production.easy_cast_and_build(
+                    planning,
+                    starter.make_grasp_selection(production),
+                    with_watcher=False,
+                    carry_planning_algorithm=carry,
+                )
+                self.assertIsNotNone(production.motion_plan)
+
+    def test_scenario_corners_plan(self):
+        """
+        Scenarios at the corners of what the checks allow plan with the
+        starter: the part at the ends of its range, and the region at the
+        ends of its range.
+        """
+        floor = HumanoidToteSort1.table_height + HumanoidToteSort1.tote_wall
+        small = [0.05, 0.05, 0.12]
+        for values in [
+            {
+                "X_WorldObject": {
+                    "xyz": [0.27, -0.2475, floor + 0.035],
+                    "rpy": [0, 0, 0],
+                }
+            },
+            {
+                "path_to_object": "green_cylinder",
+                "X_WorldObject": {
+                    "xyz": [0.182, -0.152, floor + 0.0325],
+                    "rpy": [0, 0, 0],
+                },
+            },
+            {"placement_center": [0.293, 0.02, floor + 0.06], "placement_size": small},
+            {
+                "placement_center": [0.247, -0.023, floor + 0.06],
+                "placement_size": small,
+            },
+        ]:
+            with self.subTest(values=values):
+                HumanoidToteSort1.Scenario.validate(values)
+                production = HumanoidToteSort1(
+                    meshcat_port_number=None,
+                    warehouse_dressing=False,
+                    **HumanoidToteSort1.Scenario.constructor_kwargs(values),
                 )
                 planning, carry = starter.make_planner(production)
                 production.easy_cast_and_build(
@@ -383,6 +501,7 @@ class HumanoidToteSort1RunTest(unittest.TestCase):
             list(production.place_tote_center_xy),
         )
         self.assertTrue(metadata["warehouse_dressing"])
+        self.assertEqual(metadata["other_parts"], ["blue_block", "blue_block"])
 
         simulator = Simulator(diagram, diagram_context)
         production.add_termination_monitor(simulator)
@@ -405,7 +524,7 @@ class HumanoidToteSort1RunTest(unittest.TestCase):
         inner_lo, inner_hi = HumanoidToteSort1.tote_inside(
             production.place_tote_center_xy, production.place_tote_size
         )
-        lo, hi = world_bounding_box(production.object_geometry, final)
+        lo, hi = production.object_geometry.world_bounding_box(final)
         self.assertTrue(np.all(lo[:2] >= inner_lo) and np.all(hi[:2] <= inner_hi))
         self.assertAlmostEqual(lo[2], production.tote_floor_height, delta=2e-3)
 

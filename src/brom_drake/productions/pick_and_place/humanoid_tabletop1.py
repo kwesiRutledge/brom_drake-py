@@ -692,16 +692,12 @@ class HumanoidTabletop1(WarehouseLogistics1):
             self.save_metadata()
         return placement_success
 
-    def _record_metadata(self):
-        WarehouseLogistics1._record_metadata(self)
+    def _edit_metadata(self, metadata: Dict[str, Any]) -> None:
         # The pedestal is the G1's pelvis here
-        self._metadata["pelvis_position"] = self._metadata.pop("pedestal_position")
-        self._metadata.pop("pedestal_yaw", None)
-        self._metadata["table"] = {
+        metadata["pelvis_position"] = metadata.pop("pedestal_position")
+        metadata.pop("pedestal_yaw", None)
+        metadata["table"] = {
             "center_xy": list(self.table_center_xy),
             "footprint": list(self.table_footprint),
             "height": self.table_height,
         }
-        # The base class wrote the file before the lines above
-        if self.metadata_path is not None:
-            self.save_metadata()
