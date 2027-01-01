@@ -29,6 +29,11 @@ from brom_drake.productions.pick_and_place.humanoid_tabletop1 import (
     HUMANOID_TABLETOP1_METRICS,
     HumanoidTabletop1,
 )
+from brom_drake.productions.pick_and_place.humanoid_tote_sort1 import (
+    HUMANOID_TOTE_SORT1_METRICS,
+    TOTE_PART_URLS,
+    HumanoidToteSort1,
+)
 from brom_drake.productions.pick_and_place.warehouse_logistics1_script import (
     WarehouseLogistics1Script,
 )
@@ -39,6 +44,9 @@ __all__ = [
     "GraspPlanningProduction",
     "HUMANOID_TABLETOP1_METRICS",
     "HumanoidTabletop1",
+    "HUMANOID_TOTE_SORT1_METRICS",
+    "HumanoidToteSort1",
+    "TOTE_PART_URLS",
     "MotionSpeeds",
     "PickAndPlaceMotionPlan",
     "PlacementPlan",
