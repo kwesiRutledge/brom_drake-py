@@ -6,7 +6,7 @@ from brom_drake.stations.classical.kinova_gen3 import (
 )
 from brom_drake.stations.classical.trossen_widowx_ai import TrossenWidowXAIStation
 from brom_drake.stations.classical.uf850 import UF850Station
-from brom_drake.stations.classical.unitree_g1 import UnitreeG1Station
+from brom_drake.stations.classical.unitree_g1 import UnitreeG1RightArmStation
 from brom_drake.stations.classical.arm_choice import (
     ARM_SPECS,
     ArmChoice,
@@ -23,7 +23,7 @@ __all__ = [
     "KinovaGen3Variant",
     "TrossenWidowXAIStation",
     "UF850Station",
-    "UnitreeG1Station",
+    "UnitreeG1RightArmStation",
     "UR10eStation",
     "make_station",
 ]

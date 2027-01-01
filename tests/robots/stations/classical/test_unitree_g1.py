@@ -1,7 +1,7 @@
 """
 Description
 -----------
-Tests the UnitreeG1Station and the Dex1-1 gripper's support: the station's ports
+Tests the UnitreeG1RightArmStation and the Dex1-1 gripper's support: the station's ports
 and models, its end-effector and grasp frames, holding an arm posture, opening
 and closing the gripper, reaching three top-down poses above a table, and the
 Dex1-1's GripperController and finger-pad geometry.
@@ -38,7 +38,7 @@ from brom_drake.robots.humanoids import (
     g1_gripper_base_link,
     g1_gripper_finger_joints,
 )
-from brom_drake.stations.classical import UnitreeG1Station, UR10eStation
+from brom_drake.stations.classical import UnitreeG1RightArmStation, UR10eStation
 from brom_drake.stations.classical.unitree_g1 import (
     X_DEX1_BASE_GRASP_FRAME,
     g1_right_gripper_attachment,
@@ -87,10 +87,10 @@ def simulate(station, q_desired, gripper_target, duration, q0=None):
     return simulator, context
 
 
-class UnitreeG1StationTest(unittest.TestCase):
+class UnitreeG1RightArmStationTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.station = UnitreeG1Station(meshcat_port_number=None)
+        cls.station = UnitreeG1RightArmStation(meshcat_port_number=None)
         cls.station.Finalize()
 
     def test_ports_and_models(self):
@@ -272,11 +272,11 @@ class UnitreeG1StationTest(unittest.TestCase):
             self.assertTrue(solved, point)
 
 
-class UnitreeG1StationSimulationTest(unittest.TestCase):
+class UnitreeG1RightArmStationSimulationTest(unittest.TestCase):
     def test_holds_an_arm_posture_and_closes_the_gripper(self):
         """Test that the built-in controller brings the arm to a posture and
         holds it, and that the gripper closes on command."""
-        station = UnitreeG1Station(meshcat_port_number=None)
+        station = UnitreeG1RightArmStation(meshcat_port_number=None)
         _, context = simulate(
             station, Q_HOLD, gripper_target=1.0, duration=2.0, q0=np.zeros(7)
         )
@@ -291,7 +291,7 @@ class UnitreeG1StationSimulationTest(unittest.TestCase):
 
     def test_opens_the_gripper(self):
         """Test that the gripper opens fully on command."""
-        station = UnitreeG1Station(meshcat_port_number=None)
+        station = UnitreeG1RightArmStation(meshcat_port_number=None)
         diagram = build_with_sources(station, Q_HOLD, gripper_target=0.0)
         simulator = Simulator(diagram)
         context = station.plant.GetMyMutableContextFromRoot(
@@ -307,17 +307,17 @@ class UnitreeG1StationSimulationTest(unittest.TestCase):
         )
 
 
-class UnitreeG1StationOptionsTest(unittest.TestCase):
+class UnitreeG1RightArmStationOptionsTest(unittest.TestCase):
     def test_other_options_build(self):
         """Test that the station builds without the gripper in the controller,
         without the built-in controller, and somewhere else in the world."""
-        station = UnitreeG1Station(
+        station = UnitreeG1RightArmStation(
             meshcat_port_number=None, model_gripper_in_controller=False
         )
         station.Finalize()
         self.assertIsNone(station.controller_gripper)
 
-        station = UnitreeG1Station(
+        station = UnitreeG1RightArmStation(
             meshcat_port_number=None, use_built_in_arm_controller=False
         )
         station.Finalize()
@@ -327,7 +327,9 @@ class UnitreeG1StationOptionsTest(unittest.TestCase):
         X_WorldPelvis = RigidTransform(
             RotationMatrix.MakeZRotation(0.5), [1.0, 2.0, 0.9]
         )
-        station = UnitreeG1Station(meshcat_port_number=None, X_WorldBase=X_WorldPelvis)
+        station = UnitreeG1RightArmStation(
+            meshcat_port_number=None, X_WorldBase=X_WorldPelvis
+        )
         station.Finalize()
         context = station.plant.CreateDefaultContext()
         self.assertTrue(
@@ -339,7 +341,7 @@ class UnitreeG1StationOptionsTest(unittest.TestCase):
     def test_without_a_gripper_keeping_it_in_the_body(self):
         """Test that with NoGripper, a profile that keeps the right gripper in
         the body builds, with the end effector between its fingers."""
-        station = UnitreeG1Station(
+        station = UnitreeG1RightArmStation(
             meshcat_port_number=None,
             gripper_type=GripperType.NoGripper,
             profile=G1_UPPER_BODY,
@@ -368,7 +370,7 @@ class UnitreeG1StationOptionsTest(unittest.TestCase):
             detached_links=(g1_gripper_base_link("right"),),
         )
         with self.assertRaisesRegex(ValueError, "must free all 7"):
-            UnitreeG1Station(meshcat_port_number=None, profile=left_arm)
+            UnitreeG1RightArmStation(meshcat_port_number=None, profile=left_arm)
 
         both_grippers = JointProfile(
             name="right_arm_no_grippers",
@@ -379,7 +381,7 @@ class UnitreeG1StationOptionsTest(unittest.TestCase):
             ),
         )
         with self.assertRaisesRegex(ValueError, "may\\s+detach only"):
-            UnitreeG1Station(meshcat_port_number=None, profile=both_grippers)
+            UnitreeG1RightArmStation(meshcat_port_number=None, profile=both_grippers)
 
         free_fingers = JointProfile(
             name="upper_body_free_fingers",
@@ -387,7 +389,7 @@ class UnitreeG1StationOptionsTest(unittest.TestCase):
             + g1_gripper_finger_joints("right"),
         )
         with self.assertRaisesRegex(ValueError, "keep the right gripper's"):
-            UnitreeG1Station(
+            UnitreeG1RightArmStation(
                 meshcat_port_number=None,
                 gripper_type=GripperType.NoGripper,
                 profile=free_fingers,
@@ -395,7 +397,7 @@ class UnitreeG1StationOptionsTest(unittest.TestCase):
 
     def test_attachment_is_a_fresh_copy(self):
         """Test that changing one station's gripper pose leaves later ones alone."""
-        station = UnitreeG1Station(meshcat_port_number=None)
+        station = UnitreeG1RightArmStation(meshcat_port_number=None)
         expected = RigidTransform(station.X_FlangeGripper)
         station.X_FlangeGripper.set_translation([1.0, 2.0, 3.0])
         self.assertTrue(
@@ -404,7 +406,7 @@ class UnitreeG1StationOptionsTest(unittest.TestCase):
 
     def test_without_a_gripper(self):
         """Test that the station can leave the gripper off."""
-        station = UnitreeG1Station(
+        station = UnitreeG1RightArmStation(
             meshcat_port_number=None, gripper_type=GripperType.NoGripper
         )
         station.Finalize()
@@ -415,18 +417,20 @@ class UnitreeG1StationOptionsTest(unittest.TestCase):
     def test_other_profiles(self):
         """Test that a profile with the waist moves the waist too, and that a
         profile that keeps the gripper in the body needs NoGripper."""
-        station = UnitreeG1Station(meshcat_port_number=None, profile=G1_RIGHT_ARM_WAIST)
+        station = UnitreeG1RightArmStation(
+            meshcat_port_number=None, profile=G1_RIGHT_ARM_WAIST
+        )
         station.Finalize()
         self.assertEqual(station.plant.num_positions(station.arm), 10)
         self.assertEqual(station.controller_plant.num_positions(), 10)
 
         with self.assertRaisesRegex(ValueError, "keeps the right gripper"):
-            UnitreeG1Station(meshcat_port_number=None, profile=G1_UPPER_BODY)
+            UnitreeG1RightArmStation(meshcat_port_number=None, profile=G1_UPPER_BODY)
 
     def test_refuses_other_grippers(self):
         """Test that the G1 carries only the Dex1-1, and other arms not it."""
         with self.assertRaisesRegex(ValueError, "Dex1-1"):
-            UnitreeG1Station(
+            UnitreeG1RightArmStation(
                 meshcat_port_number=None, gripper_type=GripperType.Robotiq_2f_85
             )
         with self.assertRaisesRegex(ValueError, "cannot carry"):

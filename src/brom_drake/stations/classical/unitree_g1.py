@@ -2,7 +2,7 @@
 unitree_g1.py
 Description:
 
-    The ``UnitreeG1Station``: a Unitree G1 humanoid, standing with its pelvis
+    The ``UnitreeG1RightArmStation``: a Unitree G1 humanoid, standing with its pelvis
     held in place, that reaches and grasps with its right arm and its Dex1-1
     gripper. Every other joint is locked by a joint profile (see
     ``brom_drake.robots.humanoids``), so the station drives the arm the same way
@@ -102,7 +102,7 @@ def g1_right_gripper_attachment() -> Tuple[str, RigidTransform]:
     return parent, RigidTransform(RollPitchYaw(values[3:]), values[:3])
 
 
-class UnitreeG1Station(ClassicalArmStation):
+class UnitreeG1RightArmStation(ClassicalArmStation):
     """
     *Description*
 
@@ -197,7 +197,7 @@ class UnitreeG1Station(ClassicalArmStation):
     ):
         if gripper_type not in (GripperType.Unitree_Dex1_1, GripperType.NoGripper):
             raise ValueError(
-                "The UnitreeG1Station carries the Dex1-1 gripper "
+                "The UnitreeG1RightArmStation carries the Dex1-1 gripper "
                 f"(GripperType.Unitree_Dex1_1) or none, not {gripper_type.name}."
             )
         missing_arm_joints = [

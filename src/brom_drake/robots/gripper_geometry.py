@@ -34,7 +34,7 @@ class GripperFingerPads:
         axis). For the Robotiq 2F-85 it is also a body, the base link (which a
         wrist or puppet attaches to). For the Dex1-1, whose base link points
         out of the gripper along x, it is a frame on the base link that
-        ``UnitreeG1Station`` adds, so look it up as a frame
+        ``UnitreeG1RightArmStation`` adds, so look it up as a frame
         (``GetFrameByName``), not as a body. ``WarehouseLogistics1`` still
         looks it up as a body, so it does not support the Dex1-1 yet.
 
@@ -75,11 +75,11 @@ GRIPPER_FINGER_PADS: Dict[GripperType, GripperFingerPads] = {
         closing_axis="y",
     ),
     # The G1's RIGHT Dex1-1 (the names are the right gripper's, the only one
-    # that UnitreeG1Station drives)
+    # that UnitreeG1RightArmStation drives)
     GripperType.Unitree_Dex1_1: GripperFingerPads(
         # A frame on right_dex1_base_link, turned so its z-axis points along the
         # fingers (the base link's x-axis) and its y-axis is the base link's;
-        # UnitreeG1Station adds it
+        # UnitreeG1RightArmStation adds it
         base_link="right_dex1_grasp_frame",
         pad_bodies=("right_dex1_finger_link_1", "right_dex1_finger_link_2"),
         # Each finger's inner face is ridged: it is closest to the centre line on
