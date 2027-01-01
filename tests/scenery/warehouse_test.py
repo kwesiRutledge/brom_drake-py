@@ -1,0 +1,291 @@
+"""
+Tests for brom_drake.scenery.warehouse: the generated concrete texture, the
+visual-only scenery pieces, and a render of the dressed scene.
+"""
+
+from pathlib import Path
+import shutil
+import tempfile
+import unittest
+import zlib
+
+import numpy as np
+from pydrake.geometry import Role
+from pydrake.math import RigidTransform
+from pydrake.multibody.plant import AddMultibodyPlantSceneGraph
+from pydrake.systems.analysis import Simulator
+from pydrake.systems.framework import DiagramBuilder
+
+from brom_drake.all import (
+    CameraSpec,
+    RenderSettings,
+    WarehouseDressing,
+    add_cameras_to_builder,
+    add_visual_boxes,
+    concrete_texture,
+    concrete_texture_path,
+    write_png,
+)
+
+
+def read_png(path: Path) -> np.ndarray:
+    """Reads a PNG that write_png() wrote (8-bit RGB, no filtering)."""
+    data = Path(path).read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    pos, idat, width, height = 8, b"", None, None
+    while pos < len(data):
+        length = int.from_bytes(data[pos : pos + 4], "big")
+        kind = data[pos + 4 : pos + 8]
+        body = data[pos + 8 : pos + 8 + length]
+        if kind == b"IHDR":
+            width = int.from_bytes(body[0:4], "big")
+            height = int.from_bytes(body[4:8], "big")
+        elif kind == b"IDAT":
+            idat += body
+        pos += 12 + length
+    raw = np.frombuffer(zlib.decompress(idat), dtype=np.uint8)
+    rows = raw.reshape(height, 1 + width * 3)
+    assert np.all(rows[:, 0] == 0)
+    return rows[:, 1:].reshape(height, width, 3)
+
+
+class TextureTest(unittest.TestCase):
+    def test_write_png_round_trip1(self):
+        rgb = (np.arange(6 * 5 * 3) % 256).astype(np.uint8).reshape(6, 5, 3)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = write_png(Path(tmp) / "sub" / "a.png", rgb)
+            np.testing.assert_array_equal(read_png(path), rgb)
+        with self.assertRaises(ValueError):
+            write_png("unused.png", np.zeros((4, 4), dtype=np.uint8))
+        with self.assertRaises(ValueError):
+            write_png("unused.png", np.zeros((4, 4, 3)))  # not uint8
+
+    def test_concrete_texture1(self):
+        a = concrete_texture(size=128, seed=3)
+        self.assertEqual(a.shape, (128, 128, 3))
+        self.assertEqual(a.dtype, np.uint8)
+        np.testing.assert_array_equal(a, concrete_texture(size=128, seed=3))
+        self.assertFalse(np.array_equal(a, concrete_texture(size=128, seed=4)))
+        # A mid grey with some variation, and darker joints along the edges
+        self.assertTrue(90 < a.mean() < 160)
+        self.assertGreater(a.std(), 3)
+        self.assertLess(a[0, :, 0].mean(), a[64, :, 0].mean())
+        with self.assertRaises(ValueError):
+            concrete_texture(size=8)
+
+    def test_concrete_texture_path1(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = concrete_texture_path(tmp)
+            self.assertTrue(path.is_absolute())
+            self.assertTrue(path.exists())
+            first = path.stat().st_mtime_ns
+            # Reused, not rewritten
+            self.assertEqual(concrete_texture_path(tmp), path)
+            self.assertEqual(path.stat().st_mtime_ns, first)
+            self.assertEqual(read_png(path).shape, (512, 512, 3))
+            self.assertEqual(list(Path(tmp).glob("*.tmp")), [])
+
+
+class DressingTest(unittest.TestCase):
+    def _build(self, dressing: WarehouseDressing):
+        builder = DiagramBuilder()
+        plant, scene_graph = AddMultibodyPlantSceneGraph(builder, time_step=1e-3)
+        added = dressing.add_to(plant)
+        plant.Finalize()
+        return builder, plant, scene_graph, added
+
+    def test_visual_only1(self):
+        """Every piece has visual geometry and no collision geometry."""
+        _, plant, scene_graph, added = self._build(WarehouseDressing())
+        inspector = scene_graph.model_inspector()
+        names = [plant.GetModelInstanceName(m) for m in added]
+        self.assertEqual(
+            names,
+            [
+                "warehouse_floor",
+                "warehouse_rack_uprights",
+                "warehouse_rack_beams",
+                "warehouse_rack_boxes",
+                "warehouse_floor_lines",
+                "warehouse_wall",
+            ],
+        )
+        for model in added:
+            for body_index in plant.GetBodyIndices(model):
+                frame_id = plant.GetBodyFrameIdOrThrow(body_index)
+                self.assertGreater(
+                    len(inspector.GetGeometries(frame_id, Role.kIllustration)), 0
+                )
+                self.assertGreater(
+                    len(inspector.GetGeometries(frame_id, Role.kPerception)), 0
+                )
+                self.assertEqual(
+                    len(inspector.GetGeometries(frame_id, Role.kProximity)), 0
+                )
+
+    def test_floor_texture1(self):
+        """The floor's perception properties point at the generated texture."""
+        _, plant, scene_graph, added = self._build(WarehouseDressing())
+        inspector = scene_graph.model_inspector()
+        body = plant.GetBodyByName("warehouse_floor_body")
+        (geometry_id,) = inspector.GetGeometries(
+            plant.GetBodyFrameIdOrThrow(body.index()), Role.kPerception
+        )
+        props = inspector.GetPerceptionProperties(geometry_id)
+        path = Path(props.GetProperty("phong", "diffuse_map"))
+        self.assertTrue(path.exists())
+        self.assertEqual(path, concrete_texture_path())
+
+        # Without the texture, no diffuse map
+        _, plant, scene_graph, _ = self._build(WarehouseDressing(floor_texture=False))
+        inspector = scene_graph.model_inspector()
+        body = plant.GetBodyByName("warehouse_floor_body")
+        (geometry_id,) = inspector.GetGeometries(
+            plant.GetBodyFrameIdOrThrow(body.index()), Role.kPerception
+        )
+        self.assertFalse(
+            inspector.GetPerceptionProperties(geometry_id).HasProperty(
+                "phong", "diffuse_map"
+            )
+        )
+
+    def test_floor_below_ground_and_lines_above1(self):
+        """The floor's top is just below z = 0 and the lines sit on top of it."""
+        _, plant, scene_graph, _ = self._build(WarehouseDressing())
+        context = plant.CreateDefaultContext()
+        floor = plant.EvalBodyPoseInWorld(
+            context, plant.GetBodyByName("warehouse_floor_body")
+        )
+        self.assertLess(floor.translation()[2] + 0.0005, 0.0)
+        lines = plant.EvalBodyPoseInWorld(
+            context, plant.GetBodyByName("warehouse_floor_lines_body")
+        )
+        self.assertAlmostEqual(lines.translation()[2], 0.0)
+
+    def test_options1(self):
+        """Pieces can be left out, and two dressings need different prefixes."""
+        _, plant, _, added = self._build(
+            WarehouseDressing(rack_center=None, lines_size=None, wall_x=None)
+        )
+        self.assertEqual(
+            [plant.GetModelInstanceName(m) for m in added], ["warehouse_floor"]
+        )
+
+        plant, _ = AddMultibodyPlantSceneGraph(DiagramBuilder(), time_step=1e-3)
+        WarehouseDressing().add_to(plant)
+        with self.assertRaises(Exception):
+            WarehouseDressing().add_to(plant)
+        WarehouseDressing(name_prefix="second").add_to(plant)
+
+        plant.Finalize()
+        with self.assertRaises(RuntimeError):
+            WarehouseDressing(name_prefix="third").add_to(plant)
+
+    def test_rack_boxes_fit1(self):
+        """Every box sits between two beams and inside the rack's length."""
+        dressing = WarehouseDressing()
+        _, plant, scene_graph, _ = self._build(dressing)
+        inspector = scene_graph.model_inspector()
+        body = plant.GetBodyByName("warehouse_rack_boxes_body")
+        ids = inspector.GetGeometries(
+            plant.GetBodyFrameIdOrThrow(body.index()), Role.kIllustration
+        )
+        self.assertGreater(len(ids), 6)
+        beams = dressing.rack_beam_heights
+        for geometry_id in ids:
+            size = np.array(
+                [
+                    inspector.GetShape(geometry_id).width(),
+                    inspector.GetShape(geometry_id).depth(),
+                    inspector.GetShape(geometry_id).height(),
+                ]
+            )
+            center = inspector.GetPoseInFrame(geometry_id).translation()
+            bottom, top = center[2] - size[2] / 2, center[2] + size[2] / 2
+            self.assertTrue(
+                any(lo < bottom and top < hi for lo, hi in zip(beams[:-1], beams[1:])),
+                f"box from {bottom:.2f} to {top:.2f} m is not between two beams",
+            )
+            self.assertLessEqual(
+                abs(center[1]) + size[1] / 2, dressing.rack_length / 2 + 1e-9
+            )
+
+    def test_validation1(self):
+        with self.assertRaises(ValueError):
+            WarehouseDressing(floor_size=(0.0, 2.0))
+        with self.assertRaises(ValueError):
+            WarehouseDressing(rack_beam_heights=(1.0, 0.5))
+        with self.assertRaises(ValueError):
+            WarehouseDressing(rack_beam_heights=(1.0,))
+        with self.assertRaises(ValueError):
+            WarehouseDressing(lines_size=(0.05, 2.0))
+
+    def test_add_visual_boxes1(self):
+        plant, _ = AddMultibodyPlantSceneGraph(DiagramBuilder(), time_step=1e-3)
+        model = add_visual_boxes(
+            plant,
+            "crate",
+            RigidTransform([1.0, 2.0, 0.0]),
+            [((0.2, 0.2, 0.2), RigidTransform([0, 0, 0.1]))],
+            [0.5, 0.4, 0.3, 1.0],
+        )
+        plant.Finalize()
+        body = plant.GetBodyByName("crate_body", model)
+        context = plant.CreateDefaultContext()
+        np.testing.assert_allclose(
+            plant.EvalBodyPoseInWorld(context, body).translation(), [1.0, 2.0, 0.0]
+        )
+
+
+class DressingRenderTest(unittest.TestCase):
+    OUTPUT_DIR = Path("./brom/test_videos/warehouse_dressing")
+
+    def setUp(self):
+        shutil.rmtree(self.OUTPUT_DIR, ignore_errors=True)
+
+    def test_renders_textured_floor1(self):
+        """
+        Description
+        -----------
+        A camera looking straight down at the floor sees the concrete texture
+        (varied greys), not the flat color of an untextured floor.
+        """
+        import imageio.v2 as imageio
+
+        frames = {}
+        for textured in (True, False):
+            builder = DiagramBuilder()
+            plant, scene_graph = AddMultibodyPlantSceneGraph(builder, time_step=1e-3)
+            WarehouseDressing(
+                floor_texture=textured, rack_center=None, lines_size=None, wall_x=None
+            ).add_to(plant)
+            plant.Finalize()
+            camera = CameraSpec.looking_at(
+                f"floor_{textured}",
+                position=[0.0, 0.0, 3.0],
+                target=[0.0, 0.01, 0.0],
+                width=96,
+                height=64,
+                fps=10,
+            )
+            (recorder,) = add_cameras_to_builder(
+                builder,
+                scene_graph,
+                [camera],
+                plant=plant,
+                output_dir=self.OUTPUT_DIR,
+                render_settings=RenderSettings.warehouse(),
+            )
+            Simulator(builder.Build()).AdvanceTo(0.05)
+            reader = imageio.get_reader(str(recorder.save()))
+            frames[textured] = np.asarray(reader.get_data(0)).astype(float)
+            reader.close()
+
+        textured_gray = frames[True].mean(axis=2)
+        flat_gray = frames[False].mean(axis=2)
+        self.assertGreater(textured_gray.std(), flat_gray.std() + 2.0)
+        self.assertLess(textured_gray.mean(), flat_gray.mean())  # concrete is grey
+
+
+if __name__ == "__main__":
+    unittest.main()

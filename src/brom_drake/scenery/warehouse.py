@@ -1,0 +1,468 @@
+"""
+Scenery that makes a simulated work cell look like a warehouse floor in videos.
+
+Everything here is visual only: no collision geometry, no effect on planning
+or contact. The pieces are built from boxes and one texture that is generated
+in code (so there is no image file to license or ship):
+
+- a concrete floor, textured with :py:func:`concrete_texture_path`,
+- a pallet rack with cardboard boxes on its shelves,
+- yellow safety lines around the work cell,
+- a back wall.
+
+Pair it with :py:meth:`RenderSettings.warehouse()
+<brom_drake.systems.video.RenderSettings.warehouse>` for overhead lighting.
+
+Usage
+-----
+
+::
+
+    from brom_drake.all import RenderSettings, WarehouseDressing
+
+    WarehouseDressing().add_to(plant)  # before plant.Finalize()
+    production.add_cameras(render_settings=RenderSettings.warehouse())
+"""
+
+from dataclasses import dataclass
+from pathlib import Path
+import struct
+from typing import List, Optional, Sequence, Tuple, Union
+import zlib
+
+import numpy as np
+from pydrake.geometry import (
+    Box,
+    GeometryInstance,
+    IllustrationProperties,
+    PerceptionProperties,
+    RenderLabel,
+    Rgba,
+)
+from pydrake.math import RigidTransform, RotationMatrix
+from pydrake.multibody.plant import MultibodyPlant
+from pydrake.multibody.tree import ModelInstanceIndex, SpatialInertia
+
+from brom_drake.directories import get_brom_dir
+
+#: A box's size (x, y, z) and its pose in the frame of the piece it belongs to.
+BoxSpec = Tuple[Tuple[float, float, float], RigidTransform]
+
+#: The version of the generated concrete texture. Change it when the
+#: generator changes, so cached files from an older version are not reused.
+CONCRETE_TEXTURE_VERSION = 1
+
+
+def write_png(path: Union[str, Path], rgb: np.ndarray) -> Path:
+    """
+    *Description*
+
+    Writes an RGB image to a PNG file, without any imaging library.
+
+    *Parameters*
+
+    path: Union[str, Path]
+        Where to write the file. Its folder is created if needed.
+
+    rgb: np.ndarray
+        An (height, width, 3) array of ``uint8`` values.
+
+    *Returns*
+
+    path: Path
+        The written file.
+    """
+    rgb = np.asarray(rgb)
+    if rgb.ndim != 3 or rgb.shape[2] != 3 or rgb.dtype != np.uint8:
+        raise ValueError(
+            "write_png() needs an (height, width, 3) uint8 array; "
+            f"received shape {rgb.shape} and dtype {rgb.dtype}."
+        )
+    height, width, _ = rgb.shape
+    # Each row starts with filter type 0 (none)
+    raw = b"".join(b"\x00" + rgb[row].tobytes() for row in range(height))
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return (
+            struct.pack(">I", len(data))
+            + kind
+            + data
+            + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+        )
+
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(raw, 9))
+        + chunk(b"IEND", b"")
+    )
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(png)
+    return path
+
+
+def concrete_texture(size: int = 512, seed: int = 0) -> np.ndarray:
+    """
+    *Description*
+
+    Generates a square, grey, concrete-like texture: smooth blotches at a few
+    scales, a fine grain, and darker expansion joints along the edges (so
+    tiles of it read as floor slabs).
+
+    *Parameters*
+
+    size: int, optional
+        The texture's width and height in pixels. Default is 512.
+
+    seed: int, optional
+        The random seed. The same seed always gives the same texture.
+
+    *Returns*
+
+    rgb: np.ndarray
+        An (size, size, 3) ``uint8`` array.
+    """
+    if size < 16:
+        raise ValueError(f"concrete_texture() needs size >= 16; received {size}.")
+    rng = np.random.default_rng(seed)
+    blotches = np.zeros((size, size))
+    for cells, weight in ((4, 0.5), (16, 0.3), (64, 0.15)):
+        grid = rng.normal(size=(cells + 1, cells + 1))
+        # Bilinear interpolation of the coarse grid up to the full size
+        t = np.linspace(0.0, cells, size, endpoint=False)
+        i0 = np.floor(t).astype(int)
+        f = t - i0
+        rows = grid[i0] * (1 - f)[:, None] + grid[i0 + 1] * f[:, None]
+        blotches += weight * (rows[:, i0] * (1 - f) + rows[:, i0 + 1] * f)
+    blotches = (blotches - blotches.min()) / (np.ptp(blotches) + 1e-12)
+
+    gray = 0.50 + 0.12 * (blotches - 0.5) + 0.03 * rng.normal(size=(size, size))
+    # Expansion joints along two edges (they meet their neighbours' when tiled)
+    joint = max(1, size // 256)
+    gray[:joint, :] *= 0.75
+    gray[:, :joint] *= 0.75
+
+    rgb = np.stack([gray * 0.98, gray * 0.97, gray * 0.95], axis=-1)
+    return (np.clip(rgb, 0.0, 1.0) * 255).astype(np.uint8)
+
+
+def concrete_texture_path(directory: Optional[Union[str, Path]] = None) -> Path:
+    """
+    *Description*
+
+    The path of the generated concrete texture, written the first time it is
+    asked for and reused afterwards.
+
+    *Parameters*
+
+    directory: Union[str, Path], optional
+        The folder to keep it in. Default is ``<BROM_DIR>/textures``.
+
+    *Returns*
+
+    path: Path
+        The texture's PNG file (an absolute path, as Drake's renderer needs).
+    """
+    directory = (
+        Path(directory) if directory is not None else get_brom_dir() / "textures"
+    )
+    path = (directory / f"concrete_v{CONCRETE_TEXTURE_VERSION}.png").resolve()
+    if not path.exists():
+        # Write to a temporary name first, so a reader never sees half a file
+        tmp = path.with_suffix(f".{np.random.randint(1 << 30)}.tmp")
+        write_png(tmp, concrete_texture())
+        tmp.replace(path)
+    return path
+
+
+def add_visual_boxes(
+    plant: MultibodyPlant,
+    name: str,
+    X_WorldPiece: RigidTransform,
+    boxes: Sequence[BoxSpec],
+    color: Sequence[float],
+) -> ModelInstanceIndex:
+    """
+    *Description*
+
+    Adds a piece of scenery made of boxes, as its own model instance with one
+    body welded to the world. The boxes are visual only (illustration and
+    perception roles, no collision).
+
+    *Parameters*
+
+    plant: MultibodyPlant
+        The plant to add it to. It must not be finalized.
+
+    name: str
+        The model instance's name. Its body is ``f"{name}_body"``.
+
+    X_WorldPiece: RigidTransform
+        The pose of the piece's frame in the world.
+
+    boxes: Sequence[BoxSpec]
+        Each box's size (x, y, z) and pose in the piece's frame.
+
+    color: Sequence[float]
+        The boxes' RGBA color.
+
+    *Returns*
+
+    model_index: ModelInstanceIndex
+        The piece's model instance.
+    """
+    model_index = plant.AddModelInstance(name)
+    body = plant.AddRigidBody(
+        f"{name}_body",
+        model_index,
+        SpatialInertia.SolidBoxWithMass(1.0, 0.1, 0.1, 0.1),
+    )
+    plant.WeldFrames(plant.world_frame(), body.body_frame(), X_WorldPiece)
+    for ii, (size, X_PieceBox) in enumerate(boxes):
+        plant.RegisterVisualGeometry(
+            body, X_PieceBox, Box(*size), f"{name}_visual{ii}", np.array(color)
+        )
+    return model_index
+
+
+@dataclass
+class WarehouseDressing:
+    """
+    *Description*
+
+    Warehouse scenery for a work cell near the world origin: a textured
+    concrete floor, a pallet rack with boxes, yellow floor lines around the
+    cell, and a back wall. Visual only.
+
+    The defaults suit a robot standing at the origin, facing +x, with its
+    work within about a meter: the rack stands behind it and the lines
+    frame the cell.
+
+    *Parameters*
+
+    name_prefix: str, optional
+        Prefix for the model instances' names (``f"{name_prefix}_floor"``
+        and so on). Default is ``"warehouse"``. Use another prefix to add
+        a second dressing to the same plant.
+
+    floor_size: Tuple[float, float], optional
+        The floor's size (x, y) in meters, centered on the origin. Default
+        is (12, 12).
+
+    floor_texture: bool, optional
+        Whether to texture the floor with concrete. Default is True. When
+        False, the floor is plain ``floor_color``.
+
+    floor_color: Sequence[float], optional
+        The floor's RGBA color. It tints the texture when there is one.
+
+    rack_center: Tuple[float, float], optional
+        The rack's center (x, y) on the floor. Default is (-1.6, -0.05),
+        behind a robot at the origin facing +x.
+
+    rack_yaw: float, optional
+        The rack's rotation about the vertical axis, in radians. At 0 it
+        runs along y. Default is 0.
+
+    rack_length: float, optional
+        The rack's length in meters. Default is 3.2.
+
+    rack_depth: float, optional
+        The rack's depth in meters (between its front and back uprights).
+        Default is 0.9.
+
+    rack_beam_heights: Sequence[float], optional
+        The heights of the rack's beams; boxes sit on all but the top one.
+        Default is (0.15, 0.95, 1.75, 2.5).
+
+    box_seed: int, optional
+        The seed for the boxes' sizes and gaps. Default is 7.
+
+    lines_center: Tuple[float, float], optional
+        The center (x, y) of the rectangle of floor lines. Default is
+        (0.2, -0.05).
+
+    lines_size: Tuple[float, float], optional
+        The rectangle's size (x, y) in meters, or None for no lines.
+        Default is (2.2, 2.1).
+
+    line_width: float, optional
+        The lines' width in meters. Default is 0.08.
+
+    wall_x: float, optional
+        Where the back wall stands, as a plane of constant x, or None for no
+        wall. Default is -2.6.
+    """
+
+    name_prefix: str = "warehouse"
+    floor_size: Tuple[float, float] = (12.0, 12.0)
+    floor_texture: bool = True
+    floor_color: Sequence[float] = (1.0, 1.0, 1.0, 1.0)
+    rack_center: Optional[Tuple[float, float]] = (-1.6, -0.05)
+    rack_yaw: float = 0.0
+    rack_length: float = 3.2
+    rack_depth: float = 0.9
+    rack_beam_heights: Sequence[float] = (0.15, 0.95, 1.75, 2.5)
+    box_seed: int = 7
+    lines_center: Tuple[float, float] = (0.2, -0.05)
+    lines_size: Optional[Tuple[float, float]] = (2.2, 2.1)
+    line_width: float = 0.08
+    wall_x: Optional[float] = -2.6
+
+    #: Colors of the rack's uprights, beams and boxes, the lines and the wall
+    upright_color: Sequence[float] = (0.15, 0.32, 0.62, 1.0)
+    beam_color: Sequence[float] = (0.93, 0.42, 0.10, 1.0)
+    box_color: Sequence[float] = (0.66, 0.50, 0.33, 1.0)
+    line_color: Sequence[float] = (1.0, 0.85, 0.10, 1.0)
+    wall_color: Sequence[float] = (0.55, 0.57, 0.58, 1.0)
+
+    def __post_init__(self):
+        if min(self.floor_size) <= 0:
+            raise ValueError(f"floor_size must be positive; got {self.floor_size}.")
+        if self.rack_length <= 0 or self.rack_depth <= 0:
+            raise ValueError("rack_length and rack_depth must be positive.")
+        if len(self.rack_beam_heights) < 2 or any(
+            b >= a for a, b in zip(self.rack_beam_heights[1:], self.rack_beam_heights)
+        ):
+            raise ValueError(
+                "rack_beam_heights needs at least two heights, in increasing order; "
+                f"got {tuple(self.rack_beam_heights)}."
+            )
+        if self.lines_size is not None and min(self.lines_size) <= self.line_width:
+            raise ValueError("lines_size must be larger than line_width.")
+
+    def add_to(self, plant: MultibodyPlant) -> List[ModelInstanceIndex]:
+        """
+        *Description*
+
+        Adds the scenery to ``plant``, which must not be finalized yet.
+
+        *Returns*
+
+        model_indices: List[ModelInstanceIndex]
+            The model instances added (floor, rack pieces, lines, wall).
+        """
+        if plant.is_finalized():
+            raise RuntimeError("WarehouseDressing.add_to() needs an unfinalized plant.")
+        added = [self._add_floor(plant)]
+        if self.rack_center is not None:
+            added += self._add_rack(plant)
+        if self.lines_size is not None:
+            added.append(self._add_lines(plant))
+        if self.wall_x is not None:
+            added.append(
+                add_visual_boxes(
+                    plant,
+                    f"{self.name_prefix}_wall",
+                    RigidTransform([self.wall_x, 0.0, 0.0]),
+                    [((0.1, self.floor_size[1], 6.0), RigidTransform([0, 0, 3.0]))],
+                    self.wall_color,
+                )
+            )
+        return added
+
+    # ------------------------------------------------------------------
+
+    def _add_floor(self, plant: MultibodyPlant) -> ModelInstanceIndex:
+        name = f"{self.name_prefix}_floor"
+        model_index = plant.AddModelInstance(name)
+        body = plant.AddRigidBody(
+            f"{name}_body",
+            model_index,
+            SpatialInertia.SolidBoxWithMass(1.0, 0.1, 0.1, 0.1),
+        )
+        # Its top a hair below z = 0, so it never covers the plant's own ground
+        thickness = 0.001
+        plant.WeldFrames(
+            plant.world_frame(),
+            body.body_frame(),
+            RigidTransform([0.0, 0.0, -thickness / 2.0 - 1e-4]),
+        )
+        instance = GeometryInstance(
+            RigidTransform(), Box(*self.floor_size, thickness), f"{name}_visual"
+        )
+        color = Rgba(*self.floor_color)
+        illustration = IllustrationProperties()
+        perception = PerceptionProperties()
+        for props in (illustration, perception):
+            props.AddProperty("phong", "diffuse", color)
+            if self.floor_texture:
+                props.AddProperty("phong", "diffuse_map", str(concrete_texture_path()))
+        perception.AddProperty("label", "id", RenderLabel.kDontCare)
+        instance.set_illustration_properties(illustration)
+        instance.set_perception_properties(perception)
+        plant.RegisterVisualGeometry(body, instance)
+        return model_index
+
+    def _add_rack(self, plant: MultibodyPlant) -> List[ModelInstanceIndex]:
+        X_WorldRack = RigidTransform(
+            RotationMatrix.MakeZRotation(self.rack_yaw), [*self.rack_center, 0.0]
+        )
+        half_l, half_d = self.rack_length / 2.0, self.rack_depth / 2.0
+        top = self.rack_beam_heights[-1] + 0.1
+        n_bays = max(1, int(round(self.rack_length / 1.6)))
+        ys = np.linspace(-half_l, half_l, n_bays + 1)
+        uprights = [
+            ((0.08, 0.08, top), RigidTransform([x, y, top / 2.0]))
+            for x in (-half_d, half_d)
+            for y in ys
+        ]
+        beams = [
+            ((0.06, self.rack_length, 0.1), RigidTransform([x, 0.0, h]))
+            for x in (-half_d, half_d)
+            for h in self.rack_beam_heights
+        ]
+
+        rng = np.random.default_rng(self.box_seed)
+        boxes = []
+        for lower, upper in zip(
+            self.rack_beam_heights[:-1], self.rack_beam_heights[1:]
+        ):
+            clearance = upper - lower - 0.1
+            y = -half_l + 0.1
+            while True:
+                width = rng.uniform(0.35, 0.6)
+                depth = rng.uniform(0.55, 0.9) * self.rack_depth
+                height = rng.uniform(0.45, 0.85) * clearance
+                if y + width > half_l - 0.1:
+                    break
+                boxes.append(
+                    (
+                        (depth, width, height),
+                        RigidTransform(
+                            [0.0, y + width / 2.0, lower + 0.05 + height / 2.0]
+                        ),
+                    )
+                )
+                y += width + rng.uniform(0.03, 0.12)
+
+        p = self.name_prefix
+        return [
+            add_visual_boxes(
+                plant, f"{p}_rack_uprights", X_WorldRack, uprights, self.upright_color
+            ),
+            add_visual_boxes(
+                plant, f"{p}_rack_beams", X_WorldRack, beams, self.beam_color
+            ),
+            add_visual_boxes(
+                plant, f"{p}_rack_boxes", X_WorldRack, boxes, self.box_color
+            ),
+        ]
+
+    def _add_lines(self, plant: MultibodyPlant) -> ModelInstanceIndex:
+        lx, ly = self.lines_size
+        w, t = self.line_width, 0.002
+        lines = [
+            ((lx, w, t), RigidTransform([0.0, (ly - w) / 2.0, t / 2.0])),
+            ((lx, w, t), RigidTransform([0.0, -(ly - w) / 2.0, t / 2.0])),
+            ((w, ly - 2 * w, t), RigidTransform([(lx - w) / 2.0, 0.0, t / 2.0])),
+            ((w, ly - 2 * w, t), RigidTransform([-(lx - w) / 2.0, 0.0, t / 2.0])),
+        ]
+        return add_visual_boxes(
+            plant,
+            f"{self.name_prefix}_floor_lines",
+            RigidTransform([*self.lines_center, 0.0]),
+            lines,
+            self.line_color,
+        )

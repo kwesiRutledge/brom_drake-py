@@ -143,6 +143,28 @@ to change this:
 The settings apply to every camera of a production, because all of a production's
 cameras share one renderer.
 
+Warehouse scenery
+-----------------
+
+For videos that should look like a warehouse floor rather than a studio,
+:py:class:`~brom_drake.scenery.WarehouseDressing` adds a concrete floor, a pallet
+rack with boxes, yellow floor lines and a back wall, and
+``RenderSettings.warehouse()`` lights it like overhead fixtures. The scenery is
+visual only, so it changes nothing about planning or contact, and its concrete
+texture is generated in code (no image file ships with brom_drake).
+
+.. code-block:: python
+
+    from brom_drake.all import RenderSettings, WarehouseDressing
+
+    # Add the scenery to the plant before it is finalized
+    WarehouseDressing().add_to(plant)
+
+    production.add_cameras(render_settings=RenderSettings.warehouse())
+
+Its fields move or leave out each piece: for example
+``WarehouseDressing(rack_center=(2.0, 0.0), rack_yaw=np.pi / 2, wall_x=None)``.
+
 Recording your own diagram
 --------------------------
 
