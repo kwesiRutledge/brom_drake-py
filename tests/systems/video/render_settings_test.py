@@ -95,6 +95,11 @@ class RenderSettingsTest(unittest.TestCase):
         key = max(world, key=lambda light: light.intensity)
         self.assertLess(key.direction[0], 0)
         self.assertGreater(abs(key.direction[2]), 4 * abs(key.direction[0]))
+        self.assertEqual(settings.shadow_map_size, 4096)
+        np.testing.assert_allclose(
+            RenderSettings.warehouse(background_rgb=(0.1, 0.2, 0.3)).background_rgb,
+            (0.1, 0.2, 0.3),
+        )
         default = self._record(None, "default_w")
         warehouse = self._record(settings, "warehouse")
         studio = self._record(RenderSettings.studio(), "studio_w")

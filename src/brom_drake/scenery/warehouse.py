@@ -21,8 +21,13 @@ Usage
 
     from brom_drake.all import RenderSettings, WarehouseDressing
 
-    WarehouseDressing().add_to(plant)  # before plant.Finalize()
-    production.add_cameras(render_settings=RenderSettings.warehouse())
+    # With your own diagram: before plant.Finalize()
+    WarehouseDressing().add_to(plant)
+    add_cameras_to_builder(builder, scene_graph, cameras, plant=plant,
+                           render_settings=RenderSettings.warehouse())
+
+In a production, add it from the production's ``add_fixtures(plant)``, to the
+production's own plant only; the docs page on recording videos has an example.
 """
 
 from dataclasses import dataclass
@@ -182,6 +187,11 @@ def concrete_texture_path(directory: Optional[Union[str, Path]] = None) -> Path:
             prefix=path.stem + ".", suffix=".tmp", dir=path.parent
         )
         os.close(fd)
+        # mkstemp makes the file owner-only; give it the usual permissions
+        # (as a plain open() would) so others sharing BROM_DIR can read it
+        umask = os.umask(0)
+        os.umask(umask)
+        os.chmod(tmp, 0o666 & ~umask)
         try:
             write_png(tmp, concrete_texture())
             os.replace(tmp, path)
@@ -205,7 +215,7 @@ def add_visual_boxes(
     Adds a piece of scenery made of boxes, as its own model instance with one
     body welded to the world. The boxes are visual only (illustration and
     perception roles, no collision), and cameras' label images show them as
-    ``RenderLabel.kDontCare``, like background.
+    ``RenderLabel.kDontCare`` (pixels to ignore), not as objects.
 
     *Parameters*
 
@@ -410,7 +420,12 @@ class WarehouseDressing:
                     plant,
                     f"{self.name_prefix}_wall",
                     RigidTransform([self.wall_x, 0.0, 0.0]),
-                    [((0.1, self.floor_size[1], 6.0), RigidTransform([0, 0, 3.0]))],
+                    [
+                        (
+                            (0.1, self._floor_extent()[1], 6.0),
+                            RigidTransform([0, 0, 3.0]),
+                        )
+                    ],
                     self.wall_color,
                 )
             )
@@ -418,14 +433,22 @@ class WarehouseDressing:
 
     # ------------------------------------------------------------------
 
+    def _slab_counts(self) -> Tuple[int, int]:
+        return tuple(
+            max(1, math.ceil(size / self.slab_size - 1e-9)) for size in self.floor_size
+        )
+
+    def _floor_extent(self) -> Tuple[float, float]:
+        """The floor's size (x, y) after rounding up to whole slabs."""
+        return tuple(n * self.slab_size for n in self._slab_counts())
+
     def _add_floor(self, plant: MultibodyPlant) -> ModelInstanceIndex:
         color = self.floor_color
         if color is None:
             color = (
                 (1.0, 1.0, 1.0, 1.0) if self.floor_texture else (0.5, 0.5, 0.49, 1.0)
             )
-        nx = max(1, math.ceil(self.floor_size[0] / self.slab_size - 1e-9))
-        ny = max(1, math.ceil(self.floor_size[1] / self.slab_size - 1e-9))
+        nx, ny = self._slab_counts()
         thickness = 0.001
         slabs = [
             (
@@ -489,7 +512,10 @@ class WarehouseDressing:
             y = -half_l + 0.1
             while True:
                 width = rng.uniform(0.35, 0.6)
-                depth = rng.uniform(0.55, 0.9) * self.rack_depth
+                # Inside the uprights' inner faces (0.04 m in from each side)
+                depth = min(
+                    rng.uniform(0.55, 0.9) * self.rack_depth, self.rack_depth - 0.1
+                )
                 height = rng.uniform(0.45, 0.85) * clearance
                 if y + width > half_l - 0.1:
                     break

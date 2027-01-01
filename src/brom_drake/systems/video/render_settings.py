@@ -111,7 +111,7 @@ class RenderSettings:
         )
 
     @classmethod
-    def warehouse(cls, background_rgb=(0.46, 0.48, 0.50)) -> "RenderSettings":
+    def warehouse(cls, background_rgb=(0.34, 0.35, 0.36)) -> "RenderSettings":
         """
         **Description**
 
@@ -125,7 +125,8 @@ class RenderSettings:
 
         background_rgb: Tuple[float, float, float], optional
             The color shown where no geometry is, e.g. past the ends of a
-            wall. Default is a mid grey that blends with concrete.
+            wall. Default is a dark grey, a little darker than the lit wall
+            and floor, so the edge of the scenery doesn't draw the eye.
         """
         return cls(
             background_rgb=background_rgb,
@@ -159,6 +160,9 @@ class RenderSettings:
                 ),
             ],
             cast_shadows=True,
+            # Decks and shelves cast long, straight shadow edges that look
+            # stair-stepped at the default resolution in close shots
+            shadow_map_size=4096,
         )
 
     def to_vtk_params(self, backend: str = "") -> RenderEngineVtkParams:

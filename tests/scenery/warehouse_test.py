@@ -69,7 +69,15 @@ class TextureTest(unittest.TestCase):
         # A mid grey with some variation, and darker joints along the edges
         self.assertTrue(90 < a.mean() < 160)
         self.assertGreater(a.std(), 3)
-        self.assertLess(a[0, :, 0].mean(), a[64, :, 0].mean())
+        # Joints along the first row and column only, darker than any other
+        # row or column, for any seed (the far edges meet the next tile's joints)
+        for seed in range(5):
+            gray = concrete_texture(size=128, seed=seed).mean(axis=2)
+            rows, cols = gray.mean(axis=1), gray.mean(axis=0)
+            self.assertLess(rows[0], rows[1:].min() - 10)
+            self.assertLess(cols[0], cols[1:].min() - 10)
+            self.assertGreater(rows[-1], rows[0] + 10)
+            self.assertGreater(cols[-1], cols[0] + 10)
         with self.assertRaises(ValueError):
             concrete_texture(size=8)
 
@@ -84,6 +92,16 @@ class TextureTest(unittest.TestCase):
             self.assertEqual(path.stat().st_mtime_ns, first)
             self.assertEqual(read_png(path).shape, (512, 512, 3))
             self.assertEqual(list(Path(tmp).glob("*.tmp")), [])
+
+    def test_concrete_texture_path_permissions1(self):
+        """The cached texture is readable by others, as a plain write would be."""
+        with tempfile.TemporaryDirectory() as tmp:
+            umask = os.umask(0o022)
+            try:
+                path = concrete_texture_path(tmp)
+            finally:
+                os.umask(umask)
+            self.assertEqual(path.stat().st_mode & 0o777, 0o644)
 
     def test_concrete_texture_path_relative_brom_dir1(self):
         """With a relative BROM_DIR, the path is still absolute (Drake needs it)."""
@@ -115,21 +133,38 @@ class TextureTest(unittest.TestCase):
             np.testing.assert_array_equal(np.random.rand(3), expected)
 
     def test_concrete_texture_path_in_parallel1(self):
-        """Several processes writing the texture at once all succeed."""
+        """
+        Several processes that write the texture at the same moment, with the
+        same global random seed, all succeed and leave no temporary files.
+        """
         import multiprocessing
 
+        n = 8
         with tempfile.TemporaryDirectory() as tmp:
             ctx = multiprocessing.get_context("spawn")
-            with ctx.Pool(4) as pool:
-                paths = pool.map(_texture_path_in, [tmp] * 8)
-            self.assertEqual(len(set(paths)), 1)
-            self.assertEqual(read_png(Path(paths[0])).shape, (512, 512, 3))
+            barrier, results = ctx.Barrier(n), ctx.Queue()
+            workers = [
+                ctx.Process(target=_texture_path_in, args=(tmp, barrier, results))
+                for _ in range(n)
+            ]
+            for worker in workers:
+                worker.start()
+            outcomes = [results.get(timeout=120) for _ in range(n)]
+            for worker in workers:
+                worker.join(timeout=30)
+            self.assertEqual([o for o in outcomes if o.startswith("error")], [])
+            self.assertEqual(len(set(outcomes)), 1)
+            self.assertEqual(read_png(Path(outcomes[0])).shape, (512, 512, 3))
             self.assertEqual(list(Path(tmp).glob("*.tmp")), [])
 
 
-def _texture_path_in(directory: str) -> str:
+def _texture_path_in(directory: str, barrier, results) -> None:
     np.random.seed(0)  # every worker with the same global seed
-    return str(concrete_texture_path(directory))
+    barrier.wait()  # start writing together
+    try:
+        results.put(str(concrete_texture_path(directory)))
+    except Exception as exc:  # reported to the test instead of lost
+        results.put(f"error: {exc!r}")
 
 
 class DressingTest(unittest.TestCase):
@@ -274,6 +309,11 @@ class DressingTest(unittest.TestCase):
         )
         beams = dressing.rack_beam_heights
         self.assertEqual(len(deck_tops), len(beams) - 1)
+        for g in deck_ids:
+            # Resting on the beams, and at least as wide as their outer faces
+            self.assertGreaterEqual(
+                inspector.GetShape(g).width(), dressing.rack_depth + 0.06 - 1e-9
+            )
         for geometry_id in ids:
             shape = inspector.GetShape(geometry_id)
             size = np.array([shape.width(), shape.depth(), shape.height()])
@@ -282,10 +322,27 @@ class DressingTest(unittest.TestCase):
             level = int(np.argmin([abs(bottom - d) for d in deck_tops]))
             self.assertAlmostEqual(bottom, deck_tops[level])
             self.assertLess(top, beams[level + 1] - dressing.BEAM_HEIGHT / 2)
-            self.assertLessEqual(abs(center[0]) + size[0] / 2, dressing.rack_depth / 2)
+            # Inside the uprights' inner faces
+            self.assertLessEqual(
+                abs(center[0]) + size[0] / 2, dressing.rack_depth / 2 - 0.04 + 1e-9
+            )
             self.assertLessEqual(
                 abs(center[1]) + size[1] / 2, dressing.rack_length / 2 + 1e-9
             )
+
+    def test_boxes_clear_uprights_for_shallow_racks1(self):
+        """Even a shallow rack's boxes stay inside its uprights."""
+        for depth in (0.5, 0.6, 0.7):
+            for seed in range(5):
+                dressing = WarehouseDressing(rack_depth=depth, box_seed=seed)
+                _, plant, scene_graph, _ = self._build(dressing)
+                inspector, ids = self._geometries(
+                    plant, scene_graph, "warehouse_rack_boxes_body", Role.kIllustration
+                )
+                for g in ids:
+                    half = inspector.GetShape(g).width() / 2
+                    x = inspector.GetPoseInFrame(g).translation()[0]
+                    self.assertLessEqual(abs(x) + half, depth / 2 - 0.04 + 1e-9)
 
     def test_rack_pose1(self):
         """The rack stands at rack_center, turned by rack_yaw."""
@@ -325,6 +382,14 @@ class DressingTest(unittest.TestCase):
             plant, scene_graph, "warehouse_wall_body", Role.kIllustration
         )
         self.assertAlmostEqual(inspector.GetShape(wall).height(), 6.0)
+        self.assertAlmostEqual(inspector.GetShape(wall).depth(), 12.0)
+
+        # The wall spans the floor after it is rounded up to whole slabs
+        _, plant, scene_graph, _ = self._build(WarehouseDressing(floor_size=(12, 13)))
+        inspector, (wall,) = self._geometries(
+            plant, scene_graph, "warehouse_wall_body", Role.kIllustration
+        )
+        self.assertAlmostEqual(inspector.GetShape(wall).depth(), 14.0)
 
     def test_validation1(self):
         with self.assertRaises(ValueError):
