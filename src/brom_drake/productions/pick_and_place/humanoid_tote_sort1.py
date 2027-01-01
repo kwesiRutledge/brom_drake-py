@@ -178,7 +178,10 @@ class HumanoidToteSort1(HumanoidTabletop1):
     worked out from the totes' attributes when this class is defined, and
     the ``Scenario`` checks against this class's totes. A subclass that
     moves a tote, or changes ``table_height`` or ``tote_wall``, must set
-    those three attributes again and re-declare the ``Scenario``.
+    those three attributes again and declare its own ``Scenario``: a subclass
+    of ``HumanoidToteSort1.Scenario`` whose ``check_fields_together`` and
+    ranges use the new totes, because the inherited checks read
+    ``HumanoidToteSort1``'s attributes.
     """
 
     table_center_xy: Tuple[float, float] = (0.40, -0.05)
@@ -265,16 +268,18 @@ class HumanoidToteSort1(HumanoidTabletop1):
             # the floor
             PoseParam(xyz_min=(0.18, -0.25, 0.69), xyz_max=(0.27, -0.15, 0.80)),
             description=(
-                "Pose of the part at the start, inside the pick tote and "
-                "resting on its floor, where the right hand reaches it: x 0.18 "
-                "to 0.27 m, y -0.25 to -0.15 m (None: upright in the tote's "
-                "middle)."
+                "Pose of the part at the start, upright (roll and pitch 0), "
+                "inside the pick tote and resting on its floor, where the "
+                "right hand reaches it: x 0.18 to 0.27 m, y -0.25 to -0.15 m "
+                "(None: upright in the tote's middle)."
             ),
             subject="object",
         )
         placement_center: list = param(
             # Where the starter's placement reaches into the place tote (the
-            # open fingers meet the +y wall beyond y = 0.02 m)
+            # open fingers meet the +y wall beyond y = 0.02 m). In x, and in
+            # y for the larger parts, check_fields_together's room for the
+            # part is the tighter limit
             VectorParam(3, (0.24, -0.03, 0.70), (0.30, 0.02, 1.0), "m"),
             description=(
                 "Center of the placement region, a box that rests on the "
@@ -284,17 +289,22 @@ class HumanoidToteSort1(HumanoidTabletop1):
             ),
         )
         placement_size: list = param(
-            VectorParam(3, (0.05, 0.05, 0.05), (0.16, 0.16, 0.3), "m"),
+            # Wider than 0.095 m leaves no room for even the smallest part
+            # inside the place tote
+            VectorParam(3, (0.05, 0.05, 0.05), (0.095, 0.095, 0.3), "m"),
             description=(
                 "Size of the placement region (None: 0.09 x 0.09 m, tall "
                 "enough for the part)."
             ),
         )
         placement_yaw_range: list = param(
-            VectorParam(2, (-np.pi, -np.pi), (np.pi, np.pi), "rad"),
+            # The right wrist turns the part from about -95 to +10 degrees
+            # from its grasp; outside that the starter finds no place pose
+            VectorParam(2, (-1.65, -1.65), (0.2, 0.2), "rad"),
             description=(
-                "The yaw (about world z) the part may rest at, as [min, max] "
-                "(None: any yaw)."
+                "The yaw (about world z) the part may rest at, as [min, max], "
+                "within -1.65 to 0.2 rad, where the right wrist reaches "
+                "(None: any yaw it reaches)."
             ),
         )
         grasp_gripper_command: list = param(
@@ -325,6 +335,14 @@ class HumanoidToteSort1(HumanoidTabletop1):
                 pose = values["X_WorldObject"]
                 X = RigidTransform(RollPitchYaw(pose["rpy"]), pose["xyz"])
                 path = TOTE_PART_URLS[values["path_to_object"] or DEFAULT_TOTE_PART]
+                if not np.allclose(X.rotation().matrix()[:, 2], [0, 0, 1], atol=1e-6):
+                    # The starter grasps from above, and the placement
+                    # region's room for the part (part_reach) assumes it
+                    # stands as modelled
+                    problems.append(
+                        "X_WorldObject: the part must start upright (roll and "
+                        "pitch 0); only its yaw may change."
+                    )
                 lo, hi = _object_geometry(path).world_bounding_box(X)
                 inner_lo, inner_hi = scene.tote_inside(
                     scene.pick_tote_center_xy, scene.pick_tote_size
@@ -441,12 +459,12 @@ class HumanoidToteSort1(HumanoidTabletop1):
     # Scene
     # ------------------------------------------------------------------
 
-    @staticmethod
+    @classmethod
     def tote_inside(
-        center_xy: Sequence[float], size: Sequence[float]
+        cls, center_xy: Sequence[float], size: Sequence[float]
     ) -> Tuple[np.ndarray, np.ndarray]:
         """The inside of a tote's walls, as the lower and upper (x, y) corners."""
-        half = np.array(size) / 2.0 - HumanoidToteSort1.tote_wall
+        half = np.array(size) / 2.0 - cls.tote_wall
         return np.array(center_xy) - half, np.array(center_xy) + half
 
     @property
@@ -537,7 +555,7 @@ class HumanoidToteSort1(HumanoidTabletop1):
         """
         floor = self.tote_floor_height
         lo, hi = self.object_geometry.world_bounding_box(self.X_WorldObject)
-        self.drawn_other_parts: List[str] = []
+        self.drawn_other_parts: List[Dict[str, Any]] = []
         for ii, (choice, offset_xy) in enumerate(self.other_parts):
             p_lo, p_hi = _object_geometry(TOTE_PART_URLS[choice]).world_bounding_box(
                 RigidTransform()
@@ -556,7 +574,9 @@ class HumanoidToteSort1(HumanoidTabletop1):
                 [(tuple(2 * half), RigidTransform())],
                 _part_color(TOTE_PART_URLS[choice]),
             )
-            self.drawn_other_parts.append(choice)
+            self.drawn_other_parts.append(
+                {"part": choice, "offset_xy": [float(v) for v in offset_xy]}
+            )
 
     def add_placement_region_marker(
         self, plant: Optional[MultibodyPlant] = None
