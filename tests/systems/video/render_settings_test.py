@@ -86,9 +86,15 @@ class RenderSettingsTest(unittest.TestCase):
         """
         settings = RenderSettings.warehouse()
         self.assertTrue(settings.cast_shadows)
-        self.assertGreaterEqual(
-            sum(light.frame == "world" for light in settings.lights), 1
-        )
+        world = [light for light in settings.lights if light.frame == "world"]
+        self.assertGreaterEqual(len(world), 3)
+        self.assertTrue(all(light.intensity > 0 for light in settings.lights))
+        # Every world light shines down, and the key light (the brightest)
+        # almost straight down, tipped toward -x
+        self.assertTrue(all(light.direction[2] < 0 for light in world))
+        key = max(world, key=lambda light: light.intensity)
+        self.assertLess(key.direction[0], 0)
+        self.assertGreater(abs(key.direction[2]), 4 * abs(key.direction[0]))
         default = self._record(None, "default_w")
         warehouse = self._record(settings, "warehouse")
         studio = self._record(RenderSettings.studio(), "studio_w")

@@ -111,14 +111,21 @@ class RenderSettings:
         )
 
     @classmethod
-    def warehouse(cls, background_rgb=(0.60, 0.62, 0.64)) -> "RenderSettings":
+    def warehouse(cls, background_rgb=(0.46, 0.48, 0.50)) -> "RenderSettings":
         """
         **Description**
 
         Flat, bright light like a warehouse's overhead fixtures: a strong key
-        light from almost straight above, two fill lights from the sides, a
-        soft light from each camera, and shadows. Pairs with
-        :py:class:`WarehouseDressing <brom_drake.scenery.WarehouseDressing>`.
+        light from almost straight above (tipped slightly toward -x, so it
+        lights the faces that cameras on the +x side see), two fill lights
+        from the sides, a soft light from each camera, and shadows. Pairs
+        with :py:class:`WarehouseDressing <brom_drake.scenery.WarehouseDressing>`.
+
+        **Parameters**
+
+        background_rgb: Tuple[float, float, float], optional
+            The color shown where no geometry is, e.g. past the ends of a
+            wall. Default is a mid grey that blends with concrete.
         """
         return cls(
             background_rgb=background_rgb,
@@ -126,7 +133,7 @@ class RenderSettings:
                 LightParameter(
                     type="directional",
                     frame="world",
-                    direction=[0.15, 0.1, -1.0],
+                    direction=[-0.15, 0.1, -1.0],
                     intensity=1.25,
                     color=Rgba(1.0, 0.98, 0.93),
                 ),
