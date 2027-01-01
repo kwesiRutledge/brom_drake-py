@@ -24,9 +24,54 @@ class PrototypicalPlannerSystem(LeafSystem):
     """
     Description
     -----------
-    This function is meant to be a prototypical planner system.
-    It will receive a planning algorithm and wrap that algorithm in a LeafSystem
-    that works in Brom.
+    A Drake ``LeafSystem`` that wraps a planning algorithm so that it can fill a
+    motion planning role in a Brom production.
+
+    ``planning_algorithm`` is called as ``planning_algorithm(q_start, q_goal,
+    is_in_collision)``, where ``is_in_collision(q)`` returns True if there is a
+    collision when the robot is at configuration ``q``. It may return:
+
+    - a numpy array of configurations, one per row, from start to goal;
+    - a ``networkx.DiGraph`` tree whose nodes store a configuration in ``"q"``,
+      with the start at node 0 and the goal as the last node added; or
+    - a ``(plan, goal_node_index)`` tuple, where ``plan`` is an array or such a
+      tree. An index of -1 means "no path" and raises ``RuntimeError``.
+
+    **Ports**
+
+    - Inputs ``start_configuration`` and ``goal_configuration``: one value per
+      actuated joint of the robot.
+    - Input ``robot_model_index``: not read when ``robot_model_idx`` is given to
+      the constructor, as it must be.
+    - Output ``motion_plan``: the plan as an array, one configuration per row.
+    - Output ``plan_is_ready``: True once a plan has been computed. Reading this
+      port does not start planning.
+
+    **Usage**
+
+    Pass ``robot_model_idx`` (leaving it as None raises ``TypeError``). After
+    building the diagram, give the system the root context, which planning
+    needs:
+
+    .. code-block:: python
+
+        planner = PrototypicalPlannerSystem(
+            plant, scene_graph, planning_algorithm, robot_model_idx=robot
+        )
+        # ... add the planner to the diagram, connect its inputs and build it
+        planner.set_internal_root_context(diagram_context)
+
+    Planning runs the first time ``motion_plan`` is evaluated, and the
+    simulation waits until it finishes. The plan is then cached: later changes
+    to the start or goal inputs do not cause replanning.
+
+    **Collision checking**
+
+    Every unfiltered geometry pair in the scene is checked, not only pairs that
+    involve the robot. With the default ``collision_check_method``
+    (penetration), a pair collides if it penetrates deeper than
+    ``collision_threshold`` (default 0.01 m). With ``"signed_distance"``, a pair
+    collides if its signed distance is below the threshold.
     """
 
     def __init__(
