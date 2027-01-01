@@ -3,7 +3,7 @@ HumanoidTabletop1: a Unitree G1 humanoid picks a can up from a table and puts
 it down in another spot on the same table.
 
 The G1 stands at the world origin, facing +x, with its pelvis held in place
-(``UnitreeG1Station``). Its right arm (7 joints) moves; every other joint is
+(``UnitreeG1RightArmStation``). Its right arm (7 joints) moves; every other joint is
 locked by the station's joint profile. A table stands in front of it, with the
 YCB tomato soup can upright on the table's right side and the placement region
 (a box drawn on the table) to its left::
@@ -118,7 +118,7 @@ class HumanoidTabletop1(WarehouseLogistics1):
     The world frame is on the floor between the G1's feet, with z up and x
     pointing the way the G1 faces.
 
-    - **Robot**: a ``UnitreeG1Station`` with its pelvis welded at standing
+    - **Robot**: a ``UnitreeG1RightArmStation`` with its pelvis welded at standing
       height (``G1_STANDING_PELVIS_HEIGHT``) above the origin. The right arm
       moves (``ArmChoice.kUnitreeG1RightArm``); the legs, waist, left arm and
       left gripper are locked. The right hand is a Dex1-1 two-finger gripper.

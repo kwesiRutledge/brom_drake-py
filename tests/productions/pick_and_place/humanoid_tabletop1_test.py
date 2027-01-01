@@ -23,7 +23,7 @@ from brom_drake.productions.starters import humanoid_tabletop1 as starter
 from brom_drake.productions.types.base.scenario import ScenarioError
 from brom_drake.productions.types.pick_and_place import PickAndPlaceScriptState
 from brom_drake.robots.humanoids import G1_STANDING_PELVIS_HEIGHT
-from brom_drake.stations.classical import ArmChoice, UnitreeG1Station
+from brom_drake.stations.classical import ArmChoice, UnitreeG1RightArmStation
 
 #: How long the can is left to settle on the table (s)
 SETTLE_TIME = 0.5
@@ -63,7 +63,7 @@ class HumanoidTabletop1SceneTest(unittest.TestCase):
     def test_robot_and_id(self):
         """The G1's station, its right arm's 7 joints, and the production's ID."""
         production = self.production
-        self.assertIsInstance(production.station, UnitreeG1Station)
+        self.assertIsInstance(production.station, UnitreeG1RightArmStation)
         self.assertEqual(production.arm_choice, ArmChoice.kUnitreeG1RightArm)
         self.assertEqual(production.plant.num_positions(production.arm), 7)
         self.assertEqual(production.id, ProductionID.kHumanoidTabletop1)
