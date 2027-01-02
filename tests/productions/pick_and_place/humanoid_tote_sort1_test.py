@@ -8,7 +8,10 @@ with the starter's grasp and planner, which moves the part into the place
 tote (placement_success) and reports the metrics Saphira compares.
 """
 
+import dataclasses
 import json
+import os
+import tempfile
 import unittest
 
 import numpy as np
@@ -23,7 +26,8 @@ from brom_drake.productions.pick_and_place.humanoid_tabletop1 import (
 )
 from brom_drake.productions.pick_and_place.humanoid_tote_sort1 import (
     HUMANOID_TOTE_SORT1_METRICS,
-    TOTE_PART_URLS,
+    TOTE_PARTS,
+    tote_part_path,
     part_reach,
 )
 from brom_drake.productions.starters import humanoid_tote_sort1 as starter
@@ -73,7 +77,7 @@ class HumanoidToteSort1SceneTest(unittest.TestCase):
         production = self.production
         self.assertIsInstance(production, HumanoidTabletop1)
         self.assertEqual(production.id, ProductionID.kHumanoidToteSort1)
-        self.assertEqual(production.path_to_object, TOTE_PART_URLS["orange_block"])
+        self.assertEqual(production.path_to_object, tote_part_path("orange_block"))
         self.assertEqual(production.plant.num_positions(production.arm), 7)
 
     def test_part_starts_in_the_pick_tote_and_settles(self):
@@ -307,26 +311,102 @@ class HumanoidToteSort1ConstructionTest(unittest.TestCase):
             HumanoidToteSort1.object_orientations, TABLETOP_OBJECT_ORIENTATIONS
         )
         self.assertIsNotNone(HumanoidToteSort1.object_orientations.get(SOUP_CAN_URL))
-        for url in TOTE_PART_URLS.values():
-            self.assertIsNone(HumanoidToteSort1.object_orientations.get(url))
+        for choice in TOTE_PARTS:
+            self.assertIsNone(
+                HumanoidToteSort1.object_orientations.get(tote_part_path(choice))
+            )
 
     def test_part_reach(self):
         """How far each part reaches from its origin at any yaw, and the
         default region leaves that much room inside the place tote."""
         self.assertAlmostEqual(
-            part_reach(_object_geometry(TOTE_PART_URLS["orange_block"])),
+            part_reach(_object_geometry(tote_part_path("orange_block"))),
             np.hypot(0.0225, 0.0225),
         )
         self.assertAlmostEqual(
-            part_reach(_object_geometry(TOTE_PART_URLS["green_cylinder"])),
+            part_reach(_object_geometry(tote_part_path("green_cylinder"))),
             np.hypot(0.022, 0.022),
         )
         inner_lo, inner_hi = HumanoidToteSort1.tote_inside(
             HumanoidToteSort1.place_tote_center_xy, HumanoidToteSort1.place_tote_size
         )
         room = (inner_hi - inner_lo - HumanoidToteSort1.placement_region_size[:2]) / 2
-        for url in TOTE_PART_URLS.values():
-            self.assertTrue(np.all(room >= part_reach(_object_geometry(url))))
+        for choice in TOTE_PARTS:
+            reach = part_reach(_object_geometry(tote_part_path(choice)))
+            self.assertTrue(np.all(room >= reach))
+
+    def test_tote_parts(self):
+        """
+        Each part is written by the simple URDF writer with the size, mass,
+        inertia, color and friction it is declared with; the file is reused,
+        and a changed definition gets a new one.
+        """
+        from pydrake.all import (
+            AddMultibodyPlantSceneGraph,
+            DiagramBuilder,
+            Parser,
+            Role,
+        )
+
+        expected = {
+            "orange_block": ("box", (0.045, 0.045, 0.07), 0.15),
+            "blue_block": ("box", (0.05, 0.04, 0.06), 0.13),
+            "green_cylinder": ("cylinder", (0.022, 0.065), 0.11),
+        }
+        self.assertEqual(set(TOTE_PARTS), set(expected))
+        with tempfile.TemporaryDirectory() as d:
+            for choice, (kind, dims, mass) in expected.items():
+                with self.subTest(part=choice):
+                    path = tote_part_path(choice, directory=d)
+                    self.assertTrue(os.path.isabs(path))
+                    self.assertEqual(tote_part_path(choice, directory=d), path)
+                    builder = DiagramBuilder()
+                    plant, scene_graph = AddMultibodyPlantSceneGraph(builder, 1e-3)
+                    (model,) = Parser(plant).AddModels(path)
+                    plant.Finalize()
+                    (body_index,) = plant.GetBodyIndices(model)
+                    body = plant.get_body(body_index)
+                    self.assertAlmostEqual(body.default_mass(), mass)
+                    inertia = body.default_rotational_inertia().CopyToFullMatrix3()
+                    if kind == "box":
+                        lx, ly, lz = dims
+                        moments = (
+                            mass
+                            * np.array([ly**2 + lz**2, lx**2 + lz**2, lx**2 + ly**2])
+                            / 12.0
+                        )
+                    else:
+                        r, length = dims
+                        side = mass * (3 * r**2 + length**2) / 12.0
+                        moments = np.array([side, side, mass * r**2 / 2.0])
+                    np.testing.assert_allclose(np.diag(inertia), moments)
+                    inspector = scene_graph.model_inspector()
+                    (gid,) = inspector.GetGeometries(
+                        plant.GetBodyFrameIdOrThrow(body_index), Role.kProximity
+                    )
+                    shape = inspector.GetShape(gid)
+                    if kind == "box":
+                        np.testing.assert_allclose(
+                            [shape.width(), shape.depth(), shape.height()], dims
+                        )
+                    else:
+                        np.testing.assert_allclose(
+                            [shape.radius(), shape.length()], dims
+                        )
+                    friction = inspector.GetProximityProperties(gid).GetProperty(
+                        "material", "coulomb_friction"
+                    )
+                    self.assertEqual(
+                        (friction.static_friction(), friction.dynamic_friction()),
+                        (1.0, 1.0),
+                    )
+            # A changed definition is written to a new file
+            changed = dataclasses.replace(TOTE_PARTS["blue_block"], mass=0.2)
+            self.assertNotEqual(
+                tote_part_path(changed, directory=d),
+                tote_part_path("blue_block", directory=d),
+            )
+            self.assertEqual([p for p in os.listdir(d) if p.endswith(".tmp")], [])
 
     def test_refuses_pedestal_arguments(self):
         with self.assertRaises(TypeError):
@@ -406,7 +486,7 @@ class HumanoidToteSort1ConstructionTest(unittest.TestCase):
 
     def test_every_part_plans(self):
         """The starter's grasp and planner plan the whole task for each part."""
-        for choice in TOTE_PART_URLS:
+        for choice in TOTE_PARTS:
             with self.subTest(part=choice):
                 kwargs = HumanoidToteSort1.Scenario.constructor_kwargs(
                     {"path_to_object": choice}

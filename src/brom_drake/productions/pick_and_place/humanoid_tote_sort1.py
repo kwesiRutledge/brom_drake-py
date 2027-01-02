@@ -12,7 +12,8 @@ gripper. The scene is what changes:
 - **Totes**: a grey pick tote and a blue place tote on the cart, each a floor
   and four thin walls with collision, so the planner steers around them.
 - **Part**: a generic part (an orange, a blue or a green block or cylinder,
-  ``TOTE_PART_URLS``) starting in the pick tote. The placement region is the
+  ``TOTE_PARTS``, generated with brom's simple URDF writer) starting in
+  the pick tote. The placement region is the
   inside of the place tote, marked by a yellow bin label.
 - **Warehouse**: ``WarehouseDressing`` (a concrete floor, a pallet rack,
   yellow floor lines and a wall) and other parts waiting in the pick tote,
@@ -35,11 +36,16 @@ built yet.
 
 from dataclasses import dataclass
 from functools import lru_cache
-from importlib import resources as impresources
+import hashlib
+import os
+from pathlib import Path
+import tempfile
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 from pydrake.all import (
+    Box,
+    Cylinder,
     ModelInstanceIndex,
     MultibodyPlant,
     RigidTransform,
@@ -48,12 +54,24 @@ from pydrake.all import (
 )
 
 # Internal Imports
-from brom_drake import robots
+import xml.etree.ElementTree as ET
+
+from brom_drake.directories import get_brom_dir
+from brom_drake.file_manipulation.urdf.shapes import BoxDefinition, CylinderDefinition
+from brom_drake.file_manipulation.urdf.simple_writer.inertia_definition import (
+    InertiaDefinition,
+)
+from brom_drake.file_manipulation.urdf.simple_writer.urdf_definition import (
+    SimpleShapeURDFDefinition,
+)
+from brom_drake.productions.grasping.object_description import (
+    ObjectCollisionShape,
+    ObjectGeometry,
+)
 from brom_drake.productions.ids import ProductionID
 from brom_drake.productions.pick_and_place.humanoid_tabletop1 import (
     HUMANOID_TABLETOP1_METRICS,
     HumanoidTabletop1,
-    _object_geometry,
 )
 from brom_drake.productions.types.base.scenario import (
     ChoiceParam,
@@ -72,17 +90,106 @@ from brom_drake.utils.model_files import resolve_model_path
 from brom_drake.utils.pick_and_place.placement_region import PlacementRegion
 
 
-def _part_path(name: str) -> str:
-    return str(impresources.files(robots) / "models" / "tote_parts" / f"{name}.urdf")
+def _box_part(name: str, size, mass: float, rgba) -> SimpleShapeURDFDefinition:
+    lx, ly, lz = size
+    return SimpleShapeURDFDefinition(
+        name=name,
+        shape=BoxDefinition(size=tuple(size)),
+        color=np.array(rgba),
+        mass=mass,
+        inertia=InertiaDefinition(
+            ixx=mass * (ly**2 + lz**2) / 12.0,
+            iyy=mass * (lx**2 + lz**2) / 12.0,
+            izz=mass * (lx**2 + ly**2) / 12.0,
+        ),
+        mu_static=1.0,
+        mu_dynamic=1.0,
+    )
 
 
-#: The parts a scenario may choose (choice ID -> model file). Each stands
-#: upright in its model's frame, narrow enough (4 to 5 cm) for the Dex1-1.
-TOTE_PART_URLS: Dict[str, str] = {
-    "orange_block": _part_path("orange_block"),
-    "blue_block": _part_path("blue_block"),
-    "green_cylinder": _part_path("green_cylinder"),
+def _cylinder_part(
+    name: str, radius: float, length: float, mass: float, rgba
+) -> SimpleShapeURDFDefinition:
+    side = mass * (3.0 * radius**2 + length**2) / 12.0
+    return SimpleShapeURDFDefinition(
+        name=name,
+        shape=CylinderDefinition(radius=radius, length=length),
+        color=np.array(rgba),
+        mass=mass,
+        inertia=InertiaDefinition(ixx=side, iyy=side, izz=mass * radius**2 / 2.0),
+        mu_static=1.0,
+        mu_dynamic=1.0,
+    )
+
+
+#: The parts a scenario may choose (choice ID -> shape definition), generated
+#: with brom's simple URDF writer. Each stands upright in its model's frame,
+#: narrow enough (4 to 5 cm) for the Dex1-1. ``tote_part_path`` writes one to
+#: a URDF file.
+TOTE_PARTS: Dict[str, SimpleShapeURDFDefinition] = {
+    "orange_block": _box_part(
+        "orange_block", (0.045, 0.045, 0.07), 0.15, (0.95, 0.5, 0.1, 1.0)
+    ),
+    "blue_block": _box_part(
+        "blue_block", (0.05, 0.04, 0.06), 0.13, (0.13, 0.42, 0.85, 1.0)
+    ),
+    "green_cylinder": _cylinder_part(
+        "green_cylinder", 0.022, 0.065, 0.11, (0.2, 0.65, 0.35, 1.0)
+    ),
 }
+
+
+def tote_part_path(
+    part: Union[str, SimpleShapeURDFDefinition], directory: Optional[Path] = None
+) -> str:
+    """
+    *Description*
+
+    Writes a tote part (a choice ID in ``TOTE_PARTS``, or any
+    ``SimpleShapeURDFDefinition``) to a URDF file and returns its absolute
+    path. The file is ``<directory>/<name>_<hash>.urdf``, by default under
+    ``<BROM_DIR>/models/tote_parts``, where the hash is of the URDF's text: a
+    file already there is reused, and a changed definition gets a new file.
+    The file is written to a temporary name first and then moved into place,
+    so processes that share the directory never read a half-written file.
+    """
+    defn = TOTE_PARTS[part] if isinstance(part, str) else part
+    root = defn.as_urdf()
+    ET.indent(root, space="\t")
+    text = ET.tostring(root, encoding="unicode")
+    digest = hashlib.sha256(text.encode()).hexdigest()[:10]
+    if directory is None:
+        directory = get_brom_dir() / "models" / "tote_parts"
+    directory = Path(directory).resolve()
+    path = directory / f"{defn.name}_{digest}.urdf"
+    if path.exists():
+        return str(path)
+    directory.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=directory, suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write('<?xml version="1.0"?>\n' + text + "\n")
+        umask = os.umask(0)
+        os.umask(umask)
+        os.chmod(tmp, 0o666 & ~umask)
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
+    return str(path)
+
+
+@lru_cache(maxsize=None)
+def _part_geometry(choice: str) -> ObjectGeometry:
+    """A tote part's collision geometry, from its definition (no file needed)."""
+    shape = TOTE_PARTS[choice].shape
+    if isinstance(shape, BoxDefinition):
+        drake_shape = Box(*np.broadcast_to(np.array(shape.size, dtype=float), (3,)))
+    else:
+        drake_shape = Cylinder(shape.radius, shape.length)
+    return ObjectGeometry([ObjectCollisionShape(choice, drake_shape, RigidTransform())])
+
 
 #: The part moved by default
 DEFAULT_TOTE_PART = "orange_block"
@@ -257,7 +364,7 @@ class HumanoidToteSort1(HumanoidTabletop1):
             subject="robot",
         )
         path_to_object: str = param(
-            ChoiceParam(TOTE_PART_URLS),
+            ChoiceParam(TOTE_PARTS),
             description="The part to move (None: the orange block).",
             subject="object",
         )
@@ -334,7 +441,6 @@ class HumanoidToteSort1(HumanoidTabletop1):
             if values["X_WorldObject"] is not None:
                 pose = values["X_WorldObject"]
                 X = RigidTransform(RollPitchYaw(pose["rpy"]), pose["xyz"])
-                path = TOTE_PART_URLS[values["path_to_object"] or DEFAULT_TOTE_PART]
                 if not np.allclose(X.rotation().matrix()[:, 2], [0, 0, 1], atol=1e-6):
                     # The starter grasps from above, and the placement
                     # region's room for the part (part_reach) assumes it
@@ -343,7 +449,8 @@ class HumanoidToteSort1(HumanoidTabletop1):
                         "X_WorldObject: the part must start upright (roll and "
                         "pitch 0); only its yaw may change."
                     )
-                lo, hi = _object_geometry(path).world_bounding_box(X)
+                choice = values["path_to_object"] or DEFAULT_TOTE_PART
+                lo, hi = _part_geometry(choice).world_bounding_box(X)
                 inner_lo, inner_hi = scene.tote_inside(
                     scene.pick_tote_center_xy, scene.pick_tote_size
                 )
@@ -365,8 +472,9 @@ class HumanoidToteSort1(HumanoidTabletop1):
 
             # The placement region: on the place tote's floor, with room for
             # the part (at any yaw) between the region and the walls
-            path = TOTE_PART_URLS[values["path_to_object"] or DEFAULT_TOTE_PART]
-            reach = part_reach(_object_geometry(path))
+            reach = part_reach(
+                _part_geometry(values["path_to_object"] or DEFAULT_TOTE_PART)
+            )
             center, size = scene.placement_box_for(
                 scene, values["placement_center"], values["placement_size"]
             )
@@ -398,7 +506,7 @@ class HumanoidToteSort1(HumanoidTabletop1):
 
     def __init__(
         self,
-        path_to_object: Optional[str] = None,
+        path_to_object: Optional[Union[str, SimpleShapeURDFDefinition]] = None,
         arm: Union[ArmChoice, str] = ArmChoice.kUnitreeG1RightArm,
         X_WorldObject: Optional[RigidTransform] = None,
         placement_region: Optional[PlacementRegion] = None,
@@ -420,10 +528,11 @@ class HumanoidToteSort1(HumanoidTabletop1):
 
         *Parameters*
 
-        path_to_object: str, optional
-            The part to move: a URDF/SDF file with one body, or a Drake
-            ``package://`` URL. By default (None), the orange block in
-            ``TOTE_PART_URLS``.
+        path_to_object: str or SimpleShapeURDFDefinition, optional
+            The part to move: a URDF/SDF file with one body, a Drake
+            ``package://`` URL, or a ``SimpleShapeURDFDefinition`` (such as
+            one of ``TOTE_PARTS``), which ``tote_part_path`` writes to a file.
+            By default (None), the orange block in ``TOTE_PARTS``.
 
         warehouse_dressing: bool, optional
             Whether to add the warehouse scenery and the other parts in the
@@ -436,9 +545,13 @@ class HumanoidToteSort1(HumanoidTabletop1):
         self.warehouse_dressing = warehouse_dressing
         super().__init__(
             (
-                TOTE_PART_URLS[DEFAULT_TOTE_PART]
+                tote_part_path(DEFAULT_TOTE_PART)
                 if path_to_object is None
-                else path_to_object
+                else (
+                    tote_part_path(path_to_object)
+                    if isinstance(path_to_object, SimpleShapeURDFDefinition)
+                    else path_to_object
+                )
             ),
             arm=arm,
             X_WorldObject=X_WorldObject,
@@ -557,9 +670,7 @@ class HumanoidToteSort1(HumanoidTabletop1):
         lo, hi = self.object_geometry.world_bounding_box(self.X_WorldObject)
         self.drawn_other_parts: List[Dict[str, Any]] = []
         for ii, (choice, offset_xy) in enumerate(self.other_parts):
-            p_lo, p_hi = _object_geometry(TOTE_PART_URLS[choice]).world_bounding_box(
-                RigidTransform()
-            )
+            p_lo, p_hi = _part_geometry(choice).world_bounding_box(RigidTransform())
             half = (p_hi - p_lo) / 2.0
             xy = np.array(self.pick_tote_center_xy) + offset_xy
             # Leave it out if it would touch the part (3 mm apart at least)
@@ -572,7 +683,7 @@ class HumanoidToteSort1(HumanoidTabletop1):
                 f"other_part{ii}",
                 RigidTransform([*xy, floor + half[2]]),
                 [(tuple(2 * half), RigidTransform())],
-                _part_color(TOTE_PART_URLS[choice]),
+                tuple(float(c) for c in TOTE_PARTS[choice].color),
             )
             self.drawn_other_parts.append(
                 {"part": choice, "offset_xy": [float(v) for v in offset_xy]}
@@ -688,12 +799,3 @@ def _handheld(
         RotationMatrix.MakeZRotation(np.deg2rad(roll_deg))
     )
     return spec
-
-
-@lru_cache(maxsize=None)
-def _part_color(path: str) -> Tuple[float, float, float, float]:
-    """A part's color, read from its URDF's first <color> element."""
-    import xml.etree.ElementTree as ET
-
-    color = ET.parse(path).getroot().find(".//color")
-    return tuple(float(c) for c in color.get("rgba").split())

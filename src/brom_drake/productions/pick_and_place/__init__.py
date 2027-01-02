@@ -31,7 +31,8 @@ from brom_drake.productions.pick_and_place.humanoid_tabletop1 import (
 )
 from brom_drake.productions.pick_and_place.humanoid_tote_sort1 import (
     HUMANOID_TOTE_SORT1_METRICS,
-    TOTE_PART_URLS,
+    TOTE_PARTS,
+    tote_part_path,
     HumanoidToteSort1,
 )
 from brom_drake.productions.pick_and_place.warehouse_logistics1_script import (
@@ -46,7 +47,8 @@ __all__ = [
     "HumanoidTabletop1",
     "HUMANOID_TOTE_SORT1_METRICS",
     "HumanoidToteSort1",
-    "TOTE_PART_URLS",
+    "TOTE_PARTS",
+    "tote_part_path",
     "MotionSpeeds",
     "PickAndPlaceMotionPlan",
     "PlacementPlan",
