@@ -77,6 +77,37 @@ class RenderSettingsTest(unittest.TestCase):
         studio = self._record(RenderSettings.studio(), "studio")
         self.assertGreater(np.abs(default.astype(int) - studio.astype(int)).mean(), 5)
 
+    def test_warehouse_preset1(self):
+        """
+        Description
+        -----------
+        The warehouse preset has world-fixed lights and shadows, and looks
+        different from both Drake's default and the studio preset.
+        """
+        settings = RenderSettings.warehouse()
+        self.assertTrue(settings.cast_shadows)
+        world = [light for light in settings.lights if light.frame == "world"]
+        self.assertGreaterEqual(len(world), 3)
+        self.assertTrue(all(light.intensity > 0 for light in settings.lights))
+        # Every world light shines down, and the key light (the brightest)
+        # almost straight down, tipped toward -x
+        self.assertTrue(all(light.direction[2] < 0 for light in world))
+        key = max(world, key=lambda light: light.intensity)
+        self.assertLess(key.direction[0], 0)
+        self.assertGreater(abs(key.direction[2]), 4 * abs(key.direction[0]))
+        self.assertEqual(settings.shadow_map_size, 4096)
+        np.testing.assert_allclose(
+            RenderSettings.warehouse(background_rgb=(0.1, 0.2, 0.3)).background_rgb,
+            (0.1, 0.2, 0.3),
+        )
+        default = self._record(None, "default_w")
+        warehouse = self._record(settings, "warehouse")
+        studio = self._record(RenderSettings.studio(), "studio_w")
+        self.assertGreater(
+            np.abs(default.astype(int) - warehouse.astype(int)).mean(), 5
+        )
+        self.assertGreater(np.abs(studio.astype(int) - warehouse.astype(int)).mean(), 5)
+
     def test_settings_on_existing_renderer1(self):
         """
         Description

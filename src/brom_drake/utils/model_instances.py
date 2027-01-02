@@ -3,7 +3,31 @@ from pydrake.all import (
     ModelInstanceIndex,
     Parser,
     RigidBody,
+    RigidTransform,
+    SpatialInertia,
 )
+from typing import Tuple
+
+
+def add_welded_body(
+    plant: MultibodyPlant, name: str, X_WorldBody: RigidTransform
+) -> Tuple[ModelInstanceIndex, RigidBody]:
+    """
+    *Description*
+
+    Adds a model instance (named ``name``) with one body (``f"{name}_body"``),
+    welded to the world at ``X_WorldBody``, for a fixed part of a scene. It has
+    no geometry; register that on the returned body.
+    """
+    model_index = plant.AddModelInstance(name)
+    body = plant.AddRigidBody(
+        f"{name}_body",
+        model_index,
+        # A welded body's inertia has no effect, but the plant needs a valid one
+        SpatialInertia.SolidBoxWithMass(1.0, 0.1, 0.1, 0.1),
+    )
+    plant.WeldFrames(plant.world_frame(), body.body_frame(), X_WorldBody)
+    return model_index, body
 
 
 def find_number_of_positions_in_welded_model(

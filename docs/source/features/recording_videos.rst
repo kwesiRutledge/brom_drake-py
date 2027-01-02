@@ -143,6 +143,42 @@ to change this:
 The settings apply to every camera of a production, because all of a production's
 cameras share one renderer.
 
+Warehouse scenery
+-----------------
+
+For videos that should look like a warehouse floor rather than a studio,
+:py:class:`~brom_drake.scenery.WarehouseDressing` adds a floor of concrete slabs,
+a pallet rack with boxes, yellow floor lines and a back wall, and
+``RenderSettings.warehouse()`` lights it like overhead fixtures. The scenery is
+visual only, so it changes nothing about planning or contact. Its concrete
+texture is generated in code the first time it is needed and kept as
+``<BROM_DIR>/textures/concrete_v1.png``, so no image file ships with brom_drake.
+
+Add the scenery to a plant before it is finalized. In a production, the place
+to do that is the production's ``add_fixtures(plant)`` (in productions that
+have it, such as ``WarehouseLogistics1`` and its subclasses). That method also
+runs for the copy of the scene used for collision checks, so add the scenery
+only to the production's own plant:
+
+.. code-block:: python
+
+    from brom_drake.all import HumanoidTabletop1, RenderSettings, WarehouseDressing
+
+    class DressedTabletop(HumanoidTabletop1):
+        def add_fixtures(self, plant=None):
+            added = super().add_fixtures(plant)
+            if plant is None or plant is self.plant:
+                WarehouseDressing().add_to(self.plant)
+            return added
+
+    production = DressedTabletop(meshcat_port_number=None)
+    production.add_cameras(render_settings=RenderSettings.warehouse())
+
+With your own diagram, call ``WarehouseDressing().add_to(plant)`` before
+``plant.Finalize()``. Its fields move or leave out each piece: for example
+``WarehouseDressing(rack_center=(0.2, 2.0), rack_yaw=np.pi / 2, wall_x=None)``
+turns the rack to stand along the cell's left side, with no back wall.
+
 Recording your own diagram
 --------------------------
 

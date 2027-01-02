@@ -110,6 +110,61 @@ class RenderSettings:
             cast_shadows=True,
         )
 
+    @classmethod
+    def warehouse(cls, background_rgb=(0.34, 0.35, 0.36)) -> "RenderSettings":
+        """
+        **Description**
+
+        Flat, bright light like a warehouse's overhead fixtures: a strong key
+        light from almost straight above (tipped slightly toward -x, so it
+        lights the faces that cameras on the +x side see), two fill lights
+        from the sides, a soft light from each camera, and shadows. Pairs
+        with :py:class:`WarehouseDressing <brom_drake.scenery.WarehouseDressing>`.
+
+        **Parameters**
+
+        background_rgb: Tuple[float, float, float], optional
+            The color shown where no geometry is, e.g. past the ends of a
+            wall. Default is a dark grey, a little darker than the lit wall
+            and floor, so the edge of the scenery doesn't draw the eye.
+        """
+        return cls(
+            background_rgb=background_rgb,
+            lights=[
+                LightParameter(
+                    type="directional",
+                    frame="world",
+                    direction=[-0.15, 0.1, -1.0],
+                    intensity=1.25,
+                    color=Rgba(1.0, 0.98, 0.93),
+                ),
+                LightParameter(
+                    type="directional",
+                    frame="world",
+                    direction=[0.7, -0.6, -0.4],
+                    intensity=0.55,
+                    color=Rgba(0.9, 0.94, 1.0),
+                ),
+                LightParameter(
+                    type="directional",
+                    frame="world",
+                    direction=[-0.6, 0.6, -0.5],
+                    intensity=0.35,
+                    color=Rgba(1.0, 0.97, 0.92),
+                ),
+                LightParameter(
+                    type="directional",
+                    frame="camera",
+                    direction=[0.0, 0.0, 1.0],
+                    intensity=0.3,
+                ),
+            ],
+            cast_shadows=True,
+            # Decks and shelves cast long, straight shadow edges that look
+            # stair-stepped at the default resolution in close shots
+            shadow_map_size=4096,
+        )
+
     def to_vtk_params(self, backend: str = "") -> RenderEngineVtkParams:
         """
         **Description**

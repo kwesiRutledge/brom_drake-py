@@ -10,6 +10,7 @@ from brom_drake.robots.gripper_geometry import (
     GripperFingerPads,
     get_gripper_finger_pads,
 )
+from brom_drake.scenery import WarehouseDressing
 from brom_drake.systems.all import *
 from brom_drake.utils.puppetmaker.all import *
 
