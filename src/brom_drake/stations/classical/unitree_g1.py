@@ -216,7 +216,13 @@ class UnitreeG1RightArmStation(ClassicalArmStation):
 
     finger_contact_spheres: bool, optional
         Whether to add the contact spheres to the fingers' inner faces, by
-        default True.
+        default True. They are collision geometry, so Meshcat draws them only
+        with ``show_collision_geometry=True``.
+
+    show_collision_geometry: bool, optional
+        Whether Meshcat also draws the collision geometry (see
+        ``ClassicalArmStation``), by default False. To see the contact spheres,
+        hide the ``drake/visualizer`` layer in Meshcat's controls.
 
     *Diagram*
 
@@ -245,6 +251,7 @@ class UnitreeG1RightArmStation(ClassicalArmStation):
         ] = DEFAULT_G1_REFLECTED_INERTIA,
         profile: JointProfile = G1_RIGHT_ARM,
         finger_contact_spheres: bool = True,
+        show_collision_geometry: bool = False,
     ):
         if gripper_type not in (GripperType.Unitree_Dex1_1, GripperType.NoGripper):
             raise ValueError(
@@ -307,6 +314,7 @@ class UnitreeG1RightArmStation(ClassicalArmStation):
             X_WorldBase=X_WORLD_PELVIS_STANDING if X_WorldBase is None else X_WorldBase,
             use_built_in_arm_controller=use_built_in_arm_controller,
             reflected_inertia=reflected_inertia,
+            show_collision_geometry=show_collision_geometry,
         )
 
     def arm_urdf_path(self) -> str:

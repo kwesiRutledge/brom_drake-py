@@ -492,6 +492,39 @@ class UnitreeG1RightArmStationOptionsTest(unittest.TestCase):
         for spheres in contact_spheres(station).values():
             self.assertEqual(spheres, [])
 
+    def test_show_collision_geometry(self):
+        """Test that Meshcat draws the collision geometry, finger contact spheres
+        included, only when asked to, and the visual geometry either way."""
+        for options, expected in [
+            ({}, False),
+            ({"show_collision_geometry": True}, True),
+        ]:
+            with self.subTest(options=options):
+                station = UnitreeG1RightArmStation(meshcat_port_number=0, **options)
+                station.Finalize()
+                station.ForcedPublish(station.CreateDefaultContext())
+
+                inspector = station.scene_graph.model_inspector()
+                finger = station.plant.GetBodyByName(
+                    "right_dex1_finger_link_1", station.gripper
+                )
+                names = [
+                    inspector.GetName(geometry).replace("::", "/")
+                    for geometry in station.plant.GetCollisionGeometriesForBody(finger)
+                ]
+                spheres = [name for name in names if "contact_sphere" in name]
+                self.assertEqual(len(spheres), 7)
+                link_path = (
+                    f"{station.plant.GetModelInstanceName(station.gripper)}"
+                    "/right_dex1_finger_link_1"
+                )
+                self.assertTrue(
+                    station.meshcat.HasPath(f"/drake/visualizer/{link_path}")
+                )
+                for sphere in spheres:
+                    path = f"/drake/proximity/{link_path}/{sphere}"
+                    self.assertEqual(station.meshcat.HasPath(path), expected, path)
+
     def test_held_object_pose_in_the_gripper_body(self):
         """Test that held_object_pose_in_body() gives the gripper base link and
         the object's pose in it, from its pose in the grasp frame."""
