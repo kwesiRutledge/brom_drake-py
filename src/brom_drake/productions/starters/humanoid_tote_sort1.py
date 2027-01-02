@@ -55,6 +55,11 @@ def saphira_metrics(production: HumanoidToteSort1) -> dict:
 # along the gripper's approach (z) axis. The fingers close along its y axis.
 PAD_DEPTH = GRIPPER_FINGER_PADS[GripperType.Unitree_Dex1_1].p_BaseGraspPoint_open[2]
 
+# The planner gives up on a move after this many iterations, so a start or
+# region it cannot connect fails (in well under a minute) instead of hanging.
+# Scenarios that plan take up to about 2,500.
+MAX_PLANNER_ITERATIONS = 10_000
+
 
 def make_planner(production: HumanoidToteSort1):
     """
@@ -72,7 +77,9 @@ def make_planner(production: HumanoidToteSort1):
         production.arm,
         production.plant,
         production.scene_graph,
-        config=BidirectionalRRTConnectPlannerConfig(random_seed=23),
+        config=BidirectionalRRTConnectPlannerConfig(
+            random_seed=23, max_iterations=MAX_PLANNER_ITERATIONS
+        ),
     )
     planning_algorithm = with_collision_margin(planner.plan, 0.005)
     carry_planning_algorithm = with_collision_margin(

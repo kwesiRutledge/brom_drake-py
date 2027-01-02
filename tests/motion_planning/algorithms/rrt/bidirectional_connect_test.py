@@ -112,6 +112,37 @@ class BidirectionalRRTPlannerTest(unittest.TestCase):
         # Check that there exists a path from start to goal
         self.assertTrue(nx.has_path(rrt0, 0, 5))
 
+    def test_max_iterations1(self):
+        """
+        Description
+        -----------
+        This function tests that plan() stops after max_iterations and reports
+        failure when neither tree can grow (everything is in collision), which
+        max_tree_nodes alone would never stop.
+        """
+        planner = BidirectionalRRTConnectPlanner(
+            self.arm_model_idx,
+            self.plant,
+            self.scene_graph,
+            config=BidirectionalRRTConnectPlannerConfig(
+                max_iterations=20,
+                probabilities=BiRRTConnectSamplingProbabilities(
+                    sample_opposite_tree=0.0
+                ),
+            ),
+        )
+        n_checks = 0
+
+        def always_in_collision(q):
+            nonlocal n_checks
+            n_checks += 1
+            return True
+
+        tree, goal_index = planner.plan(np.zeros(6), np.ones(6), always_in_collision)
+        self.assertEqual(goal_index, -1)
+        self.assertEqual(tree.number_of_nodes(), 2)
+        self.assertEqual(n_checks, 20)
+
     def test_sample_from_tree1(self):
         """
         Description

@@ -547,6 +547,23 @@ class HumanoidToteSort1ConstructionTest(unittest.TestCase):
                 )
                 self.assertIsNotNone(production.motion_plan)
 
+    def test_planner_gives_up(self):
+        """A region whose yaw the arm cannot carry the part to (the Scenario
+        refuses it) fails to plan instead of hanging."""
+        production = HumanoidToteSort1(
+            meshcat_port_number=None,
+            warehouse_dressing=False,
+            placement_yaw_range=[2.5, 3.0],
+        )
+        planning, carry = starter.make_planner(production)
+        with self.assertRaisesRegex(RuntimeError, "found no path"):
+            production.easy_cast_and_build(
+                planning,
+                starter.make_grasp_selection(production),
+                with_watcher=False,
+                carry_planning_algorithm=carry,
+            )
+
     def test_metrics_need_a_run(self):
         production = HumanoidToteSort1(meshcat_port_number=None)
         with self.assertRaises(ValueError):
