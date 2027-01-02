@@ -244,9 +244,13 @@ productions use, so productions with the same arm share the same numbers:
      - the shelf and table ranges of the ChemLab productions
    * - ``DRAKE_YCB_OBJECTS``
      - one of the YCB objects in ``DRAKE_YCB_OBJECT_URLS`` (see below)
+   * - ``ROBOTIQ_2F_85_OBJECTS``
+     - one of those YCB objects, or an object from an installed package that the
+       Robotiq 2F-85 can close around (see :doc:`objects_to_grasp`)
 
-``DRAKE_YCB_OBJECTS`` is the object catalog of ``GraspSelection1``. It lists
-the YCB objects from Drake's ``drake_models`` package that the Robotiq 2F-85
+``ROBOTIQ_2F_85_OBJECTS`` is the object catalog of ``GraspSelection1``. Its choices
+depend on which object packages are installed; without any, they are
+``DRAKE_YCB_OBJECTS``, which lists the YCB objects from Drake's ``drake_models`` package that the Robotiq 2F-85
 (85 mm opening) can grasp as GraspSelection1 places them, lying on a large
 face:
 

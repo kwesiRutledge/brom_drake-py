@@ -16,6 +16,7 @@ from brom_drake.productions.types.base.scenario import (
     PoseParam,
     VectorParam,
 )
+from brom_drake.utils.object_packages import object_choices
 
 TWO_PI = 2.0 * math.pi
 
@@ -127,6 +128,16 @@ DRAKE_YCB_OBJECT_URLS = {
 }
 
 DRAKE_YCB_OBJECTS = ChoiceParam(DRAKE_YCB_OBJECT_URLS)
+
+# The same objects, plus those that installed object packages (e.g., brom-drake-objects)
+# say the Robotiq 2F-85 can close around in their model's pose. Read once, when this
+# module is imported.
+ROBOTIQ_2F_85_OBJECT_URLS = {
+    **object_choices(gripper="robotiq_2f_85"),
+    **DRAKE_YCB_OBJECT_URLS,
+}
+
+ROBOTIQ_2F_85_OBJECTS = ChoiceParam(ROBOTIQ_2F_85_OBJECT_URLS)
 
 # ---------------------------------------------------------------------------
 # Arms (WarehouseLogistics1)

@@ -9,7 +9,12 @@ Find a production that fits what you want to test::
     brom productions describe ShelfPlanning1
     brom productions describe ChemLab-Planning2 --json
 
-The same command runs as ``python -m brom_drake``. Add ``--json`` to either
+Find an object for a production to grasp::
+
+    brom objects list
+    brom objects list --tag industrial
+
+The same command runs as ``python -m brom_drake``. Add ``--json`` to any
 subcommand for machine-readable output (used, for example, by Saphira).
 """
 
@@ -34,7 +39,8 @@ def _build_parser() -> argparse.ArgumentParser:
 
     parser = argparse.ArgumentParser(
         prog="brom",
-        description="Tools for brom_drake. Use 'brom productions' to find a production.",
+        description="Tools for brom_drake. Use 'brom productions' to find a production "
+        "and 'brom objects' to find an object for it.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
 
@@ -87,6 +93,25 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     describe_parser.add_argument(
         "--json", action="store_true", help="Print JSON instead of text."
+    )
+
+    objects = commands.add_parser(
+        "objects",
+        help="Find objects for productions to grasp.",
+        description="Find objects for productions to grasp.",
+    )
+    object_actions = objects.add_subparsers(dest="action", required=True)
+    list_objects_parser = object_actions.add_parser(
+        "list",
+        help="List objects, optionally filtered by tag or gripper.",
+        description="List objects from Drake's models and installed object packages.",
+    )
+    list_objects_parser.add_argument("--tag", help="Only this tag, e.g. industrial.")
+    list_objects_parser.add_argument(
+        "--gripper", help="Only objects this gripper can hold, e.g. robotiq_2f_85."
+    )
+    list_objects_parser.add_argument(
+        "--json", action="store_true", help="Print JSON instead of a table."
     )
     return parser
 
@@ -158,6 +183,32 @@ def _describe(args) -> int:
     return 0
 
 
+def _list_objects(args) -> int:
+    from brom_drake.utils.object_packages import find_objects
+
+    infos = find_objects(tag=args.tag, gripper=args.gripper)
+    if args.json:
+        print(json.dumps([info.to_dict() for info in infos], indent=2))
+        return 0
+    if not infos:
+        print("No objects match those filters.", file=sys.stderr)
+        return 1
+
+    rows = [
+        [
+            info.object_id,
+            info.name,
+            "-" if info.mass_kg is None else f"{info.mass_kg:g}",
+            ", ".join(info.tags) or "-",
+            info.distribution,
+        ]
+        for info in infos
+    ]
+    print(_format_table(rows, ["ID", "OBJECT", "MASS (KG)", "TAGS", "PACKAGE"]))
+    print("\nUse one with path_to_object=object_url(ID).")
+    return 0
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     """
     *Description*
@@ -171,6 +222,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return _list(args)
         if args.action == "describe":
             return _describe(args)
+    if args.command == "objects":
+        return _list_objects(args)
     return 2  # argparse already rejects anything else
 
 

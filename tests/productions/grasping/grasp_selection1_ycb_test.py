@@ -31,7 +31,10 @@ from brom_drake.all import (
     ObjectGeometry,
     ScenarioError,
 )
-from brom_drake.productions.scenario_presets import DRAKE_YCB_OBJECT_URLS
+from brom_drake.productions.scenario_presets import (
+    DRAKE_YCB_OBJECT_URLS,
+    ROBOTIQ_2F_85_OBJECT_URLS,
+)
 
 # Distance from the Robotiq 2F-85's base frame to the center of its open finger pads,
 # along the gripper's approach (z) axis. The fingers close along the gripper's y axis.
@@ -127,7 +130,11 @@ class GraspSelection1ScenarioTest(unittest.TestCase):
     def test_object_choices_are_the_catalog1(self):
         field = GraspSelection1.Scenario.schema()["fields"][0]
         self.assertEqual(field["kind"], "choice")
-        self.assertEqual(field["choices"], sorted(DRAKE_YCB_OBJECT_URLS))
+        # Installed object packages (e.g., brom-drake-objects) add to Drake's objects
+        self.assertEqual(field["choices"], sorted(ROBOTIQ_2F_85_OBJECT_URLS))
+        self.assertLessEqual(
+            DRAKE_YCB_OBJECT_URLS.items(), ROBOTIQ_2F_85_OBJECT_URLS.items()
+        )
         self.assertIsNone(field["default"])
 
     def test_constructor_kwargs1(self):

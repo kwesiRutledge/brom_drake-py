@@ -38,6 +38,7 @@ if __name__ == "__main__":
                 "imageio>=2.31",
                 "imageio-ffmpeg>=0.5",
             ],
+            "objects": ["brom-drake-objects>=0.1.0"],
             "video": ["imageio>=2.31", "imageio-ffmpeg>=0.5"],
             "dev": ["ipdb", "typer", "black"],
             "ros2": ["ament-index-python"],

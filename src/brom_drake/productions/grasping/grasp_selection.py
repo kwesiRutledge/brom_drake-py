@@ -58,7 +58,7 @@ from brom_drake import robots
 from brom_drake.motion_planning.systems import OpenLoopPlanDispenser
 from brom_drake.productions.types.debug import BasicGraspingDebuggingProduction
 from brom_drake.productions.ids import ProductionID
-from brom_drake.productions.scenario_presets import DRAKE_YCB_OBJECTS
+from brom_drake.productions.scenario_presets import ROBOTIQ_2F_85_OBJECTS
 from brom_drake.productions.types.base.scenario import (
     Scenario as BaseScenario,
     VectorParam,
@@ -197,7 +197,9 @@ class GraspSelection1(BasicGraspingDebuggingProduction):
 
     ``path_to_object`` is a URDF/SDF file or a Drake ``package://`` URL, for example
     ``package://drake_models/ycb/010_potted_meat_can.sdf`` for one of the YCB objects
-    that Drake ships. The first use of a ``drake_models`` URL downloads Drake's models
+    that Drake ships, or an object from an installed package, for example
+    ``object_url("screwdriver")`` (see
+    :py:func:`~brom_drake.utils.object_packages.find_objects`). The first use of a ``drake_models`` URL downloads Drake's models
     archive (cached in ``~/.cache/drake/package_map``). The YCB models' collision
     geometry is one Box or Cylinder plus 8 small Spheres at its corners, and an
     ``ObjectGeometry`` lists all 9 shapes.
@@ -208,7 +210,7 @@ class GraspSelection1(BasicGraspingDebuggingProduction):
     Saphira conditions case) may change without editing the script:
 
     - ``path_to_object``: one of the IDs in
-      :py:data:`~brom_drake.productions.scenario_presets.DRAKE_YCB_OBJECT_URLS`
+      :py:data:`~brom_drake.productions.scenario_presets.ROBOTIQ_2F_85_OBJECT_URLS`
       (for example ``"ycb_010_potted_meat_can"``), which is replaced by its
       ``package://`` URL.
     - ``grasp_gripper_command``: a list of one number in ``[0, 1]``.
@@ -321,10 +323,10 @@ class GraspSelection1(BasicGraspingDebuggingProduction):
         """
 
         path_to_object: str = param(
-            DRAKE_YCB_OBJECTS,
+            ROBOTIQ_2F_85_OBJECTS,
             description=(
-                "Object to grasp, from Drake's YCB models (None: the script's own "
-                "object)."
+                "Object to grasp, from Drake's YCB models and installed object "
+                "packages (None: the script's own object)."
             ),
             subject="object",
         )

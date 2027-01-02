@@ -71,6 +71,15 @@ The legacy `DEFAULT_*_DIR` constants remain fixed fallback paths; use
 pip install brom-drake
 ```
 
+### More objects to grasp
+
+To add 20 workplace objects (tools, tape rolls, drives, boxes, bottles) that grasping productions can use, install the optional objects extra. The models are inside the package, so they also work offline:
+
+```shell
+pip install "brom-drake[objects]"
+brom objects list
+```
+
 ### Video recording install
 
 To record videos of your simulations (see `add_cameras()` in the docs), install the optional video extra:
