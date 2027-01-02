@@ -96,7 +96,7 @@ class WarehouseLogistics1RunTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.runs = {}
-        for arm in ArmChoice:
+        for arm in WarehouseLogistics1.supported_arms:
             production = WarehouseLogistics1(
                 path_to_object=SUGAR_BOX_URL, arm=arm, meshcat_port_number=None
             )

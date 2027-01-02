@@ -88,7 +88,7 @@ class PlanMotionsForEveryArmTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.runs, cls.calls = {}, {}
-        for arm in ArmChoice:
+        for arm in WarehouseLogistics1.supported_arms:
             production, grasp_plan, placement_plan = planned_production(arm)
             planner = rrt_connect_with_shortcuts(production)
             plan = plan_pick_and_place_motions(

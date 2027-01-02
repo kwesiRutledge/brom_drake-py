@@ -22,8 +22,9 @@ from brom_drake.productions.pick_and_place import (
 from brom_drake.productions.pick_and_place.placement_to_arm import (
     DEFAULT_MAX_JOINT_STEP,
     DEFAULT_MIN_CLEARANCE,
+    turned_first_joint,
 )
-from brom_drake.stations.classical import ArmChoice
+from brom_drake.stations.classical import ARM_SPECS, ArmChoice
 from brom_drake.utils.pick_and_place import PlacementRegion
 
 from grasp_to_arm_test import (
@@ -37,7 +38,7 @@ class PlanPlacementForEveryArmTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.runs = {}
-        for arm in ArmChoice:
+        for arm in WarehouseLogistics1.supported_arms:
             production = WarehouseLogistics1(
                 path_to_object=SUGAR_BOX_URL, arm=arm, meshcat_port_number=None
             )
@@ -263,6 +264,33 @@ class PlanPlacementFailuresTest(unittest.TestCase):
         self.assertIs(production.placement_region_box(), region.positions)
         np.testing.assert_allclose(
             production.placement_region_center, [0.2, 0.55, 1.01]
+        )
+
+
+class TurnedFirstJointTest(unittest.TestCase):
+    def test_turns_wraps_and_skips1(self):
+        """
+        This test verifies that the first joint is turned by the wrapped angle,
+        brought back within its limits by a whole turn when that works, and
+        that the seed is skipped (None) when no whole turn brings it back, as
+        on the G1's shoulder (-3.0892 to 2.6704 rad).
+        """
+        q = np.array([0.5, 1.0])
+        np.testing.assert_allclose(
+            turned_first_joint(q, 0.3, -np.pi, np.pi), [0.8, 1.0]
+        )
+        # 0.5 + 3.0 = 3.5 > pi, so a whole turn back
+        np.testing.assert_allclose(
+            turned_first_joint(q, 3.0, -np.pi, np.pi), [3.5 - 2 * np.pi, 1.0]
+        )
+        np.testing.assert_allclose(q, [0.5, 1.0])  # q itself is unchanged
+
+        spec = ARM_SPECS[ArmChoice.kUnitreeG1RightArm]
+        lower, upper = spec.lower_limits[0], spec.upper_limits[0]
+        # 2.0 + 1.0 = 3.0 > 2.6704; 3.0 - 2 pi = -3.283 < -3.0892
+        self.assertIsNone(turned_first_joint([2.0, 0.0], 1.0, lower, upper))
+        np.testing.assert_allclose(
+            turned_first_joint([2.0, 0.0], 0.5, lower, upper), [2.5, 0.0]
         )
 
 

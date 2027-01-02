@@ -12,7 +12,14 @@ from pydrake.all import (
     Parser,
     RigidTransform,
 )
-from pydrake.geometry import SceneGraph, Meshcat, MeshcatVisualizer
+from pydrake.geometry import (
+    Meshcat,
+    MeshcatVisualizer,
+    MeshcatVisualizerParams,
+    Rgba,
+    Role,
+    SceneGraph,
+)
 from pydrake.math import RollPitchYaw, RigidTransform, RotationMatrix
 from pydrake.multibody.tree import FixedOffsetFrame
 from pydrake.systems.framework import Diagram, DiagramBuilder
@@ -207,6 +214,7 @@ class ClassicalArmStation(Diagram):
         X_WorldBase: Optional[RigidTransform] = None,
         use_built_in_arm_controller: bool = True,
         reflected_inertia: Optional[Union[float, Sequence[float]]] = None,
+        show_collision_geometry: bool = False,
     ):
         """
         *Description*
@@ -256,6 +264,14 @@ class ClassicalArmStation(Diagram):
             was passed.
 
             .. versionadded:: 1.3.6
+
+        show_collision_geometry: bool, optional
+            Whether Meshcat also draws the collision geometry of everything in the
+            scene, by default False. It is drawn in translucent red, in a layer of
+            its own (``drake/proximity`` in Meshcat's controls). The usual visual
+            geometry stays in ``drake/visualizer``; hide that layer to see
+            collision geometry inside it. Has no effect when
+            ``meshcat_port_number`` is None.
         """
         if type(self) is ClassicalArmStation:
             raise TypeError(
@@ -269,6 +285,7 @@ class ClassicalArmStation(Diagram):
         self.model_gripper_in_controller = model_gripper_in_controller
         self.use_built_in_arm_controller = use_built_in_arm_controller
         self.reflected_inertia = reflected_inertia
+        self.show_collision_geometry = show_collision_geometry
         self.controller = None
         self.X_WorldBase = (
             RigidTransform() if X_WorldBase is None else RigidTransform(X_WorldBase)
@@ -586,6 +603,20 @@ class ClassicalArmStation(Diagram):
         self.meshcat = Meshcat(validate_meshcat_port_number(port))
         m = MeshcatVisualizer(self.meshcat)
         m.AddToBuilder(self.builder, self.scene_graph, self.meshcat)
+
+        if self.show_collision_geometry:
+            # Translucent, so shapes inside others (such as the contact spheres
+            # in the G1's fingers) can be seen
+            m.AddToBuilder(
+                self.builder,
+                self.scene_graph,
+                self.meshcat,
+                params=MeshcatVisualizerParams(
+                    role=Role.kProximity,
+                    prefix="proximity",
+                    default_color=Rgba(0.9, 0.1, 0.1, 0.35),
+                ),
+            )
 
         print(
             "Open %s in a browser to view the meshcat visualizer."

@@ -75,10 +75,10 @@ class PickAndPlaceConditions(LeafSystem):
         The object's body in the plant.
 
     gripper_base_body_index: BodyIndex
-        The gripper's base body in the plant.
+        The body of the gripper's base frame in the plant.
 
     X_GripperObject_grasp: RigidTransform
-        The object's pose relative to the gripper's base at the grasp.
+        The object's pose relative to that body at the grasp.
 
     n_gripper_positions: int
         How many positions the gripper's state has (the state is its

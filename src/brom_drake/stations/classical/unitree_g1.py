@@ -14,11 +14,21 @@ from functools import lru_cache
 from typing import Optional, Sequence, Tuple, Union
 
 import numpy as np
-from pydrake.all import Parser, RigidTransform, RollPitchYaw, RotationMatrix
+from pydrake.all import (
+    CoulombFriction,
+    Parser,
+    RigidTransform,
+    RollPitchYaw,
+    RotationMatrix,
+    Sphere,
+)
 from pydrake.multibody.tree import FixedOffsetFrame
 
 # Local imports
-from brom_drake.control.grippers.gripper_controller import DEX1_FINGER_JOINT_LIMITS
+from brom_drake.control.grippers.gripper_controller import (
+    DEX1_FINGER_FACE_OFFSET,
+    DEX1_FINGER_JOINT_LIMITS,
+)
 from brom_drake.robots.gripper_geometry import GRIPPER_FINGER_PADS
 from brom_drake.robots.gripper_type import GripperType
 from brom_drake.robots.humanoids import (
@@ -47,6 +57,34 @@ G1_RIGHT_GRASP_FRAME = GRIPPER_FINGER_PADS[GripperType.Unitree_Dex1_1].base_link
 
 #: The pose of ``G1_RIGHT_GRASP_FRAME`` in the gripper's base link
 X_DEX1_BASE_GRASP_FRAME = RigidTransform(RotationMatrix.MakeYRotation(np.pi / 2))
+
+#: Where the station puts small contact spheres on each finger's inner face, in
+#: the gripper's base link at q = 0, in meters: (x, z), where x is along the
+#: fingers and z across them. The face runs from x = 0.095 m to the fingertip
+#: at 0.140 m and narrows from about +/-13 mm (up to x = 0.115 m) to +/-2.5 mm at
+#: the tip; each sphere sits inside it (read from the finger's collision mesh,
+#: dex1_col_1.stl). The spheres reach the face's innermost offset
+#: (``DEX1_FINGER_FACE_OFFSET``, at the tip), so they lie in one plane: the face
+#: itself slants away from the centre line by 0.4 mm toward the palm, and spheres
+#: that followed it would leave only the one nearest the tip touching.
+DEX1_PAD_SPHERES = (
+    # Down the middle of the face, where a round object along the fingers
+    # (such as an upright can, grasped from above) touches it
+    (0.097, 0.0),
+    (0.115, 0.0),
+    (0.133, 0.0),
+    # Toward its edges, for flat objects
+    (0.097, -0.008),
+    (0.097, 0.008),
+    (0.115, -0.008),
+    (0.115, 0.008),
+)
+
+#: The contact spheres' radius (m)
+DEX1_PAD_SPHERE_RADIUS = 0.003
+
+#: The friction of the contact spheres
+DEX1_PAD_FRICTION = CoulombFriction(static_friction=1.0, dynamic_friction=1.0)
 
 #: The pelvis pose of a G1 standing with its feet on the ground at the world origin
 X_WORLD_PELVIS_STANDING = RigidTransform([0.0, 0.0, G1_STANDING_PELVIS_HEIGHT])
@@ -119,6 +157,14 @@ class UnitreeG1RightArmStation(ClassicalArmStation):
     right wrist where the full model attaches it, so the gripper controller
     drives its two fingers.
 
+    Each finger also gets seven small contact spheres on its inner face
+    (``DEX1_PAD_SPHERES``), in one plane with its innermost point. The
+    finger's own collision geometry is a convex mesh, which touches a round
+    object at a single point, so two fingers would hold it on one axis that it
+    could turn about (a can swings out of the grip as it is lifted). The
+    spheres touch it at several points along each finger. Pass
+    ``finger_contact_spheres=False`` to leave them out.
+
     The "end_effector" frame is between the fingers' inner faces, 0.115 m out
     from the gripper's base (about 25 mm short of the fingertips), with its z-axis
     pointing along the fingers (out of the gripper), like the other stations'.
@@ -168,6 +214,16 @@ class UnitreeG1RightArmStation(ClassicalArmStation):
         the right gripper (as ``G1_RIGHT_ARM`` and ``G1_RIGHT_ARM_WAIST`` do).
         The free joints' order is ``station.profile_models.active_joints``.
 
+    finger_contact_spheres: bool, optional
+        Whether to add the contact spheres to the fingers' inner faces, by
+        default True. They are collision geometry, so Meshcat draws them only
+        with ``show_collision_geometry=True``.
+
+    show_collision_geometry: bool, optional
+        Whether Meshcat also draws the collision geometry (see
+        ``ClassicalArmStation``), by default False. To see the contact spheres,
+        hide the ``drake/visualizer`` layer in Meshcat's controls.
+
     *Diagram*
 
     With the built-in controller and ``G1_RIGHT_ARM``, the station takes
@@ -194,6 +250,8 @@ class UnitreeG1RightArmStation(ClassicalArmStation):
             Union[float, Sequence[float]]
         ] = DEFAULT_G1_REFLECTED_INERTIA,
         profile: JointProfile = G1_RIGHT_ARM,
+        finger_contact_spheres: bool = True,
+        show_collision_geometry: bool = False,
     ):
         if gripper_type not in (GripperType.Unitree_Dex1_1, GripperType.NoGripper):
             raise ValueError(
@@ -244,6 +302,7 @@ class UnitreeG1RightArmStation(ClassicalArmStation):
             )
 
         self.profile = profile
+        self.finger_contact_spheres = finger_contact_spheres
         self.profile_models: ProfileModels = write_profile_urdfs(
             G1_DEX1_URDF_PATH, profile
         )
@@ -255,6 +314,7 @@ class UnitreeG1RightArmStation(ClassicalArmStation):
             X_WorldBase=X_WORLD_PELVIS_STANDING if X_WorldBase is None else X_WorldBase,
             use_built_in_arm_controller=use_built_in_arm_controller,
             reflected_inertia=reflected_inertia,
+            show_collision_geometry=show_collision_geometry,
         )
 
     def arm_urdf_path(self) -> str:
@@ -319,6 +379,8 @@ class UnitreeG1RightArmStation(ClassicalArmStation):
             self.plant.GetFrameByName(G1_RIGHT_GRIPPER_BASE_LINK, self.gripper),
             self.X_FlangeGripper,
         )
+        if self.finger_contact_spheres:
+            self.add_finger_contact_spheres()
         self.gripper_grasp_frame = self.plant.AddFrame(
             FixedOffsetFrame(
                 G1_RIGHT_GRASP_FRAME,
@@ -344,3 +406,26 @@ class UnitreeG1RightArmStation(ClassicalArmStation):
             )
 
         self.add_gripper_controller()
+
+    def add_finger_contact_spheres(self):
+        """
+        *Description*
+
+        Adds the contact spheres to each finger's inner face (collision
+        geometry only), reaching the plane of the face's innermost point (up to
+        0.4 mm proud of the face where it slants away). See the class
+        description.
+        """
+        pads = GRIPPER_FINGER_PADS[GripperType.Unitree_Dex1_1]
+        for finger_name, side in zip(pads.pad_bodies, (-1.0, 1.0)):
+            finger = self.plant.GetBodyByName(finger_name, self.gripper)
+            # Inside the finger, so each sphere's surface reaches the face
+            y = side * (DEX1_FINGER_FACE_OFFSET + DEX1_PAD_SPHERE_RADIUS)
+            for ii, (x, z) in enumerate(DEX1_PAD_SPHERES):
+                self.plant.RegisterCollisionGeometry(
+                    finger,
+                    RigidTransform([x, y, z]),
+                    Sphere(DEX1_PAD_SPHERE_RADIUS),
+                    f"{finger_name}_contact_sphere_{ii}",
+                    DEX1_PAD_FRICTION,
+                )

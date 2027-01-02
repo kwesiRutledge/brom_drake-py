@@ -10,7 +10,13 @@ from dataclasses import dataclass
 from typing import Dict, Tuple
 
 import numpy as np
-from pydrake.all import Context, ModelInstanceIndex, MultibodyPlant
+from pydrake.all import (
+    BodyIndex,
+    Context,
+    ModelInstanceIndex,
+    MultibodyPlant,
+    RigidTransform,
+)
 
 from .gripper_type import GripperType
 
@@ -35,8 +41,7 @@ class GripperFingerPads:
         wrist or puppet attaches to). For the Dex1-1, whose base link points
         out of the gripper along x, it is a frame on the base link that
         ``UnitreeG1RightArmStation`` adds, so look it up as a frame
-        (``GetFrameByName``), not as a body. ``WarehouseLogistics1`` still
-        looks it up as a body, so it does not support the Dex1-1 yet.
+        (``GetFrameByName``), not as a body.
 
     pad_bodies: Tuple[str, str]
         The names of the two finger pad bodies.
@@ -183,3 +188,30 @@ def calc_grasp_point_in_world(
         )
     ]
     return 0.5 * (pad_positions[0] + pad_positions[1])
+
+
+def held_object_pose_in_body(
+    plant: MultibodyPlant,
+    gripper: ModelInstanceIndex,
+    gripper_type: GripperType,
+    X_GripperObject: RigidTransform,
+) -> Tuple[BodyIndex, RigidTransform]:
+    """
+    *Description*
+
+    The body that the gripper's base frame (``GRIPPER_FINGER_PADS[...].base_link``)
+    is on, and a held object's pose in that body, from its pose in the base
+    frame. ``PickAndPlaceConditions`` watches bodies, and the Dex1-1's base
+    frame is not a body's own frame (the Robotiq 2F-85's is, so the pose is
+    unchanged).
+
+    *Returns*
+
+    body_index: BodyIndex
+        The base frame's body.
+
+    X_BodyObject: RigidTransform
+        The object's pose in that body.
+    """
+    frame = plant.GetFrameByName(GRIPPER_FINGER_PADS[gripper_type].base_link, gripper)
+    return frame.body().index(), frame.GetFixedPoseInBodyFrame() @ X_GripperObject

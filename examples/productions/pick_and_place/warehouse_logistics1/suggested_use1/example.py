@@ -138,7 +138,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("Usage:")[0])
     parser.add_argument(
         "--arm",
-        choices=[arm.value for arm in ArmChoice],
+        choices=[arm.value for arm in WarehouseLogistics1.supported_arms],
         default=ArmChoice.kUR10e.value,
         help="The arm on the pedestal.",
     )

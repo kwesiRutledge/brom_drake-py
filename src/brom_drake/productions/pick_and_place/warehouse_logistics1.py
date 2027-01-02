@@ -72,7 +72,8 @@ start configuration and the gripper open.
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Set, Tuple, Union
+from types import MappingProxyType
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple, Union
 
 import numpy as np
 from pydrake.all import (
@@ -84,6 +85,7 @@ from pydrake.all import (
     CoulombFriction,
     Diagram,
     EventStatus,
+    Frame,
     HPolyhedron,
     ModelInstanceIndex,
     MultibodyPlant,
@@ -151,10 +153,13 @@ from brom_drake.productions.types.base.scenario import (
 from brom_drake.productions.types.pick_and_place.mp_and_grasping import (
     MotionPlanningAndGraspingProduction,
 )
-from brom_drake.robots.gripper_geometry import GRIPPER_FINGER_PADS
+from brom_drake.robots.gripper_geometry import (
+    GRIPPER_FINGER_PADS,
+    held_object_pose_in_body,
+)
 from brom_drake.robots.gripper_type import GripperType
 from brom_drake.stations.classical import ArmChoice
-from brom_drake.stations.classical.arm_choice import ARM_SPECS
+from brom_drake.stations.classical.arm_choice import ARM_SPECS, PEDESTAL_ARMS
 from brom_drake.systems.video import CameraSpec
 from brom_drake.utils import AddGround
 from brom_drake.utils.model_files import resolve_model_path
@@ -308,6 +313,17 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         ArmChoice.kUR10e: (0.0, -np.pi / 2, np.pi / 2, -np.pi / 2, -np.pi / 2, 0.0),
     }
 
+    #: The orientation of each object at the start, by model URL, for objects
+    #: that should not rest in their model's own orientation (see
+    #: ``default_object_pose()``). A read-only view: a subclass replaces it.
+    object_orientations: Mapping[str, RotationMatrix] = MappingProxyType(
+        DEFAULT_OBJECT_ORIENTATIONS
+    )
+
+    #: The arms the production can be built with: those that mount on its
+    #: pedestal (not the humanoid)
+    supported_arms: Tuple[ArmChoice, ...] = PEDESTAL_ARMS
+
     #: Gap (m) between the object and the tote floor at the start, so it
     #: starts just above the floor and settles onto it.
     object_drop_clearance: float = 1e-3
@@ -441,11 +457,13 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
                         f"has {spec.num_dofs}."
                     )
                 else:
-                    for ii, (q_i, limit) in enumerate(zip(q, spec.joint_limits)):
-                        if abs(q_i) > limit:
+                    for ii, (q_i, lower, upper) in enumerate(
+                        zip(q, spec.lower_limits, spec.upper_limits)
+                    ):
+                        if not lower <= q_i <= upper:
                             problems.append(
                                 f"start_configuration[{ii}]: {q_i} rad is outside "
-                                f"{arm.value}'s joint limits [{-limit}, {limit}]."
+                                f"{arm.value}'s joint limits [{lower}, {upper}]."
                             )
 
             pedestal = np.array(
@@ -559,7 +577,7 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         placement_faces: str = "all",
         placement_yaw_range: Optional[Sequence[float]] = None,
         grasp_gripper_command: Optional[Sequence[float]] = None,
-        gripper_type: GripperType = GripperType.Robotiq_2f_85,
+        gripper_type: Optional[GripperType] = None,
         time_step: float = 1e-3,
         meshcat_port_number: Optional[int] = 7001,
         **kwargs,
@@ -594,7 +612,7 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         X_WorldObject: RigidTransform, optional
             The object's pose at the start. By default (None), the object is
             centered in the tote, resting on its floor (see
-            ``DEFAULT_OBJECT_ORIENTATIONS`` for its orientation).
+            ``object_orientations`` for its orientation).
 
         placement_region: PlacementRegion, optional
             Where the object should end up. By default (None), a box on the
@@ -626,7 +644,9 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
                 The default was ``[0.7]``, as in GraspSelection1.
 
         gripper_type: GripperType, optional
-            The gripper on the arm, by default the Robotiq 2F-85.
+            The gripper on the arm. By default (None), the arm's
+            ``default_gripper_type`` (the Robotiq 2F-85 for the UR10e and the
+            Kinova Gen3).
 
         time_step: float, optional
             The time step of the station's plants, by default 1e-3.
@@ -647,11 +667,19 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         *Raises*
 
         ValueError
-            If ``arm`` names no arm, the pedestal's top is not above the floor,
+            If ``arm`` names no arm or one that is not in ``supported_arms``,
+            the pedestal's top is not above the floor,
             ``start_configuration`` has the wrong number of joints, or both
             ``placement_region`` and a ``placement_*`` argument are given.
         """
         super().__init__(**kwargs)
+        if ArmChoice(arm) not in self.supported_arms:
+            raise ValueError(
+                f"{type(self).__name__} cannot be built with {ArmChoice(arm).value}; "
+                "choose one of "
+                + ", ".join(choice.value for choice in self.supported_arms)
+                + "."
+            )
 
         # Pedestal (the arm's mount)
         if pedestal_position is None:
@@ -935,10 +963,10 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
 
         The object's default start pose: centered in the tote (in x and y),
         with its lowest point ``object_drop_clearance`` above the tote's floor.
-        Its orientation comes from ``DEFAULT_OBJECT_ORIENTATIONS``, or is the
-        model's own orientation.
+        Its orientation comes from ``object_orientations`` (by default
+        ``DEFAULT_OBJECT_ORIENTATIONS``), or is the model's own orientation.
         """
-        R_WorldObject = DEFAULT_OBJECT_ORIENTATIONS.get(
+        R_WorldObject = self.object_orientations.get(
             self.path_to_object, RotationMatrix()
         )
         X = RigidTransform(R_WorldObject, self.tote_center)
@@ -1002,10 +1030,8 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             systems instead.
         """
         AddGround(self.plant, z_ground=0.0)
-        self.add_pedestal()
-        self.add_conveyor_and_tote()
+        self.add_fixtures()
         self.add_object()
-        self.add_shelf_rack()
         self.add_placement_region_marker()
 
         self.builder.AddSystem(self.station)
@@ -1019,6 +1045,23 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             model_instance_index=self.arm,
             configuration=self.start_configuration,
         )
+
+    def add_fixtures(
+        self, plant: Optional[MultibodyPlant] = None
+    ) -> List[ModelInstanceIndex]:
+        """
+        *Description*
+
+        Adds the scene's fixed parts (the pedestal, the conveyor and tote, and
+        the shelf rack) to ``plant`` (by default the production's plant), and
+        returns their model instances. The collision checks' copy of the scene
+        is built with it too, so a subclass with another scene overrides this.
+        """
+        return [
+            self.add_pedestal(plant),
+            *self.add_conveyor_and_tote(plant),
+            self.add_shelf_rack(plant),
+        ]
 
     def add_fixture(
         self,
@@ -1381,18 +1424,14 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         if self._collision_scene is None:
             station = self.make_station(meshcat_port_number=None)
             plant = station.plant
-            fixtures = [
-                self.add_pedestal(plant),
-                *self.add_conveyor_and_tote(plant),
-                self.add_shelf_rack(plant),
-            ]
+            fixtures = self.add_fixtures(plant)
             object_index = Parser(plant=plant).AddModels(self.resolved_path_to_object)[
                 0
             ]
             station.Finalize()
             gripper_base = None
             if self.gripper_type in GRIPPER_FINGER_PADS:
-                gripper_base = plant.GetBodyByName(
+                gripper_base = plant.GetFrameByName(
                     GRIPPER_FINGER_PADS[self.gripper_type].base_link, station.gripper
                 )
             self._collision_scene = _CollisionScene(
@@ -1408,9 +1447,9 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         """
         *Description*
 
-        The pose of the gripper's base in the world, with the arm at
-        ``q_arm`` (computed in the copy of the scene used for collision
-        checks).
+        The pose of the gripper's base frame (``GRIPPER_FINGER_PADS[...].base_link``)
+        in the world, with the arm at ``q_arm`` (computed in the copy of the
+        scene used for collision checks).
 
         *Raises*
 
@@ -1425,7 +1464,7 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         plant.SetPositions(
             plant_context, scene.station.arm, np.asarray(q_arm, dtype=float)
         )
-        return plant.EvalBodyPoseInWorld(plant_context, scene.gripper_base)
+        return scene.gripper_base.CalcPoseInWorld(plant_context)
 
     def scene_clearance(
         self,
@@ -1453,8 +1492,8 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
             unless ``X_GripperObject`` is given.
 
         X_GripperObject: RigidTransform, optional
-            The object's pose relative to the gripper's base, if the gripper
-            holds it: the object then moves with the gripper. Overrides
+            The object's pose relative to the gripper's base frame, if the
+            gripper holds it: the object then moves with the gripper. Overrides
             ``X_WorldObject``.
 
         object_is_obstacle: bool, optional
@@ -1477,9 +1516,7 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         plant_context = plant.GetMyMutableContextFromRoot(scene.context)
         plant.SetPositions(plant_context, station.arm, np.asarray(q_arm, dtype=float))
         if X_GripperObject is not None:
-            X_WorldGripper = plant.EvalBodyPoseInWorld(
-                plant_context, scene.gripper_base
-            )
+            X_WorldGripper = scene.gripper_base.CalcPoseInWorld(plant_context)
             X_WorldObject = X_WorldGripper @ X_GripperObject
             object_is_obstacle = False
         if X_WorldObject is None:
@@ -1630,7 +1667,12 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         station = self.station
         plant: MultibodyPlant = self.plant
         script: WarehouseLogistics1Script = self.script
-        pads = GRIPPER_FINGER_PADS[self.gripper_type]
+        gripper_body_index, X_GripperBodyObject_grasp = held_object_pose_in_body(
+            plant,
+            station.gripper,
+            self.gripper_type,
+            self.grasp_plan.X_ObjectGripper_grasp.inverse(),
+        )
 
         self.script_fsm = builder.AddSystem(script.to_networkx_fsm())
         self.script_fsm.set_name("pick_and_place_script")
@@ -1646,10 +1688,8 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
                     "retreat": self.placement_plan.q_retreat,
                 },
                 object_body_index=self.object_body.index(),
-                gripper_base_body_index=plant.GetBodyByName(
-                    pads.base_link, station.gripper
-                ).index(),
-                X_GripperObject_grasp=self.grasp_plan.X_ObjectGripper_grasp.inverse(),
+                gripper_base_body_index=gripper_body_index,
+                X_GripperObject_grasp=X_GripperBodyObject_grasp,
                 n_gripper_positions=plant.num_positions(station.gripper),
                 joint_tolerance=script.joint_tolerance,
                 rest_speed=script.rest_speed,
@@ -1962,7 +2002,8 @@ class _CollisionScene:
     context: Context
     fixtures: Set[ModelInstanceIndex]
     object_body: RigidBody
-    gripper_base: Optional[RigidBody] = None
+    #: The gripper's base frame (``GRIPPER_FINGER_PADS[...].base_link``)
+    gripper_base: Optional[Frame] = None
 
 
 def _fmt_point(p: Sequence[float]) -> str:

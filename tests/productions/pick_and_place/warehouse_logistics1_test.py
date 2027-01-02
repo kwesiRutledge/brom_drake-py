@@ -13,6 +13,7 @@ import numpy as np
 from pydrake.all import (
     RigidTransform,
     RollPitchYaw,
+    RotationMatrix,
     Simulator,
 )
 
@@ -39,7 +40,7 @@ class WarehouseLogistics1SceneTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.runs = {}
-        for arm in ArmChoice:
+        for arm in WarehouseLogistics1.supported_arms:
             production = WarehouseLogistics1(
                 path_to_object=SUGAR_BOX_URL, arm=arm, meshcat_port_number=None
             )
@@ -212,6 +213,18 @@ class WarehouseLogistics1ConstructionTest(unittest.TestCase):
         )
         self.assertEqual(production.arm_choice, ArmChoice.kKinovaGen3_6dof)
 
+    def test_refuses_the_humanoid1(self):
+        """
+        This test verifies that the production refuses an arm that does not
+        mount on its pedestal (the Unitree G1), naming the arms it takes.
+        """
+        with self.assertRaisesRegex(ValueError, "cannot be built with"):
+            WarehouseLogistics1(
+                path_to_object=SUGAR_BOX_URL,
+                arm=ArmChoice.kUnitreeG1RightArm,
+                meshcat_port_number=None,
+            )
+
     def test_pedestal_pose_moves_arm1(self):
         """
         This test verifies that the arm is mounted at the pedestal's position
@@ -232,6 +245,21 @@ class WarehouseLogistics1ConstructionTest(unittest.TestCase):
             production.start_pose.IsNearlyEqualTo(
                 X_expected @ WarehouseLogistics1.X_PedestalHome, 1e-12
             )
+        )
+
+    def test_subclass_object_orientations1(self):
+        """
+        This test verifies that a subclass's object_orientations sets the
+        object's default orientation.
+        """
+        R_tilted = RotationMatrix.MakeXRotation(np.pi / 2.0)
+
+        class TiltedBox(WarehouseLogistics1):
+            object_orientations = {SUGAR_BOX_URL: R_tilted}
+
+        production = TiltedBox(path_to_object=SUGAR_BOX_URL, meshcat_port_number=None)
+        self.assertTrue(
+            production.X_WorldObject.rotation().IsNearlyEqualTo(R_tilted, 1e-12)
         )
 
     def test_default_object_pose1(self):

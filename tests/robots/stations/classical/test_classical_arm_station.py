@@ -34,6 +34,8 @@ from brom_drake.stations.classical import (
     make_station,
 )
 
+from brom_drake.stations.classical.unitree_g1 import X_WORLD_PELVIS_STANDING
+
 # A configuration away from every arm's singularities, cut to each arm's joint count
 Q_TEST = np.array([0.3, 0.5, -0.4, 1.2, 0.2, 0.8, -0.3])
 
@@ -93,20 +95,28 @@ class TestClassicalArmStationHierarchy(unittest.TestCase):
 class TestMountPose(unittest.TestCase):
     def test_default_base_at_origin1(self):
         """
-        This test verifies that, by default, every arm's base is at the world
-        origin, in both the plant and the controller plant.
+        This test verifies that, by default, every pedestal arm's base is at the
+        world origin, and the G1's pelvis at standing height above it, in both
+        the plant and the controller plant.
         """
         for arm in ArmChoice:
             with self.subTest(arm=arm):
                 station = make_station(arm, meshcat_port_number=None)
                 station.Finalize()
-                self.assertTrue(station.X_WorldBase.IsExactlyIdentity())
+                expected = (
+                    X_WORLD_PELVIS_STANDING
+                    if arm == ArmChoice.kUnitreeG1RightArm
+                    else RigidTransform()
+                )
+                self.assertTrue(station.X_WorldBase.IsExactlyEqualTo(expected))
                 for plant, instance in [
                     (station.plant, station.arm),
                     (station.controller_plant, station.controller_arm),
                 ]:
-                    X = frame_pose_in_world(plant, "base_link", instance, q_for(arm))
-                    self.assertTrue(X.IsNearlyIdentity(1e-12))
+                    X = frame_pose_in_world(
+                        plant, station.base_frame_name, instance, q_for(arm)
+                    )
+                    self.assertTrue(X.IsNearlyEqualTo(expected, 1e-12))
 
     def test_pedestal_offset_shifts_end_effector1(self):
         """
@@ -117,7 +127,9 @@ class TestMountPose(unittest.TestCase):
         X_WorldBase = RigidTransform([0.0, 0.0, 0.75])
         for arm in ArmChoice:
             with self.subTest(arm=arm):
-                at_origin = make_station(arm, meshcat_port_number=None)
+                at_origin = make_station(
+                    arm, meshcat_port_number=None, X_WorldBase=RigidTransform()
+                )
                 on_pedestal = make_station(
                     arm, meshcat_port_number=None, X_WorldBase=X_WorldBase
                 )
@@ -147,7 +159,9 @@ class TestMountPose(unittest.TestCase):
         """
         for arm in ArmChoice:
             with self.subTest(arm=arm):
-                at_origin = make_station(arm, meshcat_port_number=None)
+                at_origin = make_station(
+                    arm, meshcat_port_number=None, X_WorldBase=RigidTransform()
+                )
                 mounted = make_station(
                     arm, meshcat_port_number=None, X_WorldBase=X_WorldPedestal
                 )
@@ -157,7 +171,7 @@ class TestMountPose(unittest.TestCase):
                 self.assertTrue(
                     mounted.X_WorldBase.IsNearlyEqualTo(X_WorldPedestal, 1e-12)
                 )
-                for frame_name in ["base_link", "end_effector"]:
+                for frame_name in [mounted.base_frame_name, "end_effector"]:
                     X_origin = frame_pose_in_world(
                         at_origin.plant, frame_name, at_origin.arm, q_for(arm)
                     )
