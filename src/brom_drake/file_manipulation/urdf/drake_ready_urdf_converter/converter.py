@@ -21,6 +21,11 @@ from pydrake.all import RigidTransform, RotationMatrix, RollPitchYaw
 import shutil
 import xml.etree.ElementTree as ET
 
+# Write Drake's extension elements (e.g., <drake:collision_filter_group>) with
+# their "drake:" prefix. Without this, ElementTree writes them as "ns0:...",
+# which Drake does not recognize and silently ignores.
+ET.register_namespace("drake", "http://drake.mit.edu")
+
 # Internal Imports
 from .config import DrakeReadyURDFConverterConfig, MeshReplacementStrategy
 

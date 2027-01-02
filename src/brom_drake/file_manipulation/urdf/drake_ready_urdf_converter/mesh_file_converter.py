@@ -1,3 +1,4 @@
+import hashlib
 import logging
 import os
 from pathlib import Path
@@ -151,8 +152,15 @@ class MeshFileConverter:
                 elif "file://" in clean_mesh_file_name:
                     clean_mesh_file_name = clean_mesh_file_name.replace("file://", "")
                     if os.path.isabs(clean_mesh_file_name):
-                        # If path is absolute, then let's save the new mesh file in a simplified way.
-                        clean_mesh_file_name = Path(clean_mesh_file_name).name
+                        # If path is absolute, save the new mesh file in a folder
+                        # named after a hash of the source folder, so that meshes
+                        # with the same name in different folders (e.g.,
+                        # visual/base.stl and collision/base.stl) stay apart.
+                        source_path = Path(clean_mesh_file_name)
+                        folder = hashlib.sha256(
+                            str(source_path.parent).encode()
+                        ).hexdigest()[:8]
+                        clean_mesh_file_name = f"{folder}/{source_path.name}"
                     else:
                         clean_mesh_file_name = clean_mesh_file_name[
                             clean_mesh_file_name.find("/") + 1 :
