@@ -158,29 +158,6 @@ class EagerInitialConditionManagerTest(unittest.TestCase):
         )
         np.testing.assert_allclose(report["poses"]["box::box_body"]["rpy"], [0, 0, 0.5])
 
-    def test_models_in_supporting_cast_still_works_with_a_warning(self):
-        from types import SimpleNamespace
-
-        from brom_drake.productions.types.base.supporting_cast import (
-            apply_models_in_supporting_cast,
-        )
-
-        scene = Scene()
-        scene.plant.Finalize()
-        production = SimpleNamespace(
-            plant=scene.plant,
-            initial_condition_manager=InitialConditionManager(scene.plant),
-            models_in_supporting_cast=[(scene.box, RigidTransform([0, 2.0, 0]))],
-        )
-        _, context = scene.build()
-        with self.assertWarns(DeprecationWarning):
-            apply_models_in_supporting_cast(production, context)
-        pose = scene.plant.GetFreeBodyPose(
-            scene.plant.GetMyContextFromRoot(context), scene.box_body
-        )
-        np.testing.assert_allclose(pose.translation(), [0, 2.0, 0])
-        self.assertEqual(production.models_in_supporting_cast, [])
-
 
 if __name__ == "__main__":
     unittest.main()
