@@ -5,6 +5,8 @@ Helpers for locating model files (URDF/SDF) given by callers.
 from pathlib import Path
 from typing import Union
 
+from brom_drake.utils.object_packages import object_package_dirs
+
 PACKAGE_URL_PREFIX = "package://"
 
 
@@ -26,9 +28,10 @@ def resolve_model_path(path: Union[str, Path]) -> str:
 
     - A ``package://`` URL is resolved with Drake's default ``PackageMap``,
       which knows ``drake``, ``drake_models`` and any package on
-      ``ROS_PACKAGE_PATH``. Resolving a ``drake_models`` URL for the first
-      time downloads the models archive that Drake pins (cached in
-      ``~/.cache/drake/package_map``), so it needs network access once.
+      ``ROS_PACKAGE_PATH``, plus the installed object packages (see
+      :py:mod:`brom_drake.utils.object_packages`). Resolving a ``drake_models``
+      URL for the first time downloads the models archive that Drake pins (cached
+      in ``~/.cache/drake/package_map``), so it needs network access once.
     - Anything else is treated as a file path and returned unchanged (as a
       ``str``).
 
@@ -53,7 +56,12 @@ def resolve_model_path(path: Union[str, Path]) -> str:
     # Imported here so this module can be imported without loading Drake.
     from pydrake.multibody.parsing import PackageMap
 
+    package_map = PackageMap()
+    for name, folder in object_package_dirs().items():
+        if not package_map.Contains(name):
+            package_map.Add(name, folder)
+
     try:
-        return PackageMap().ResolveUrl(path)
+        return package_map.ResolveUrl(path)
     except RuntimeError as e:
         raise ValueError(f"Could not resolve the model URL {path!r}: {e}") from e

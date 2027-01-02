@@ -39,6 +39,7 @@ Writing Productions
 .. toctree::
    :maxdepth: 1
 
+   objects_to_grasp
    scenarios
    performers_from_other_packages
    graduating_productions

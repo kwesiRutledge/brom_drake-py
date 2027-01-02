@@ -12,6 +12,12 @@ from brom_drake.robots.gripper_geometry import (
 )
 from brom_drake.scenery import WarehouseDressing
 from brom_drake.systems.all import *
+from brom_drake.utils.object_packages import (
+    ObjectInfo,
+    find_object,
+    find_objects,
+    object_url,
+)
 from brom_drake.utils.puppetmaker.all import *
 
 from .watchers.all import *

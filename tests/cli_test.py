@@ -80,6 +80,28 @@ class BromCliTest(unittest.TestCase):
             run_cli("productions", "list", "--arm", "not_an_arm")
         self.assertEqual(cm.exception.code, 2)
 
+    def test_objects_list1(self):
+        code, out, _ = run_cli("objects", "list", "--tag", "ycb")
+        self.assertEqual(code, 0)
+        self.assertIn("ycb_009_gelatin_box", out)
+        self.assertIn("0.097", out)
+
+    def test_objects_list_json1(self):
+        code, out, _ = run_cli(
+            "objects", "list", "--gripper", "robotiq_2f_85", "--json"
+        )
+        self.assertEqual(code, 0)
+        urls = {entry["object_id"]: entry["url"] for entry in json.loads(out)}
+        self.assertEqual(
+            urls["ycb_009_gelatin_box"],
+            "package://drake_models/ycb/009_gelatin_box.sdf",
+        )
+
+    def test_objects_list_with_no_matches1(self):
+        code, _, err = run_cli("objects", "list", "--tag", "no_such_tag")
+        self.assertEqual(code, 1)
+        self.assertIn("No objects match", err)
+
 
 if __name__ == "__main__":
     unittest.main()
