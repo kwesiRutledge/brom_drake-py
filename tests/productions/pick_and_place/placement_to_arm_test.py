@@ -24,8 +24,7 @@ from brom_drake.productions.pick_and_place.placement_to_arm import (
     DEFAULT_MIN_CLEARANCE,
     turned_first_joint,
 )
-from brom_drake.stations.classical import ARM_SPECS
-from brom_drake.stations.classical import ArmChoice
+from brom_drake.stations.classical import ARM_SPECS, ArmChoice
 from brom_drake.utils.pick_and_place import PlacementRegion
 
 from grasp_to_arm_test import (

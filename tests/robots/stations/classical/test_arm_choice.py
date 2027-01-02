@@ -80,15 +80,12 @@ class TestArmChoice(unittest.TestCase):
     def test_asymmetric_limits_and_grippers1(self):
         """
         This test verifies an ArmSpec's lower and upper limits (given, or from
-        the symmetric joint_limits), within_limits(), and that make_station
+        the symmetric joint_limits), and that make_station
         refuses a gripper the arm cannot carry.
         """
         g1 = ARM_SPECS[ArmChoice.kUnitreeG1RightArm]
         self.assertEqual(g1.lower_limits[3], -1.0472)  # the elbow
         self.assertEqual(g1.upper_limits[3], 2.0944)
-        self.assertTrue(g1.within_limits([0.0] * 7))
-        self.assertFalse(g1.within_limits([0.0, 0.0, 0.0, -1.5, 0.0, 0.0, 0.0]))
-        self.assertFalse(g1.within_limits([0.0] * 6))
 
         ur10e = ARM_SPECS[ArmChoice.kUR10e]
         self.assertEqual(ur10e.lower_limits, tuple(-x for x in ur10e.joint_limits))

@@ -173,18 +173,6 @@ class ArmSpec:
                 "of gripper_types."
             )
 
-    def within_limits(self, q, tolerance: float = 0.0) -> bool:
-        """
-        *Description*
-
-        Whether every joint position in ``q`` (one per joint, in radians) is
-        within its limits, give or take ``tolerance``.
-        """
-        return len(q) == self.num_dofs and all(
-            lo - tolerance <= q_i <= hi + tolerance
-            for q_i, lo, hi in zip(q, self.lower_limits, self.upper_limits)
-        )
-
 
 #: The spec of every arm in ``ArmChoice``.
 ARM_SPECS: Dict[ArmChoice, ArmSpec] = {
