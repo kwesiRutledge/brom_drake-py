@@ -4,9 +4,10 @@ import tempfile
 import unittest
 
 import numpy as np
-from pydrake.all import Box, RigidTransform, RollPitchYaw
+from pydrake.all import Box, Cylinder, RigidTransform, RollPitchYaw
 
 from brom_drake.productions.grasping.object_description import (
+    ObjectCollisionShape,
     ObjectDescription,
     ObjectGeometry,
 )
@@ -141,6 +142,29 @@ class TestObjectDescription(unittest.TestCase):
         self.assertAlmostEqual(
             geometry.lowest_point_height(X_flipped), 1.0 - 0.2 - 0.015
         )
+
+    def test_world_bounding_box(self):
+        """Exact boxes for a turned box and a tipped cylinder."""
+        box = ObjectGeometry(
+            [ObjectCollisionShape("b", Box(0.2, 0.1, 0.4), RigidTransform())]
+        )
+        X = RigidTransform(RollPitchYaw(0, 0, np.pi / 2), [1.0, 2.0, 3.0])
+        lo, hi = box.world_bounding_box(X)
+        np.testing.assert_allclose(lo, [0.95, 1.9, 2.8], atol=1e-12)
+        np.testing.assert_allclose(hi, [1.05, 2.1, 3.2], atol=1e-12)
+
+        cylinder = ObjectGeometry(
+            [
+                ObjectCollisionShape(
+                    "c", Cylinder(0.05, 0.3), RigidTransform([0, 0, 0.1])
+                )
+            ]
+        )
+        # Lying along x
+        X = RigidTransform(RollPitchYaw(0, np.pi / 2, 0), [0.0, 0.0, 0.0])
+        lo, hi = cylinder.world_bounding_box(X)
+        np.testing.assert_allclose(lo, [-0.05, -0.05, -0.05], atol=1e-12)
+        np.testing.assert_allclose(hi, [0.25, 0.05, 0.05], atol=1e-12)
 
 
 if __name__ == "__main__":

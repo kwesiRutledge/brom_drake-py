@@ -58,6 +58,9 @@ from brom_drake.productions.pick_and_place.chem_lab3 import ChemLab3
 from brom_drake.productions.pick_and_place.humanoid_tabletop1 import (
     HumanoidTabletop1,
 )
+from brom_drake.productions.pick_and_place.humanoid_tote_sort1 import (
+    HumanoidToteSort1,
+)
 from brom_drake.productions.pick_and_place.warehouse_logistics1 import (
     WarehouseLogistics1,
 )
@@ -640,6 +643,31 @@ for _info in (
             "placement_success and metrics(); tested with a top-down grasp of the "
             "YCB tomato soup can. The legs, waist and left arm are locked by a "
             "joint profile, so whole-body motion is not simulated yet."
+        ),
+    ),
+    ProductionInfo(
+        production_class=HumanoidToteSort1,
+        task=ProductionTask.kPickAndPlace,
+        summary=(
+            "A Unitree G1 humanoid at a work cart in a warehouse moves a part "
+            "from one tote to another with its right hand."
+        ),
+        user_provides=(
+            "A grasp selection algorithm and a motion planning algorithm "
+            "(easy_cast_and_build)."
+        ),
+        arms=(ArmChoice.kUnitreeG1RightArm,),
+        hardware=(
+            "Unitree G1 (29 joints) with Dex1-1 grippers: the pelvis is held in "
+            "place and only the right arm's 7 joints move."
+        ),
+        status=ProductionStatus.kExperimental,
+        starter="humanoid_tote_sort1.py",
+        notes=(
+            "HumanoidTabletop1's robot and task with totes in place of the "
+            "table and generic parts in place of the soup can, dressed as a "
+            "warehouse for videos (visual only). Moves one part per run; "
+            "sorting several parts is not built yet."
         ),
     ),
     ProductionInfo(

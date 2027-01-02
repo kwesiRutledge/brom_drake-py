@@ -14,7 +14,7 @@ from pydrake.all import (
     MultibodyPlant,
     SceneGraph,
 )
-from typing import Callable, Tuple
+from typing import Callable, Optional, Tuple
 
 # Internal Imports
 from brom_drake.motion_planning.algorithms.motion_planner import MotionPlanner
@@ -54,7 +54,8 @@ class BidirectionalRRTConnectPlannerConfig:
         checked between iterations, and one iteration can add many nodes, so the
         final count may exceed it. It does not limit the number of iterations:
         an iteration that adds no node (for example, because of a collision) uses
-        none of the budget, so planning may never return if neither tree can grow.
+        none of the budget, so planning may never return if neither tree can grow
+        (set ``max_iterations`` to prevent that).
     :type max_tree_nodes: int
     :param probabilities: How often to grow the goal tree and to try joining the trees.
     :type probabilities: ~brom_drake.motion_planning.algorithms.rrt.bidirectional_connect.BiRRTConnectSamplingProbabilities
@@ -67,6 +68,10 @@ class BidirectionalRRTConnectPlannerConfig:
     :type steering_step_size: float
     :param debug: If True, print progress messages while connecting nodes.
     :type debug: bool
+    :param max_iterations: Largest number of iterations in one call to ``plan``,
+        whether or not they add nodes. When it runs out, ``plan`` reports failure
+        (a goal index of -1). By default (None), there is no limit.
+    :type max_iterations: int, optional
     """
 
     convergence_threshold: float = 1e-3
@@ -77,6 +82,7 @@ class BidirectionalRRTConnectPlannerConfig:
     random_seed: int = 23
     steering_step_size: float = 0.1
     debug: bool = False
+    max_iterations: Optional[int] = None
 
 
 class BidirectionalRRTConnectPlanner(MotionPlanner):
@@ -242,12 +248,17 @@ class BidirectionalRRTConnectPlanner(MotionPlanner):
         prob_sample_goal_tree = self.config.probabilities.sample_goal_tree
         prob_sample_opposite_tree = self.config.probabilities.sample_opposite_tree
         max_tree_nodes = self.config.max_tree_nodes
+        max_iterations = self.config.max_iterations
 
         # Initialize the trees
         n_nodes_start = 1
         n_nodes_goal = 1
         sample_from_goal_tree = None
-        while (n_nodes_start + n_nodes_goal) <= max_tree_nodes:
+        n_iterations = 0
+        while (n_nodes_start + n_nodes_goal) <= max_tree_nodes and (
+            max_iterations is None or n_iterations < max_iterations
+        ):
+            n_iterations += 1
             # Decide whether to sample from the start or goal tree
             sample_from_goal_tree = np.random.rand() < prob_sample_goal_tree
             if sample_from_goal_tree:  # Sample from the goal tree

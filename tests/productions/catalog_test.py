@@ -383,6 +383,7 @@ class ProductionCatalogStarterTest(unittest.TestCase):
         "GraspSelection1",
         "WarehouseLogistics1",
         "HumanoidTabletop1",
+        "HumanoidToteSort1",
     }
 
     def starters(self):

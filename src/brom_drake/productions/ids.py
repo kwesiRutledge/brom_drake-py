@@ -58,6 +58,9 @@ class ProductionID(Enum):
     #: Humanoid Tabletop 1, a pick-and-place task where a Unitree G1 humanoid,
     #: standing at a table, moves a can with its right hand
     kHumanoidTabletop1 = "HumanoidTabletop1"
+    #: Humanoid Tote Sort 1, a Unitree G1 humanoid at a work cart in a warehouse
+    #: moves a part from a pick tote to a place tote with its right hand
+    kHumanoidToteSort1 = "HumanoidToteSort1"
 
     #: Circle Calibration 1, an arm's wrist follows a circle, driven by a performer of
     #: the JointTrajectoryTracker role (the arm: Trossen WidowX AI or UFACTORY 850)
