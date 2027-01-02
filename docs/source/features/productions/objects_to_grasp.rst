@@ -17,13 +17,14 @@ drives, boxes and bottles), install the ``objects`` extra:
 
 .. code-block:: python
 
+    import numpy as np
     from brom_drake.all import GraspSelection1, GripperType, find_objects, object_url
 
     for info in find_objects(gripper=GripperType.Robotiq_2f_85):
         print(info.object_id, info.mass_kg, info.tags)
 
     production = GraspSelection1(
-        path_to_object=object_url("screwdriver"),
+        path_to_object=object_url("pill_bottle"),
         gripper_choice=GripperType.Robotiq_2f_85,
         grasp_gripper_command=np.array([0.9]),
     )
@@ -33,7 +34,7 @@ object without editing your script:
 
 .. code-block:: python
 
-    GraspSelection1.Scenario.constructor_kwargs({"path_to_object": "screwdriver"})
+    GraspSelection1.Scenario.constructor_kwargs({"path_to_object": "pill_bottle"})
 
 The objects are checked with ``GraspSelection1``. Other productions load them too, but may need a
 different grip command, pose or grasp: for example, ``WarehouseLogistics1``'s starter script, which

@@ -54,7 +54,7 @@ class ObjectInfo:
     *Attributes*
 
     object_id: str
-        The object's ID, e.g. ``"screwdriver"``.
+        The object's ID, e.g. ``"pill_bottle"``.
 
     url: str
         A ``package://`` URL of the model, which productions accept as ``path_to_object``.
@@ -314,7 +314,7 @@ def object_url(object_id: str) -> str:
     For example, ::
 
         production = GraspSelection1(
-            path_to_object=object_url("screwdriver"),
+            path_to_object=object_url("pill_bottle"),
             gripper_choice=GripperType.Robotiq_2f_85,
             grasp_gripper_command=np.array([0.9]),
         )

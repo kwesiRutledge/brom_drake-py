@@ -198,7 +198,7 @@ class GraspSelection1(BasicGraspingDebuggingProduction):
     ``path_to_object`` is a URDF/SDF file or a Drake ``package://`` URL, for example
     ``package://drake_models/ycb/010_potted_meat_can.sdf`` for one of the YCB objects
     that Drake ships, or an object from an installed package, for example
-    ``object_url("screwdriver")`` (see
+    ``object_url("pill_bottle")`` (see
     :py:func:`~brom_drake.utils.object_packages.find_objects`). The first use of a
     ``drake_models`` URL downloads Drake's models
     archive (cached in ``~/.cache/drake/package_map``). The YCB models' collision
