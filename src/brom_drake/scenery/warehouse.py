@@ -50,9 +50,10 @@ from pydrake.geometry import (
 )
 from pydrake.math import RigidTransform, RotationMatrix
 from pydrake.multibody.plant import MultibodyPlant
-from pydrake.multibody.tree import ModelInstanceIndex, SpatialInertia
+from pydrake.multibody.tree import ModelInstanceIndex
 
 from brom_drake.directories import get_brom_dir
+from brom_drake.utils.model_instances import add_welded_body
 
 #: A box's size (x, y, z) and its pose in the frame of the piece it belongs to.
 BoxSpec = Tuple[Tuple[float, float, float], RigidTransform]
@@ -247,13 +248,7 @@ def add_visual_boxes(
         raise ValueError(
             f"add_visual_boxes() needs an absolute texture path; got {texture}."
         )
-    model_index = plant.AddModelInstance(name)
-    body = plant.AddRigidBody(
-        f"{name}_body",
-        model_index,
-        SpatialInertia.SolidBoxWithMass(1.0, 0.1, 0.1, 0.1),
-    )
-    plant.WeldFrames(plant.world_frame(), body.body_frame(), X_WorldPiece)
+    model_index, body = add_welded_body(plant, name, X_WorldPiece)
     rgba = Rgba(*color)
     for ii, (size, X_PieceBox) in enumerate(boxes):
         instance = GeometryInstance(X_PieceBox, Box(*size), f"{name}_visual{ii}")

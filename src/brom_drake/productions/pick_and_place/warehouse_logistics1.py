@@ -96,7 +96,6 @@ from pydrake.all import (
     RollPitchYaw,
     RotationMatrix,
     Simulator,
-    SpatialInertia,
 )
 
 # Internal Imports
@@ -164,6 +163,7 @@ from brom_drake.stations.classical.arm_choice import ARM_SPECS, PEDESTAL_ARMS
 from brom_drake.systems.video import CameraSpec
 from brom_drake.utils import AddGround
 from brom_drake.utils.model_files import resolve_model_path
+from brom_drake.utils.model_instances import add_welded_body
 from brom_drake.utils.model_instances import summarize_model_instance_with_dict
 from brom_drake.utils.pick_and_place.placement_region import PlacementRegion
 from brom_drake.utils.pick_and_place.target_description import (
@@ -1109,13 +1109,7 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         """
         in_production = plant is None or plant is self.plant
         plant = self.plant if plant is None else plant
-        model_index = plant.AddModelInstance(name)
-        body = plant.AddRigidBody(
-            f"{name}_body",
-            model_index,
-            SpatialInertia.SolidBoxWithMass(1.0, 0.1, 0.1, 0.1),
-        )
-        plant.WeldFrames(plant.world_frame(), body.body_frame(), X_WorldFixture)
+        model_index, body = add_welded_body(plant, name, X_WorldFixture)
 
         for ii, (size, X_FixtureBox) in enumerate(boxes):
             shape = Box(*size)

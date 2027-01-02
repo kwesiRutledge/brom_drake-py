@@ -22,10 +22,13 @@ from brom_drake.all import (
     RenderSettings,
     WarehouseDressing,
     add_cameras_to_builder,
-    add_visual_boxes,
-    concrete_texture_path,
 )
-from brom_drake.scenery.warehouse import concrete_texture, write_png
+from brom_drake.scenery.warehouse import (
+    add_visual_boxes,
+    concrete_texture,
+    concrete_texture_path,
+    write_png,
+)
 
 
 def read_png(path: Path) -> np.ndarray:
