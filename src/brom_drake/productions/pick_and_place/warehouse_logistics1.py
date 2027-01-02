@@ -70,7 +70,7 @@ reach)::
 start configuration and the gripper open.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple, Union
@@ -78,6 +78,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple, Uni
 import numpy as np
 from pydrake.all import (
     AbstractValue,
+    BodyIndex,
     Box,
     ConstantValueSource,
     ConstantVectorSource,
@@ -1412,6 +1413,18 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         self.placement_plan = plan_placement_for_arm(self, grasp_plan, **kwargs)
         return self.placement_plan
 
+    def robot_obstacle_body_names(self) -> Tuple[str, ...]:
+        """
+        *Description*
+
+        The robot's own bodies (in the arm's model) that do not move with the
+        arm, so ``scene_clearance()`` treats them as obstacles. None for an arm
+        on a pedestal; a humanoid's production names its body (the torso,
+        legs, other arm and so on). Collisions between bodies that a joint
+        connects are not counted (Drake leaves them out).
+        """
+        return ()
+
     @property
     def collision_scene(self) -> "_CollisionScene":
         """
@@ -1440,6 +1453,10 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
                 fixtures=set(fixtures),
                 object_body=plant.get_body(plant.GetBodyIndices(object_index)[0]),
                 gripper_base=gripper_base,
+                robot_obstacles={
+                    plant.GetBodyByName(name, station.arm).index()
+                    for name in self.robot_obstacle_body_names()
+                },
             )
         return self._collision_scene
 
@@ -1478,9 +1495,10 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         *Description*
 
         The smallest distance between the scene's fixtures (pedestal,
-        conveyor, tote and shelf rack) and the arm, its gripper (open) or the
-        object, with the arm at ``q_arm``. Contact between the gripper and a
-        held object is not counted.
+        conveyor, tote and shelf rack), and any of the robot's own bodies that
+        ``robot_obstacle_body_names()`` names, and the arm, its gripper (open)
+        or the object, with the arm at ``q_arm``. Contact between the gripper
+        and a held object is not counted.
 
         *Parameters*
 
@@ -1538,10 +1556,17 @@ class WarehouseLogistics1(ArmSwappableMixin, MotionPlanningAndGraspingProduction
         else:
             moving = robot | {object_instance}
 
+        def is_moving_and_obstacle(geometry_id) -> Tuple[bool, bool]:
+            body = plant.GetBodyFromFrameId(inspector.GetFrameId(geometry_id))
+            if body.index() in scene.robot_obstacles:
+                return False, True
+            instance = body.model_instance()
+            return instance in moving, instance in obstacles
+
         def moving_against_obstacle(id_A, id_B) -> bool:
-            a = plant.GetBodyFromFrameId(inspector.GetFrameId(id_A)).model_instance()
-            b = plant.GetBodyFromFrameId(inspector.GetFrameId(id_B)).model_instance()
-            return (a in moving and b in obstacles) or (b in moving and a in obstacles)
+            a_moving, a_obstacle = is_moving_and_obstacle(id_A)
+            b_moving, b_obstacle = is_moving_and_obstacle(id_B)
+            return (a_moving and b_obstacle) or (b_moving and a_obstacle)
 
         return smallest_signed_distance(
             query_object, max_distance, counts=moving_against_obstacle
@@ -2004,6 +2029,8 @@ class _CollisionScene:
     object_body: RigidBody
     #: The gripper's base frame (``GRIPPER_FINGER_PADS[...].base_link``)
     gripper_base: Optional[Frame] = None
+    #: The robot's bodies that are obstacles (see ``robot_obstacle_body_names()``)
+    robot_obstacles: Set[BodyIndex] = field(default_factory=set)
 
 
 def _fmt_point(p: Sequence[float]) -> str:
