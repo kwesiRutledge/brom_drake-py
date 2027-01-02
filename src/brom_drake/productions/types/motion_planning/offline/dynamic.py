@@ -1,9 +1,6 @@
 from dataclasses import dataclass
 import os
 from typing import Callable, List, Optional, Tuple
-from brom_drake.productions.types.base.supporting_cast import (
-    apply_models_in_supporting_cast,
-)
 from brom_drake.watchers.diagram_watcher.diagram_watcher_options import (
     DiagramWatcherOptions,
 )
@@ -87,15 +84,6 @@ class OfflineDynamicMotionPlanningProduction(BaseProduction):
         The production's initial state: the robot's start configuration and the
         objects' poses. Record object poses with
         ``self.initial_condition_manager.add_initial_pose(model, pose)``.
-
-    models_in_supporting_cast: list of (ModelInstanceIndex, RigidTransform)
-        Objects and their initial poses.
-
-        .. deprecated:: 1.3.2
-            Use ``self.initial_condition_manager.add_initial_pose(model, pose)``
-            instead. Entries left in this list are moved into the initial
-            condition manager when the production is built, with a
-            ``DeprecationWarning``.
 
     *Usage*
 
@@ -209,10 +197,6 @@ class OfflineDynamicMotionPlanningProduction(BaseProduction):
 
         # Create placeholder for the robot model index
         self.robot_model_idx_ = None
-
-        # Deprecated: record object poses with
-        # self.initial_condition_manager.add_initial_pose instead.
-        self.models_in_supporting_cast = []
 
     def add_supporting_cast(self):
         """
@@ -376,53 +360,6 @@ class OfflineDynamicMotionPlanningProduction(BaseProduction):
         # Create optional outputs, if needed
         for role_ii, performer_ii in cast:
             self.create_optional_outputs_if_necessary(role_ii, performer_ii)
-
-    def build_production(
-        self,
-        with_watcher: bool = True,
-        watcher_options: Optional[DiagramWatcherOptions] = None,
-        figure_naming_convention: FigureNamingConvention = FigureNamingConvention.kFlat,
-    ) -> Tuple[Diagram, Context]:
-        """
-        *Description*
-
-        This method builds the production.
-        It assumes that all components have been added to the builder.
-
-        *Parameters*
-
-        with_watcher: bool, optional
-            A Boolean that determines whether to add a watcher to the diagram.
-            Default is True.
-
-        watcher_options: DiagramWatcherOptions, optional
-            Watcher configuration; None preserves the default settings.
-
-        figure_naming_convention: FigureNamingConvention, optional
-            Figure naming when watcher_options is None; defaults to kFlat.
-
-        *Returns*
-
-        diagram: Diagram
-            The built diagram.
-
-        diagram_context: Context
-            The context for the built diagram.
-            This is the context that the watcher (if any) will use.
-        """
-        # Setup
-
-        # Call the parent method
-        diagram, diagram_context = super().build_production(
-            with_watcher=with_watcher,
-            watcher_options=watcher_options,
-            figure_naming_convention=figure_naming_convention,
-        )
-
-        # Deprecated: object poses now go to self.initial_condition_manager
-        apply_models_in_supporting_cast(self, diagram_context)
-
-        return diagram, diagram_context
 
     def create_optional_outputs_if_necessary(
         self,
