@@ -29,9 +29,9 @@ def resolve_model_path(path: Union[str, Path]) -> str:
     - A ``package://`` URL is resolved with Drake's default ``PackageMap``,
       which knows ``drake``, ``drake_models`` and any package on
       ``ROS_PACKAGE_PATH``, plus the installed object packages (see
-      :py:mod:`brom_drake.utils.object_packages`). Resolving a ``drake_models`` URL for the first
-      time downloads the models archive that Drake pins (cached in
-      ``~/.cache/drake/package_map``), so it needs network access once.
+      :py:mod:`brom_drake.utils.object_packages`). Resolving a ``drake_models``
+      URL for the first time downloads the models archive that Drake pins (cached
+      in ``~/.cache/drake/package_map``), so it needs network access once.
     - Anything else is treated as a file path and returned unchanged (as a
       ``str``).
 

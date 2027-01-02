@@ -131,7 +131,7 @@ DRAKE_YCB_OBJECTS = ChoiceParam(DRAKE_YCB_OBJECT_URLS)
 
 # The same objects, plus those that installed object packages (e.g., brom-drake-objects)
 # say the Robotiq 2F-85 can close around in their model's pose. Read once, when this
-# module is imported.
+# module is imported. Drake's objects come last, so no package can replace one.
 ROBOTIQ_2F_85_OBJECT_URLS = {
     **object_choices(gripper="robotiq_2f_85"),
     **DRAKE_YCB_OBJECT_URLS,

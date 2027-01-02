@@ -179,6 +179,10 @@ class UnreadablePackagesTest(FakePackagesTestCase):
         self.install("fake_z", {"part": {"model": "part.sdf"}}, "fake_good")
         self.assert_ignored("already uses the name")
 
+    def test_tags_that_are_not_a_list1(self):
+        self.install("fake_bad", {"part": {"model": "part.sdf", "tags": "tape"}})
+        self.assert_ignored("must be a list")
+
     def test_package_that_raises1(self):
         self.install("fake_bad", {"part": {"model": "part.sdf"}})
         (self.root / "fake_bad.py").write_text("raise RuntimeError('broken')")

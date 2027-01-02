@@ -21,8 +21,6 @@ Description:
                 }
             },
         }
-
-    This module does not load Drake.
 """
 
 import re
@@ -36,8 +34,8 @@ from typing import Any, Dict, List, Mapping, Optional, Tuple, Union
 
 OBJECTS_GROUP = "brom_drake.objects"
 
-#: Object IDs double as scenario choice IDs, so this is CHOICE_ID_PATTERN (in
-#: brom_drake.productions.types.base.scenario, which loads Drake)
+#: Object IDs double as scenario choice IDs, so this is CHOICE_ID_PATTERN (importing it
+#: from brom_drake.productions.types.base.scenario would be circular)
 OBJECT_ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_]{0,63}$")
 
 #: Names that Drake's own PackageMap already uses
@@ -75,8 +73,8 @@ class ObjectInfo:
         For example, ``("industrial", "tape")``.
 
     grippers: Tuple[str, ...]
-        The grippers (names of ``GripperType``, in lowercase) that can close around the object, coming
-        from above, in its model's orientation.
+        The grippers (names of ``GripperType``, in lowercase) that can close around the
+        object, coming from above, in its model's orientation.
 
     distribution: str
         The installed package that provides the object. Drake's own models are listed by
@@ -153,6 +151,10 @@ def _read_package(
             raise ValueError(
                 f"{object_id}'s model {entry['model']!r} is not in the package"
             )
+        for field in ("tags", "grippers"):
+            if isinstance(entry.get(field), str):
+                # tuple("tape") would quietly become ("t", "a", "p", "e")
+                raise TypeError(f"{object_id}'s {field} must be a list of strings")
         size = entry.get("size_m")
         objects.append(
             ObjectInfo(

@@ -199,7 +199,8 @@ class GraspSelection1(BasicGraspingDebuggingProduction):
     ``package://drake_models/ycb/010_potted_meat_can.sdf`` for one of the YCB objects
     that Drake ships, or an object from an installed package, for example
     ``object_url("screwdriver")`` (see
-    :py:func:`~brom_drake.utils.object_packages.find_objects`). The first use of a ``drake_models`` URL downloads Drake's models
+    :py:func:`~brom_drake.utils.object_packages.find_objects`). The first use of a
+    ``drake_models`` URL downloads Drake's models
     archive (cached in ``~/.cache/drake/package_map``). The YCB models' collision
     geometry is one Box or Cylinder plus 8 small Spheres at its corners, and an
     ``ObjectGeometry`` lists all 9 shapes.

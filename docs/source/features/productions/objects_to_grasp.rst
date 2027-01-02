@@ -35,6 +35,10 @@ object without editing your script:
 
     GraspSelection1.Scenario.constructor_kwargs({"path_to_object": "screwdriver"})
 
+The objects are checked with ``GraspSelection1``. Other productions load them too, but may need a
+different grip command, pose or grasp: for example, ``WarehouseLogistics1``'s starter script, which
+is tuned for the sugar box, drops some of them on the way to the shelf.
+
 Working offline
 ---------------
 
