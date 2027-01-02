@@ -68,7 +68,8 @@ class SimpleShapeURDFDefinition:
         Defaults to 0.4.
 
     is_hydroelastic: bool, optional
-        Whether to use hydroelastic collision for the shape.
+        Whether to make the shape a rigid hydroelastic geometry. If False, its
+        contacts are always point contacts.
         Defaults to True.
     """
 
@@ -236,7 +237,9 @@ class SimpleShapeURDFDefinition:
         Nothing, but modifies the collision_elt in place.
         """
         # Setup
-        proximity_properties = ET.SubElement(collision_elt, "proximity_properties")
+        proximity_properties = ET.SubElement(
+            collision_elt, "drake:proximity_properties"
+        )
 
         # Create mu_static element
         mu_static = ET.SubElement(
@@ -249,10 +252,17 @@ class SimpleShapeURDFDefinition:
         )
 
         # Create is_hydroelastic element
-        hydroelastic = ET.SubElement(
-            proximity_properties,
-            "drake:rigid_hydroelastic",
-        )
+        if self.is_hydroelastic:
+            ET.SubElement(proximity_properties, "drake:rigid_hydroelastic")
+
+            # Drake refuses a rigid hydroelastic round shape without the edge
+            # length of its surface mesh (a box's faces need none)
+            if self.shape.type in (ShapeEnum.kSphere, ShapeEnum.kCylinder):
+                ET.SubElement(
+                    proximity_properties,
+                    "drake:mesh_resolution_hint",
+                    {"value": f"{self.shape.radius / 4.0}"},
+                )
 
     def add_origin_element_to(self, target_element: ET.Element):
         """

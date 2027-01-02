@@ -1,8 +1,14 @@
 import unittest
 import xml.etree.ElementTree as ET
 
+from pydrake.all import AddMultibodyPlantSceneGraph, DiagramBuilder, Parser
+
 # Internal imports
-from brom_drake.file_manipulation.urdf.shapes.box import BoxDefinition
+from brom_drake.file_manipulation.urdf.shapes import (
+    BoxDefinition,
+    CylinderDefinition,
+    SphereDefinition,
+)
 from brom_drake.file_manipulation.urdf.simple_writer.urdf_definition import (
     SimpleShapeURDFDefinition,
 )
@@ -40,6 +46,47 @@ class URDFDefinitionTest(unittest.TestCase):
 
         self.assertEqual(1, len(link.findall("visual")))
         self.assertEqual(1, len(link.findall("visual/geometry/box")))
+
+    def test_proximity_properties_reach_drake1(self):
+        """
+        Test that Drake reads the friction and the hydroelastic setting of a
+        definition from its URDF, for every shape.
+        """
+        for shape in [
+            BoxDefinition(size=(0.1, 0.2, 0.3)),
+            SphereDefinition(radius=0.1),
+            CylinderDefinition(radius=0.1, length=0.3),
+        ]:
+            for is_hydroelastic in [True, False]:
+                with self.subTest(shape=shape, is_hydroelastic=is_hydroelastic):
+                    defn = SimpleShapeURDFDefinition(
+                        name="shape1",
+                        shape=shape,
+                        mu_static=0.6,
+                        mu_dynamic=0.3,
+                        is_hydroelastic=is_hydroelastic,
+                    )
+                    plant, scene_graph = AddMultibodyPlantSceneGraph(
+                        DiagramBuilder(), time_step=1e-3
+                    )
+                    Parser(plant).AddModelsFromString(
+                        ET.tostring(defn.as_urdf(), encoding="unicode"), "urdf"
+                    )
+                    plant.Finalize()
+
+                    (geometry,) = plant.GetCollisionGeometriesForBody(
+                        plant.GetBodyByName(defn.base_link_name)
+                    )
+                    properties = scene_graph.model_inspector().GetProximityProperties(
+                        geometry
+                    )
+                    friction = properties.GetProperty("material", "coulomb_friction")
+                    self.assertEqual(friction.static_friction(), 0.6)
+                    self.assertEqual(friction.dynamic_friction(), 0.3)
+                    self.assertEqual(
+                        properties.HasProperty("hydroelastic", "compliance_type"),
+                        is_hydroelastic,
+                    )
 
 
 if __name__ == "__main__":
